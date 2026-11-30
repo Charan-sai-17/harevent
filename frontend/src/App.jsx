@@ -14,6 +14,7 @@ import Blogs from "./pages/Blogs";
 import Contact from "./pages/Contact";
 import Enquiry from "./pages/Enquiry";
 import EventCategories from "./pages/EventCategories";
+import EventPlanners from "./pages/EventPlanners";
 import Favorites from "./pages/Favorites";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
@@ -98,6 +99,14 @@ function App() {
               path="/event-categories"
               element={
                 <EventCategories
+                  onChecklistVisibilityChange={handleChecklistVisibilityChange}
+                />
+              }
+            />
+            <Route
+              path="/event-planners"
+              element={
+                <EventPlanners
                   onChecklistVisibilityChange={handleChecklistVisibilityChange}
                 />
               }
