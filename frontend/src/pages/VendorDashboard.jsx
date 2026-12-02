@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   BarChart3,
   Bell,
   Calendar as CalendarIcon,
-  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
   Clock,
   Crown,
+  Eye,
   FileCheck2,
   FileText,
   Globe,
   Headphones,
+  History,
   Image as ImageIcon,
   KeyRound,
   LayoutDashboard,
@@ -40,14 +41,25 @@ import {
   Video,
   X,
 } from "lucide-react";
+import {
+  digitsOnly,
+  hasErrors,
+  validateBusinessName,
+  validateConfirmPassword,
+  validateEmail,
+  validateName,
+  validatePassword,
+  validatePhone,
+  validateRequired,
+} from "../utils/validation";
 import "./VendorDashboard.css";
 
 /**
  * VendorDashboard
  * ---------------------------------------------------------------------------
- * Reference studio architecture (sidebar accordion, dark hero banner, quick
- * actions bento grid, and clean workspace panels) themed exclusively with the
- * 5-color palette: #0D1B2A, #1B263B, #415A77, #778DA9, #E0E1DD.
+ * Minimal executive studio using the 5-color palette:
+ * #0D1B2A, #1B263B, #415A77, #778DA9, #E0E1DD.
+ * Font scale matches all HarEvent pages (14px–16px body, 18px–28px headings).
  */
 
 const ACCOUNT_SUB_ITEMS = [
@@ -100,11 +112,44 @@ const PAGE_TITLES = {
   settings: "Settings",
 };
 
+const INDIAN_STATES = [
+  "Andhra Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Tamil Nadu",
+  "Telangana",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+];
+
 const STATUS_BADGE_CLASS = {
   Pending: "vd-badge-pending",
   Viewed: "vd-badge-viewed",
   Accepted: "vd-badge-accepted",
   Rejected: "vd-badge-rejected",
+};
+
+const BOOKING_HISTORY_BADGE = {
+  Completed: "vd-badge-accepted",
+  Confirmed: "vd-badge-viewed",
+  Cancelled: "vd-badge-rejected",
 };
 
 const SUPPORT_INFO = {
@@ -117,7 +162,7 @@ const INITIAL_ENQUIRIES = [
   {
     id: "INQ-204",
     clientName: "Ananya Deshmukh",
-    phone: "+91 98204 51230",
+    phone: "9820451230",
     email: "ananya.d@example.com",
     eventType: "Wedding & Mandap",
     eventDate: "2026-12-18",
@@ -133,7 +178,7 @@ const INITIAL_ENQUIRIES = [
   {
     id: "INQ-203",
     clientName: "Rohan & Eisha Kulkarni",
-    phone: "+91 97650 88412",
+    phone: "9765088412",
     email: "rohan.k@example.com",
     eventType: "Engagement Ceremony",
     eventDate: "2026-12-27",
@@ -149,7 +194,7 @@ const INITIAL_ENQUIRIES = [
   {
     id: "INQ-199",
     clientName: "Vikramaditya Nair",
-    phone: "+91 99102 33490",
+    phone: "9910233490",
     email: "vikram.nair@example.com",
     eventType: "Anniversary Dinner",
     eventDate: "2027-01-09",
@@ -163,7 +208,7 @@ const INITIAL_ENQUIRIES = [
     replies: [
       {
         id: "r1",
-        text: "Shared revised floral canopy layout and ₹72,000 quote. Date confirmed on calendar.",
+        text: "Shared revised floral canopy layout. Date confirmed on calendar.",
         timestamp: "3d ago",
       },
     ],
@@ -174,40 +219,30 @@ const INITIAL_SERVICES = [
   {
     id: "srv-1",
     name: "Mandap Styling & Floral Canopy",
-    category: "Main Service",
-    price: "₹1,20,000 onwards",
     showOnCustomerPage: true,
     isCustom: false,
   },
   {
     id: "srv-2",
     name: "Reception Stage & Lighting Design",
-    category: "Main Service",
-    price: "₹85,000 onwards",
     showOnCustomerPage: true,
     isCustom: false,
   },
   {
     id: "srv-3",
     name: "Haldi & Mehndi Courtyard Setup",
-    category: "Main Service",
-    price: "₹45,000 onwards",
     showOnCustomerPage: true,
     isCustom: false,
   },
   {
     id: "srv-4",
     name: "Entrance Arch & Walkway Installations",
-    category: "Main Service",
-    price: "₹35,000 onwards",
     showOnCustomerPage: false,
     isCustom: false,
   },
   {
     id: "srv-5",
     name: "Table Centrepieces & Dining Styling",
-    category: "Main Service",
-    price: "₹28,000 onwards",
     showOnCustomerPage: false,
     isCustom: false,
   },
@@ -240,19 +275,6 @@ const INITIAL_MEDIA = [
   },
 ];
 
-const SAMPLE_MEDIA_POOL = [
-  {
-    title: "Pastel Engagement Backdrop",
-    type: "Photo",
-    url: "/Rohan and Eisha’s Floral Engagement.png",
-  },
-  {
-    title: "Evening Canopy Lighting",
-    type: "Photo",
-    url: "/Lavish Nighttime Wedding Canopy.png",
-  },
-];
-
 const INITIAL_BROCHURES = [
   {
     id: "b1",
@@ -260,6 +282,58 @@ const INITIAL_BROCHURES = [
     fileName: "Mayur-Wedding-Brochure-2026.pdf",
     size: "2.4 MB",
     fileUrl: "",
+  },
+];
+
+const INITIAL_REMINDERS = [
+  {
+    id: "rem-1",
+    title: "Follow up on Ananya Deshmukh's mandap enquiry",
+    dueDate: "Today, 6:00 PM",
+  },
+  {
+    id: "rem-2",
+    title: "Confirm floral mockups for Mumbai Anniversary",
+    dueDate: "Dec 06, 2026",
+  },
+];
+
+const INITIAL_BOOKING_HISTORY = [
+  {
+    id: "BK-108",
+    clientName: "Vikramaditya Nair",
+    eventType: "25th Anniversary Terrace Dinner",
+    city: "Mumbai",
+    eventDate: "2027-01-09",
+    status: "Confirmed",
+    notes: "Candlelight canopy & fresh jasmine runners",
+  },
+  {
+    id: "BK-105",
+    clientName: "Siddharth & Meera",
+    eventType: "Wedding Mandap Setup",
+    city: "Pune",
+    eventDate: "2026-11-22",
+    status: "Completed",
+    notes: "Marigold & ivory outdoor mandap at Koregaon Park",
+  },
+  {
+    id: "BK-102",
+    clientName: "Kavita Sharma",
+    eventType: "Silver Jubilee Celebration",
+    city: "Mumbai",
+    eventDate: "2026-10-14",
+    status: "Completed",
+    notes: "Floral dining centrepieces & entrance arch",
+  },
+  {
+    id: "BK-098",
+    clientName: "Aarav Tech Solutions",
+    eventType: "Annual Gala Stage Decor",
+    city: "Pune",
+    eventDate: "2026-09-19",
+    status: "Cancelled",
+    notes: "Event postponed by client due to venue change",
   },
 ];
 
@@ -383,7 +457,7 @@ const PRO_TIPS = [
       "Profiles with authentic work photos and transparent rate cards convert more browsing visitors into direct enquiries.",
   },
   {
-    title: "Highlight clear main services for customer pages",
+    title: "Highlight clear services for customer pages",
     detail:
       "Select your core offerings under Account Manage → Services so hosts find exact matches quickly.",
   },
@@ -396,27 +470,53 @@ const PRO_TIPS = [
 
 const INITIAL_DOCUMENTS = [
   {
-    id: "doc-gst",
-    label: "GST / Business Registration Certificate",
-    requiredNote: "Recommended for KYC verification badge",
-    fileName: "",
-    status: "Pending Upload",
-  },
-  {
     id: "doc-pan",
     label: "Owner PAN / Identity Proof",
-    requiredNote: "Required for business verification",
+    mandatory: true,
+    requiredNote: "Mandatory for KYC verification",
     fileName: "Mayur-Joshi-PAN-Verified.pdf",
     status: "Uploaded",
   },
   {
+    id: "doc-gst",
+    label: "GST / Business Registration Certificate",
+    mandatory: false,
+    requiredNote: "Optional business tax registration",
+    fileName: "",
+    status: "Optional",
+  },
+  {
     id: "doc-trade",
     label: "Trade License / MSME Udyam Certificate",
+    mandatory: false,
     requiredNote: "Optional business credibility document",
     fileName: "",
-    status: "Pending Upload",
+    status: "Optional",
   },
 ];
+
+function validateUrl(value, label, { required = false } = {}) {
+  const url = String(value ?? "").trim();
+  if (!url) return required ? `${label} is required` : "";
+  try {
+    const parsed = new URL(url.startsWith("http") ? url : `https://${url}`);
+    if (!parsed.hostname.includes(".")) {
+      return `Enter a valid ${label.toLowerCase()} link`;
+    }
+    return "";
+  } catch {
+    return `Enter a valid ${label.toLowerCase()} link`;
+  }
+}
+
+function validatePinCode(value) {
+  const digits = digitsOnly(value);
+  if (!digits) return "PIN code is required";
+  if (!/^[1-9]\d{5}$/.test(digits)) {
+    return "Enter a valid 6-digit Indian PIN code";
+  }
+  return "";
+}
 
 function readVendorSession(locationState) {
   if (locationState && typeof locationState === "object") {
@@ -465,12 +565,12 @@ function getMonthGrid(year, monthIndex) {
 export default function VendorDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
+  const brochurePdfInputRef = useRef(null);
 
   const session = useMemo(
     () => readVendorSession(location.state),
     [location.state],
   );
-
   const nextThreeMonths = useMemo(() => getNextThreeMonths(), []);
 
   // Navigation & UI state
@@ -479,58 +579,76 @@ export default function VendorDashboard() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [toast, setToast] = useState("");
 
-  // Account Manage — Details, Profile Photo, Customer Contact Channels & Business Documents
+  // Dashboard Reminders
+  const [reminders, setReminders] = useState(INITIAL_REMINDERS);
+  const [reminderDraft, setReminderDraft] = useState({
+    title: "",
+    dueDate: "",
+  });
+  const [reminderError, setReminderError] = useState("");
+
+  // Account Manage — Details, Photo, Structured Address, Contact Channels & Documents
+  const initialTenDigitPhone = (() => {
+    const d = digitsOnly(session?.identifier || "");
+    return d.length === 10 && /^[6-9]/.test(d) ? d : "9823044110";
+  })();
+
   const [account, setAccount] = useState(() => ({
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
     category: session?.serviceCategory || "Wedding & Event Decor",
     profilePhoto: "/Golden Mandap Wedding Ceremony.png",
     typicalResponseTime: "Within 6 hours",
-    mobile: session?.identifier || "+91 98230 44110",
-    whatsapp: session?.identifier || "+91 98230 44110",
+    mobile: initialTenDigitPhone,
+    whatsapp: initialTenDigitPhone,
     email: session?.email || "studio@mayurmandap.in",
     website: "https://mayurmandap.in",
     instagram: "https://instagram.com/mayurmandap.floral",
     facebook: "https://facebook.com/mayurmandapfloral",
-    address: "Lane 7, Koregaon Park, Pune, Maharashtra 411001",
+    addressLine: "Lane 7, Koregaon Park",
+    addressCity: session?.city || "Pune",
+    district: session?.city || "Pune",
+    state: "Maharashtra",
+    pincode: "411001",
     cities: session?.city ? [session.city] : ["Pune", "Mumbai"],
     startingPrice: "120000",
     experienceYears: "6",
-    gstNumber: "",
     description:
       "Architectural mandap design, bespoke fresh-floral installations, and intimate courtyard styling across Pune and Mumbai.",
   }));
+  const [accountErrors, setAccountErrors] = useState({});
   const [cityDraft, setCityDraft] = useState("");
+  const [cityError, setCityError] = useState("");
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
 
-  // Account Manage — Services (Main + Custom)
+  // Account Manage — Services (Service Name only, NO price / main-service label)
   const [services, setServices] = useState(INITIAL_SERVICES);
-  const [customServiceForm, setCustomServiceForm] = useState({
-    name: "",
-    price: "",
-  });
+  const [customServiceName, setCustomServiceName] = useState("");
+  const [serviceError, setServiceError] = useState("");
 
-  // Account Manage — Media & Brochures
+  // Account Manage — Media (Real Photo + Video Upload) & Brochures (Real PDF Upload)
   const [mediaItems, setMediaItems] = useState(INITIAL_MEDIA);
-  const [mediaCursor, setMediaCursor] = useState(0);
+  const [businessVideo, setBusinessVideo] = useState(null);
   const [brochures, setBrochures] = useState(INITIAL_BROCHURES);
   const [brochureTitle, setBrochureTitle] = useState("");
   const [brochureFile, setBrochureFile] = useState(null);
+  const [brochureError, setBrochureError] = useState("");
 
   // Leads & Inquiry
   const [enquiries, setEnquiries] = useState(INITIAL_ENQUIRIES);
   const [leadFilter, setLeadFilter] = useState("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState(INITIAL_ENQUIRIES[0].id);
-  const [quoteDraft, setQuoteDraft] = useState("");
   const [replyDraft, setReplyDraft] = useState("");
+  const [replyError, setReplyError] = useState("");
 
-  // Membership Plans (3 plans: Basic, Gold, Platinum)
+  // Membership Plans (Basic, Gold, Platinum)
   const [selectedPlanId, setSelectedPlanId] = useState("Basic");
 
-  // Bookings & 3-Month Calendar
+  // Bookings & 3-Month Calendar + Booking History
   const [activeMonthKey, setActiveMonthKey] = useState(nextThreeMonths[0].key);
   const [calendarMap, setCalendarMap] = useState(() => ({
     [nextThreeMonths[0].key]: {
@@ -548,6 +666,8 @@ export default function VendorDashboard() {
   }));
   const [blockDateInput, setBlockDateInput] = useState("");
   const [blockReasonInput, setBlockReasonInput] = useState("");
+  const [blockError, setBlockError] = useState("");
+  const [bookingHistoryFilter, setBookingHistoryFilter] = useState("All");
 
   // Ad Management
   const [campaigns, setCampaigns] = useState(INITIAL_CAMPAIGNS);
@@ -557,8 +677,9 @@ export default function VendorDashboard() {
     budget: "2500",
     days: "30",
   });
+  const [adErrors, setAdErrors] = useState({});
 
-  // Settings — Notification preferences & Password change
+  // Settings — Notification preferences, Privacy visibility & Password change
   const [notifications, setNotifications] = useState({
     newEnquiries: true,
     bookingUpdates: true,
@@ -566,14 +687,21 @@ export default function VendorDashboard() {
     membershipAlerts: false,
     adAlerts: true,
   });
+  const [privacy, setPrivacy] = useState({
+    showWhatsapp: true,
+    showPhone: true,
+    showEmail: true,
+    showWebsite: true,
+  });
   const [passwordForm, setPasswordForm] = useState({
     current: "",
     next: "",
     confirm: "",
   });
+  const [passwordErrors, setPasswordErrors] = useState({});
 
   useEffect(() => {
-    document.title = `${account.businessName} · HarEvent Vendor Panel`;
+    document.title = `${account.businessName || "Vendor Studio"} · HarEvent Vendor Panel`;
   }, [account.businessName]);
 
   useEffect(() => {
@@ -582,21 +710,28 @@ export default function VendorDashboard() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Dynamic Profile Completion Breakdown (shows WHAT is needed and HOW)
+  // Dynamic Profile Completion Breakdown
+  const mandatoryPanUploaded = documents.some(
+    (d) => d.id === "doc-pan" && d.status === "Uploaded",
+  );
+
   const completionChecklist = useMemo(() => {
     const detailsComplete = Boolean(
-      account.businessName.trim() &&
+      !validateBusinessName(account.businessName) &&
+        !validateName(account.ownerName, "Owner name") &&
         account.profilePhoto &&
-        account.typicalResponseTime &&
-        account.address.trim() &&
-        account.description.trim().length > 20,
+        account.addressLine.trim() &&
+        account.addressCity.trim() &&
+        account.district.trim() &&
+        account.state.trim() &&
+        !validatePinCode(account.pincode) &&
+        account.description.trim().length >= 20,
     );
     const contactComplete = Boolean(
-      account.email.trim() && account.mobile.trim() && account.whatsapp.trim(),
+      !validateEmail(account.email) &&
+        !validatePhone(account.mobile) &&
+        !validatePhone(account.whatsapp),
     );
-    const docsComplete =
-      documents.some((d) => d.id === "doc-gst" && d.status === "Uploaded") ||
-      Boolean(account.gstNumber.trim());
     const servicesComplete =
       services.filter((s) => s.showOnCustomerPage).length >= 2;
     const mediaComplete = mediaItems.length >= 4;
@@ -605,9 +740,9 @@ export default function VendorDashboard() {
     return [
       {
         id: "details",
-        label: "Profile Photo, Response Time & About Business",
+        label: "Profile Photo, Address & About Business",
         done: detailsComplete,
-        how: "Upload a profile photo, choose typical response time, and fill About Our Business.",
+        how: "Add business photo, street/district/state/PIN address, and About Our Business.",
         targetNav: "account",
         targetSubTab: "details",
       },
@@ -615,15 +750,15 @@ export default function VendorDashboard() {
         id: "contacts",
         label: "Customer Contact Channels",
         done: contactComplete,
-        how: "Add email, contact number, WhatsApp, website, Instagram & Facebook links.",
+        how: "Verify 10-digit contact & WhatsApp numbers, email, website & social links.",
         targetNav: "account",
         targetSubTab: "details",
       },
       {
         id: "services",
-        label: "Customer-Facing Main Services",
+        label: "Customer-Facing Services",
         done: servicesComplete,
-        how: "Select at least 2 main services to display on customer pages.",
+        how: "Select at least 2 services to display on customer pages.",
         targetNav: "account",
         targetSubTab: "services",
       },
@@ -631,37 +766,41 @@ export default function VendorDashboard() {
         id: "media",
         label: "Portfolio Media Photos",
         done: mediaComplete,
-        how: "Upload at least 4 high-resolution event work samples.",
+        how: "Upload at least 4 high-resolution event photos.",
         targetNav: "account",
         targetSubTab: "media",
       },
       {
         id: "brochures",
-        label: "Digital Brochures / Rate Card",
+        label: "Digital Brochures / PDF Rate Card",
         done: brochureComplete,
-        how: "Add a PDF brochure or rate sheet so clients can review packages.",
+        how: "Upload a PDF brochure so clients can view your service offerings.",
         targetNav: "account",
         targetSubTab: "brochures",
       },
       {
         id: "docs",
-        label: "Business Documents & KYC",
-        done: docsComplete,
-        how: "Upload GST certificate or enter GST/Reg ID under Business Documents.",
+        label: "Mandatory Business Document (Owner PAN / ID)",
+        done: mandatoryPanUploaded,
+        how: "Upload Owner PAN / Identity Proof under Business Documents.",
         targetNav: "account",
         targetSubTab: "details",
       },
     ];
-  }, [account, documents, services, mediaItems.length, brochures.length]);
+  }, [
+    account,
+    mandatoryPanUploaded,
+    services,
+    mediaItems.length,
+    brochures.length,
+  ]);
 
   const completionPercent = useMemo(() => {
     const doneCount = completionChecklist.filter((c) => c.done).length;
     return Math.round((doneCount / completionChecklist.length) * 100);
   }, [completionChecklist]);
 
-  const kycVerified =
-    Boolean(account.gstNumber.trim()) ||
-    documents.some((d) => d.id === "doc-gst" && d.status === "Uploaded");
+  const kycVerified = mandatoryPanUploaded;
 
   const pendingEnquiryCount = useMemo(
     () => enquiries.filter((item) => item.status === "Pending").length,
@@ -701,6 +840,13 @@ export default function VendorDashboard() {
     [enquiries, selectedLeadId, filteredEnquiries],
   );
 
+  const filteredBookingHistory = useMemo(() => {
+    if (bookingHistoryFilter === "All") return INITIAL_BOOKING_HISTORY;
+    return INITIAL_BOOKING_HISTORY.filter(
+      (b) => b.status === bookingHistoryFilter,
+    );
+  }, [bookingHistoryFilter]);
+
   function goToSection(navId, subTab) {
     setActiveNav(navId);
     if (navId === "account") {
@@ -708,6 +854,76 @@ export default function VendorDashboard() {
       if (subTab) setAccountTab(subTab);
     }
     setMobileMenuOpen(false);
+  }
+
+  // Validate ALL Account Details fields
+  function handleSaveAccountDetails() {
+    const nextErrors = {
+      businessName: validateBusinessName(account.businessName),
+      ownerName: validateName(account.ownerName, "Owner name"),
+      startingPrice:
+        !String(account.startingPrice).trim() ||
+        Number(account.startingPrice) <= 0
+          ? "Enter a valid starting price"
+          : "",
+      experienceYears:
+        String(account.experienceYears).trim() === "" ||
+        Number(account.experienceYears) < 0 ||
+        Number(account.experienceYears) > 80
+          ? "Enter valid years (0–80)"
+          : "",
+      addressLine: validateRequired(account.addressLine, "Street / Locality"),
+      addressCity: validateRequired(account.addressCity, "City / Town"),
+      district: validateRequired(account.district, "District"),
+      state: validateRequired(account.state, "State"),
+      pincode: validatePinCode(account.pincode),
+      description:
+        account.description.trim().length < 20
+          ? "About Our Business must be at least 20 characters"
+          : "",
+      email: validateEmail(account.email),
+      mobile: validatePhone(account.mobile),
+      whatsapp: validatePhone(account.whatsapp),
+      website: validateUrl(account.website, "Website"),
+      instagram: validateUrl(account.instagram, "Instagram"),
+      facebook: validateUrl(account.facebook, "Facebook"),
+    };
+
+    setAccountErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      setToast("Please fix the highlighted fields in Account Details.");
+      return;
+    }
+
+    if (!mandatoryPanUploaded) {
+      setToast("Owner PAN / Identity Proof is mandatory under Business Documents.");
+      return;
+    }
+
+    setToast("All account details & contact channels validated and saved.");
+  }
+
+  function handleAddCity(event) {
+    event.preventDefault();
+    const trimmed = cityDraft.trim();
+    if (!trimmed) {
+      setCityError("Enter a city name");
+      return;
+    }
+    if (!/^[a-zA-Z\s.-]{2,40}$/.test(trimmed)) {
+      setCityError("City name can only contain letters");
+      return;
+    }
+    if (account.cities.includes(trimmed)) {
+      setCityError("City already added");
+      return;
+    }
+    setAccount((prev) => ({
+      ...prev,
+      cities: [...prev.cities, trimmed],
+    }));
+    setCityDraft("");
+    setCityError("");
   }
 
   function handleSelectLead(item) {
@@ -735,7 +951,7 @@ export default function VendorDashboard() {
     const incoming = {
       id: newId,
       clientName: "Neha & Kabir Malhotra",
-      phone: "+91 98112 45901",
+      phone: "9811245901",
       email: "neha.malhotra@example.com",
       eventType: "Sangeet & Cocktail",
       eventDate: `${nextThreeMonths[1].key}-20`,
@@ -754,16 +970,14 @@ export default function VendorDashboard() {
     setToast(`New inquiry received from ${incoming.clientName}.`);
   }
 
-  function handleSendQuoteReply(event) {
+  function handleSendInquiryReply(event) {
     event.preventDefault();
     if (!activeLead) return;
     const note = replyDraft.trim();
-    const quote = quoteDraft.trim();
-    if (!note && !quote) return;
-
-    const text = [quote ? `Quote: ₹${quote}` : "", note]
-      .filter(Boolean)
-      .join(" — ");
+    if (note.length < 5) {
+      setReplyError("Enter a response message of at least 5 characters.");
+      return;
+    }
 
     setEnquiries((prev) =>
       prev.map((entry) =>
@@ -776,15 +990,15 @@ export default function VendorDashboard() {
                   : entry.status,
               replies: [
                 ...entry.replies,
-                { id: `r-${Date.now()}`, text, timestamp: "Just now" },
+                { id: `r-${Date.now()}`, text: note, timestamp: "Just now" },
               ],
             }
           : entry,
       ),
     );
-    setQuoteDraft("");
     setReplyDraft("");
-    setToast("Quote sent and logged to inquiry.");
+    setReplyError("");
+    setToast("Response sent and logged to inquiry.");
   }
 
   function handleToggleService(id) {
@@ -799,33 +1013,60 @@ export default function VendorDashboard() {
 
   function handleAddCustomService(event) {
     event.preventDefault();
-    if (!customServiceForm.name.trim()) return;
+    const cleaned = customServiceName.trim();
+    if (cleaned.length < 3) {
+      setServiceError("Service name must be at least 3 characters.");
+      return;
+    }
+    if (services.some((s) => s.name.toLowerCase() === cleaned.toLowerCase())) {
+      setServiceError("This service is already in your list.");
+      return;
+    }
     setServices((prev) => [
       ...prev,
       {
         id: `srv-${Date.now()}`,
-        name: customServiceForm.name.trim(),
-        category: "Custom Service",
-        price: customServiceForm.price.trim() || "Custom quote",
+        name: cleaned,
         showOnCustomerPage: true,
         isCustom: true,
       },
     ]);
-    setCustomServiceForm({ name: "", price: "" });
-    setToast("Custom service added and enabled for customer pages.");
+    setCustomServiceName("");
+    setServiceError("");
+    setToast("Service added and enabled for customer pages.");
   }
 
-  function handleAddMediaSample() {
-    const sample =
-      SAMPLE_MEDIA_POOL[mediaCursor % SAMPLE_MEDIA_POOL.length];
-    setMediaItems((prev) => [
-      ...prev,
-      { id: `m-${Date.now()}`, ...sample },
-    ]);
-    setMediaCursor((c) => c + 1);
-    setToast("Photo added under Account Manage → Media.");
+  // Real File Picker Upload for Media Photos
+  function handleUploadMediaPhotos(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    const newItems = files.map((file, idx) => ({
+      id: `m-${Date.now()}-${idx}`,
+      title: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " "),
+      type: "Photo",
+      url: URL.createObjectURL(file),
+    }));
+    setMediaItems((prev) => [...newItems, ...prev]);
+    setToast(
+      `${newItems.length} ${newItems.length === 1 ? "photo" : "photos"} uploaded to Media.`,
+    );
+    event.target.value = "";
   }
 
+  // Real File Picker Upload for Media Video
+  function handleUploadMediaVideo(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusinessVideo({
+      name: file.name,
+      size: `${Math.max(file.size / (1024 * 1024), 0.1).toFixed(1)} MB`,
+      url: URL.createObjectURL(file),
+    });
+    setToast(`Video uploaded: ${file.name}`);
+    event.target.value = "";
+  }
+
+  // Real File Picker Upload for PDF Brochures
   function handleSelectBrochurePdf(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -835,33 +1076,59 @@ export default function VendorDashboard() {
       url: URL.createObjectURL(file),
     });
     if (!brochureTitle.trim()) {
-      setBrochureTitle(file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " "));
+      setBrochureTitle(
+        file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " "),
+      );
     }
+    setBrochureError("");
   }
 
   function handleAddBrochure(event) {
     event.preventDefault();
-    if (!brochureTitle.trim() && !brochureFile) {
-      setToast("Choose a PDF file or enter a brochure title.");
+    if (!brochureFile) {
+      brochurePdfInputRef.current?.click();
+      setBrochureError("Please select a PDF brochure file to upload.");
       return;
     }
     const title = brochureTitle.trim() || brochureFile.name;
-    const cleanSlug = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-");
+    if (title.length < 3) {
+      setBrochureError("Brochure title must be at least 3 characters.");
+      return;
+    }
     setBrochures((prev) => [
       ...prev,
       {
         id: `b-${Date.now()}`,
         title,
-        fileName: brochureFile?.name || `${cleanSlug}.pdf`,
-        size: brochureFile?.size || "1.8 MB",
-        fileUrl: brochureFile?.url || "",
+        fileName: brochureFile.name,
+        size: brochureFile.size,
+        fileUrl: brochureFile.url,
       },
     ]);
     setBrochureTitle("");
     setBrochureFile(null);
+    setBrochureError("");
+    if (brochurePdfInputRef.current) brochurePdfInputRef.current.value = "";
     setToast("PDF brochure uploaded and published.");
+  }
+
+  function handleAddReminder(event) {
+    event.preventDefault();
+    if (reminderDraft.title.trim().length < 3) {
+      setReminderError("Enter a reminder note (at least 3 characters).");
+      return;
+    }
+    setReminders((prev) => [
+      {
+        id: `rem-${Date.now()}`,
+        title: reminderDraft.title.trim(),
+        dueDate: reminderDraft.dueDate.trim() || "Upcoming",
+      },
+      ...prev,
+    ]);
+    setReminderDraft({ title: "", dueDate: "" });
+    setReminderError("");
+    setToast("Reminder added to Dashboard.");
   }
 
   function handleCycleCalendarDay(monthKey, day) {
@@ -894,13 +1161,16 @@ export default function VendorDashboard() {
 
   function handleBlockSpecificDate(event) {
     event.preventDefault();
-    if (!blockDateInput) return;
+    if (!blockDateInput) {
+      setBlockError("Please select a date to block.");
+      return;
+    }
     const [yr, mo, dy] = blockDateInput.split("-");
     const monthKey = `${yr}-${mo}`;
     const dayNum = Number(dy);
 
     if (!nextThreeMonths.some((m) => m.key === monthKey)) {
-      setToast("Select a date within the next 3 upcoming months.");
+      setBlockError("Choose a date within the next 3 upcoming months.");
       return;
     }
 
@@ -917,13 +1187,26 @@ export default function VendorDashboard() {
     setActiveMonthKey(monthKey);
     setBlockDateInput("");
     setBlockReasonInput("");
+    setBlockError("");
     setToast(`Blocked ${blockDateInput} on your availability calendar.`);
   }
 
   function handleCreateAd(event) {
     event.preventDefault();
-    if (!newAdForm.name.trim()) return;
-    const numericBudget = Math.max(Number(newAdForm.budget) || 2500, 500);
+    const numericBudget = Number(newAdForm.budget);
+    const nextErrors = {
+      name:
+        newAdForm.name.trim().length < 3
+          ? "Campaign title must be at least 3 characters"
+          : "",
+      budget:
+        !newAdForm.budget || Number.isNaN(numericBudget) || numericBudget < 500
+          ? "Minimum campaign budget is ₹500"
+          : "",
+    };
+    setAdErrors(nextErrors);
+    if (hasErrors(nextErrors)) return;
+
     const days = Math.max(Number(newAdForm.days) || 30, 7);
     setCampaigns((prev) => [
       {
@@ -946,20 +1229,22 @@ export default function VendorDashboard() {
       budget: "2500",
       days: "30",
     });
+    setAdErrors({});
     setToast("Ad campaign launched.");
   }
 
   function handlePasswordUpdate(event) {
     event.preventDefault();
-    if (!passwordForm.current || passwordForm.next.length < 8) {
-      setToast("New password must be at least 8 characters.");
-      return;
-    }
-    if (passwordForm.next !== passwordForm.confirm) {
-      setToast("New passwords do not match.");
-      return;
-    }
+    const nextErrors = {
+      current: validateRequired(passwordForm.current, "Current password"),
+      next: validatePassword(passwordForm.next, { label: "New password" }),
+      confirm: validateConfirmPassword(passwordForm.next, passwordForm.confirm),
+    };
+    setPasswordErrors(nextErrors);
+    if (hasErrors(nextErrors)) return;
+
     setPasswordForm({ current: "", next: "", confirm: "" });
+    setPasswordErrors({});
     setToast("Password updated successfully.");
   }
 
@@ -1007,21 +1292,218 @@ export default function VendorDashboard() {
       )}
 
       {/* ================================================================= */}
-      {/* LEFT DARK SIDEBAR (#0D1B2A) — Reference Structure & Accordion     */}
+      {/* CUSTOMER PREVIEW MODAL (Live View From Vendor State)              */}
+      {/* ================================================================= */}
+      {previewModalOpen && (
+        <div
+          className="vd-modal-backdrop"
+          onClick={() => setPreviewModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Customer Profile Preview"
+            onClick={(e) => e.stopPropagation()}
+            className="vd-modal-card"
+          >
+            <div className="flex items-center justify-between border-b border-[#E0E1DD] bg-[#0D1B2A] px-6 py-4 text-white">
+              <div className="flex items-center gap-2.5">
+                <Eye size={17} className="text-[#E0E1DD]" />
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-wider text-[#778DA9]">
+                    Customer View Preview
+                  </p>
+                  <p className="text-[15px] font-bold text-white">
+                    How customers see {account.businessName} on HarEvent
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(false)}
+                className="rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
+                aria-label="Close preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-6 p-6">
+              {/* Hero Summary in Preview */}
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[#E0E1DD] bg-[#1B263B]">
+                  {account.profilePhoto ? (
+                    <img
+                      src={account.profilePhoto}
+                      alt={account.businessName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-[24px] font-bold text-white">
+                      {account.businessName.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-[#1B263B] px-2.5 py-0.5 text-[12px] font-semibold text-[#E0E1DD]">
+                      {account.category}
+                    </span>
+                    <span className="rounded border border-[#E0E1DD] bg-[#F4F5F3] px-2.5 py-0.5 text-[12px] font-semibold text-[#0D1B2A]">
+                      {kycVerified ? "Verified Vendor" : "KYC Pending"}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 text-[24px] font-bold text-[#0D1B2A]">
+                    {account.businessName}
+                  </h2>
+                  <p className="mt-1 text-[14px] text-[#415A77]">
+                    {account.addressLine}, {account.addressCity},{" "}
+                    {account.district}, {account.state} – {account.pincode}
+                  </p>
+                  <p className="mt-1 text-[14px] font-medium text-[#1B263B]">
+                    Starting from ₹
+                    {Number(account.startingPrice || 0).toLocaleString("en-IN")}{" "}
+                    · Replies {account.typicalResponseTime.toLowerCase()}
+                  </p>
+                </div>
+              </div>
+
+              {/* About Our Business */}
+              <div className="vd-card-soft p-4">
+                <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                  About {account.businessName}
+                </h3>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#415A77]">
+                  {account.description}
+                </p>
+              </div>
+
+              {/* Services Shown to Customers */}
+              <div>
+                <h3 className="text-[16px] font-bold text-[#0D1B2A]">
+                  Services Offered ({visibleCustomerServices.length})
+                </h3>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {visibleCustomerServices.map((srv) => (
+                    <span
+                      key={srv.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1.5 text-[14px] font-medium text-[#0D1B2A]"
+                    >
+                      <Check size={14} className="text-[#415A77]" />
+                      {srv.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Portfolio Photos Preview */}
+              <div>
+                <h3 className="text-[16px] font-bold text-[#0D1B2A]">
+                  Portfolio Photos ({mediaItems.length})
+                </h3>
+                <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {mediaItems.slice(0, 4).map((m) => (
+                    <div
+                      key={m.id}
+                      className="aspect-[4/3] overflow-hidden rounded-xl border border-[#E0E1DD]"
+                    >
+                      <img
+                        src={m.url}
+                        alt={m.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Customer Contact Channels & Brochures */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="vd-card-soft p-4">
+                  <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                    Direct Contact Channels
+                  </h3>
+                  <div className="mt-2 space-y-1.5 text-[14px] text-[#415A77]">
+                    {privacy.showPhone && <p>Contact Number: +91 {account.mobile}</p>}
+                    {privacy.showWhatsapp && <p>WhatsApp: +91 {account.whatsapp}</p>}
+                    {privacy.showEmail && <p>Email: {account.email}</p>}
+                    {privacy.showWebsite && account.website && (
+                      <p>Website: {account.website}</p>
+                    )}
+                    {!privacy.showPhone &&
+                      !privacy.showWhatsapp &&
+                      !privacy.showEmail &&
+                      !privacy.showWebsite && (
+                        <p className="italic text-[#778DA9]">
+                          Direct contact channels hidden via Privacy Settings.
+                          Customers can enquire using the form.
+                        </p>
+                      )}
+                  </div>
+                </div>
+                <div className="vd-card-soft p-4">
+                  <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                    Brochures ({brochures.length})
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 text-[14px] text-[#415A77]">
+                    {brochures.map((b) => (
+                      <li key={b.id} className="truncate">
+                        • {b.title} ({b.size})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 border-t border-[#E0E1DD] bg-[#F8F9F8] px-6 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewModalOpen(false);
+                  goToSection("account", "details");
+                }}
+                className="vd-btn-secondary h-9.5 px-4"
+              >
+                Edit Profile Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(false)}
+                className="vd-btn-primary h-9.5 px-4"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* LEFT DARK SIDEBAR (#0D1B2A)                                       */}
       {/* ================================================================= */}
       <aside className={`vd-sidebar ${mobileMenuOpen ? "is-open" : ""}`}>
-        {/* Top Business Identity Card */}
         <div className="p-3">
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[#415A77]/35 bg-[#1B263B]/80 p-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#415A77]/50 bg-[#0D1B2A] text-[13px] font-bold text-[#E0E1DD]">
-                {account.businessName.slice(0, 1).toUpperCase()}
+              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#415A77]/50 bg-[#0D1B2A]">
+                {account.profilePhoto ? (
+                  <img
+                    src={account.profilePhoto}
+                    alt={account.businessName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[14px] font-bold text-[#E0E1DD]">
+                    {account.businessName.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-white">
+                <p className="truncate text-[14px] font-semibold text-white">
                   {account.businessName}
                 </p>
-                <p className="truncate text-[11px] text-[#778DA9]">
+                <p className="truncate text-[12px] text-[#778DA9]">
                   {account.category}
                 </p>
               </div>
@@ -1037,7 +1519,6 @@ export default function VendorDashboard() {
           </div>
         </div>
 
-        {/* Grouped Navigation with Expandable Account Manage */}
         <nav className="vd-rail-scroll px-2.5 pb-3" aria-label="Vendor Menu">
           {NAV_GROUPS.map((group) => (
             <div key={group.title} className="mb-1">
@@ -1059,11 +1540,11 @@ export default function VendorDashboard() {
                           className={`vd-nav-item ${isActive ? "is-active" : ""}`}
                         >
                           <span className="flex items-center gap-2.5 truncate">
-                            <Icon size={15} className="shrink-0" />
+                            <Icon size={16} className="shrink-0" />
                             <span className="truncate">{item.label}</span>
                           </span>
                           <ChevronDown
-                            size={14}
+                            size={15}
                             className={`shrink-0 transition-transform ${
                               accountMenuOpen ? "rotate-180" : ""
                             }`}
@@ -1086,7 +1567,7 @@ export default function VendorDashboard() {
                                     subActive ? "is-active" : ""
                                   }`}
                                 >
-                                  <SubIcon size={13} className="shrink-0" />
+                                  <SubIcon size={14} className="shrink-0" />
                                   <span className="truncate">{sub.label}</span>
                                 </button>
                               );
@@ -1105,12 +1586,12 @@ export default function VendorDashboard() {
                       className={`vd-nav-item ${isActive ? "is-active" : ""}`}
                     >
                       <span className="flex items-center gap-2.5 truncate">
-                        <Icon size={15} className="shrink-0" />
+                        <Icon size={16} className="shrink-0" />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {item.id === "leads" && pendingEnquiryCount > 0 && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                          className={`rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums ${
                             isActive
                               ? "bg-[#0D1B2A] text-[#E0E1DD]"
                               : "bg-[#415A77] text-white"
@@ -1130,17 +1611,17 @@ export default function VendorDashboard() {
         {/* Vendor Support Directly Inside the Side Panel */}
         <div className="vd-support-box">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#E0E1DD]">
-              <Headphones size={12} className="text-[#778DA9]" />
+            <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#E0E1DD]">
+              <Headphones size={13} className="text-[#778DA9]" />
               Vendor Support
             </span>
           </div>
-          <div className="mt-2 space-y-1 text-[11.5px] text-[#B8C4D4]">
+          <div className="mt-2 space-y-1 text-[13px] text-[#B8C4D4]">
             <a
               href={`tel:${SUPPORT_INFO.mobile.replace(/\s+/g, "")}`}
               className="flex items-center gap-2 rounded px-1 py-0.5 transition hover:bg-white/5 hover:text-white"
             >
-              <Phone size={12} className="shrink-0 text-[#778DA9]" />
+              <Phone size={13} className="shrink-0 text-[#778DA9]" />
               <span>{SUPPORT_INFO.mobile}</span>
             </a>
             <a
@@ -1149,14 +1630,14 @@ export default function VendorDashboard() {
               rel="noreferrer"
               className="flex items-center gap-2 rounded px-1 py-0.5 transition hover:bg-white/5 hover:text-white"
             >
-              <MessageSquare size={12} className="shrink-0 text-[#E0E1DD]" />
+              <MessageSquare size={13} className="shrink-0 text-[#E0E1DD]" />
               <span>WhatsApp Support</span>
             </a>
             <a
               href={`mailto:${SUPPORT_INFO.email}`}
               className="flex items-center gap-2 truncate rounded px-1 py-0.5 transition hover:bg-white/5 hover:text-white"
             >
-              <Mail size={12} className="shrink-0 text-[#778DA9]" />
+              <Mail size={13} className="shrink-0 text-[#778DA9]" />
               <span className="truncate">{SUPPORT_INFO.email}</span>
             </a>
           </div>
@@ -1170,7 +1651,7 @@ export default function VendorDashboard() {
             className="vd-nav-item text-[#B8C4D4] hover:bg-[#1B263B] hover:text-white"
           >
             <span className="flex items-center gap-2.5">
-              <LogOut size={15} />
+              <LogOut size={16} />
               <span>Logout</span>
             </span>
           </button>
@@ -1181,46 +1662,54 @@ export default function VendorDashboard() {
       {/* MAIN WORKSPACE COLUMN                                             */}
       {/* ================================================================= */}
       <div className="vd-main">
-        {/* Top Bar (Reference Style) */}
+        {/* Top Bar (India INR pill removed) */}
         <header className="vd-topbar">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="vd-mobile-only vd-btn-secondary h-9 w-9 p-0"
+              className="vd-mobile-only vd-btn-secondary h-9.5 w-9.5 p-0"
               aria-label="Open menu"
             >
-              <Menu size={16} />
+              <Menu size={17} />
             </button>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+              <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
                 VENDOR PANEL
               </p>
-              <h1 className="text-[19px] font-bold leading-tight tracking-tight text-[#0D1B2A]">
+              <h1 className="text-[22px] font-bold leading-tight tracking-tight text-[#0D1B2A]">
                 {PAGE_TITLES[activeNav] || "Dashboard"}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Notification Inbox Popover */}
+            <button
+              type="button"
+              onClick={() => setPreviewModalOpen(true)}
+              className="vd-btn-secondary h-9.5 px-3.5"
+            >
+              <Eye size={15} className="text-[#415A77]" />
+              <span className="hidden sm:inline">Customer Preview</span>
+            </button>
+
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setNotifPopoverOpen((o) => !o)}
-                className="vd-btn-secondary relative h-9 w-9 p-0"
+                className="vd-btn-secondary relative h-9.5 w-9.5 p-0"
                 aria-label="Inbox notifications"
               >
-                <Bell size={15} />
+                <Bell size={16} />
                 {pendingEnquiryCount > 0 && (
-                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#415A77]" />
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#415A77]" />
                 )}
               </button>
 
               {notifPopoverOpen && (
-                <div className="vd-card absolute right-0 mt-2 w-72 p-3 shadow-xl">
+                <div className="vd-card absolute right-0 mt-2 w-80 p-3.5 shadow-xl">
                   <div className="mb-2 flex items-center justify-between border-b border-[#E0E1DD] pb-2">
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Inbox Notifications
                     </span>
                     <button
@@ -1229,12 +1718,12 @@ export default function VendorDashboard() {
                         goToSection("settings");
                         setNotifPopoverOpen(false);
                       }}
-                      className="text-[11px] font-semibold text-[#415A77] hover:text-[#0D1B2A]"
+                      className="text-[13px] font-semibold text-[#415A77] hover:text-[#0D1B2A]"
                     >
                       Preferences
                     </button>
                   </div>
-                  <div className="space-y-2 text-[12px]">
+                  <div className="space-y-2 text-[14px]">
                     {notifications.newEnquiries && (
                       <button
                         type="button"
@@ -1247,7 +1736,7 @@ export default function VendorDashboard() {
                         <p className="font-semibold text-[#0D1B2A]">
                           {pendingEnquiryCount} Pending Enquiry Alert
                         </p>
-                        <p className="text-[11px] text-[#415A77]">
+                        <p className="text-[13px] text-[#415A77]">
                           Tap to view client event requirements.
                         </p>
                       </button>
@@ -1257,7 +1746,7 @@ export default function VendorDashboard() {
                         <p className="font-medium text-[#0D1B2A]">
                           3-Month Calendar Active
                         </p>
-                        <p className="text-[11px] text-[#778DA9]">
+                        <p className="text-[13px] text-[#778DA9]">
                           Bookings and blocked dates synced.
                         </p>
                       </div>
@@ -1270,9 +1759,9 @@ export default function VendorDashboard() {
             <button
               type="button"
               onClick={() => goToSection("account", "details")}
-              className="vd-btn-primary h-9 px-3.5 text-[12px]"
+              className="vd-btn-primary h-9.5 px-4"
             >
-              <Store size={13} />
+              <Store size={15} />
               <span>Profile</span>
             </button>
           </div>
@@ -1282,17 +1771,17 @@ export default function VendorDashboard() {
         {toast && (
           <div
             role="status"
-            className="mx-4 mt-4 flex items-center justify-between rounded-xl border border-[#778DA9]/40 bg-[#1B263B] px-4 py-2.5 text-[12.5px] font-medium text-[#E0E1DD] sm:mx-6"
+            className="mx-4 mt-4 flex items-center justify-between rounded-xl border border-[#778DA9]/40 bg-[#1B263B] px-4 py-2.5 text-[14px] font-medium text-[#E0E1DD] sm:mx-6"
           >
             <span className="flex items-center gap-2">
-              <CheckCircle2 size={14} className="text-[#E0E1DD]" /> {toast}
+              <CheckCircle2 size={16} className="text-[#E0E1DD]" /> {toast}
             </span>
             <button
               type="button"
               onClick={() => setToast("")}
               className="text-[#778DA9] hover:text-white"
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           </div>
         )}
@@ -1306,12 +1795,11 @@ export default function VendorDashboard() {
             <div className="space-y-6">
               {/* Asymmetric Split Executive Header */}
               <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                {/* Left: Clean Vendor Identity & Action Strip */}
                 <div className="vd-hero-identity-card lg:col-span-7">
                   <div>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3.5">
-                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#E0E1DD] bg-[#1B263B]">
+                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#E0E1DD] bg-[#1B263B]">
                           {account.profilePhoto ? (
                             <img
                               src={account.profilePhoto}
@@ -1319,45 +1807,45 @@ export default function VendorDashboard() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[18px] font-bold text-[#E0E1DD]">
+                            <div className="flex h-full w-full items-center justify-center text-[20px] font-bold text-[#E0E1DD]">
                               {account.businessName.slice(0, 1).toUpperCase()}
                             </div>
                           )}
                         </div>
                         <div>
-                          <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#778DA9]">
                             {account.category}
                           </p>
-                          <h2 className="mt-0.5 text-[22px] font-bold leading-snug tracking-tight text-[#0D1B2A] sm:text-[25px]">
+                          <h2 className="mt-0.5 text-[24px] font-bold leading-snug tracking-tight text-[#0D1B2A] sm:text-[26px]">
                             {account.businessName}
                           </h2>
                         </div>
                       </div>
 
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
                           kycVerified
                             ? "vd-badge-accepted"
                             : "border border-[#778DA9]/45 bg-[#F4F5F3] text-[#1B263B]"
                         }`}
                       >
-                        <ShieldCheck size={12} />
+                        <ShieldCheck size={13} />
                         {kycVerified ? "Verified Listing" : "KYC Pending"}
                       </span>
                     </div>
 
-                    <p className="mt-3.5 text-[13px] leading-relaxed text-[#415A77]">
+                    <p className="mt-3.5 text-[14px] leading-relaxed text-[#415A77]">
                       {account.description}
                     </p>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[11.5px] font-medium text-[#778DA9]">
-                      <span className="inline-flex items-center gap-1 text-[#1B263B]">
-                        <MapPin size={12} className="text-[#415A77]" />
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-medium text-[#778DA9]">
+                      <span className="inline-flex items-center gap-1.5 text-[#1B263B]">
+                        <MapPin size={14} className="text-[#415A77]" />
                         {account.cities.join(", ")}
                       </span>
                       <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-[#1B263B]">
-                        <Clock size={12} className="text-[#415A77]" />
+                      <span className="inline-flex items-center gap-1.5 text-[#1B263B]">
+                        <Clock size={14} className="text-[#415A77]" />
                         Replies {account.typicalResponseTime.toLowerCase()}
                       </span>
                     </div>
@@ -1367,45 +1855,44 @@ export default function VendorDashboard() {
                     <button
                       type="button"
                       onClick={() => goToSection("account", "details")}
-                      className="vd-btn-primary h-9 px-4 text-[12.5px]"
+                      className="vd-btn-primary h-9.5 px-4"
                     >
-                      <Store size={14} />
+                      <Store size={15} />
                       <span>Account Manage</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => goToSection("leads")}
-                      className="vd-btn-secondary h-9 px-4 text-[12.5px]"
+                      onClick={() => setPreviewModalOpen(true)}
+                      className="vd-btn-secondary h-9.5 px-4"
                     >
-                      <MessageSquare size={14} className="text-[#415A77]" />
-                      <span>Inquiries ({enquiries.length})</span>
+                      <Eye size={15} className="text-[#415A77]" />
+                      <span>Preview Customer View</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => goToSection("bookings")}
-                      className="vd-btn-secondary h-9 px-4 text-[12.5px]"
+                      onClick={() => goToSection("leads")}
+                      className="vd-btn-secondary h-9.5 px-4"
                     >
-                      <CalendarIcon size={14} className="text-[#415A77]" />
-                      <span>Calendar</span>
+                      <MessageSquare size={15} className="text-[#415A77]" />
+                      <span>Inquiries ({enquiries.length})</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Right: Navy Readiness & Membership Snapshot Card */}
                 <div className="vd-hero-plan-card lg:col-span-5">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#415A77] text-white">
-                          <Crown size={14} />
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#415A77] text-white">
+                          <Crown size={15} />
                         </span>
                         <div>
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                             Current Plan
                           </p>
-                          <p className="text-[14px] font-bold text-white">
+                          <p className="text-[16px] font-bold text-white">
                             {activePlan.name}
                           </p>
                         </div>
@@ -1414,16 +1901,15 @@ export default function VendorDashboard() {
                       <button
                         type="button"
                         onClick={() => goToSection("plans")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#778DA9]/40 bg-[#0D1B2A]/70 px-3 py-1.5 text-[11.5px] font-semibold text-[#E0E1DD] transition hover:border-[#E0E1DD] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#778DA9]/40 bg-[#0D1B2A]/70 px-3 py-1.5 text-[13px] font-semibold text-[#E0E1DD] transition hover:border-[#E0E1DD] hover:text-white"
                       >
                         <span>View Plans</span>
-                        <ArrowUpRight size={13} />
+                        <ArrowUpRight size={14} />
                       </button>
                     </div>
 
-                    {/* Profile Readiness Progress */}
-                    <div className="mt-5 rounded-xl border border-[#415A77]/35 bg-[#0D1B2A]/55 p-3.5">
-                      <div className="flex items-center justify-between text-[12px]">
+                    <div className="mt-5 rounded-xl border border-[#415A77]/35 bg-[#0D1B2A]/55 p-4">
+                      <div className="flex items-center justify-between text-[14px]">
                         <span className="font-medium text-[#E0E1DD]">
                           Profile Readiness
                         </span>
@@ -1434,7 +1920,7 @@ export default function VendorDashboard() {
                           {completionPercent}% →
                         </a>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#415A77]/35">
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#415A77]/35">
                         <div
                           className="h-full rounded-full bg-[#E0E1DD] transition-all duration-300"
                           style={{ width: `${completionPercent}%` }}
@@ -1443,21 +1929,20 @@ export default function VendorDashboard() {
                     </div>
                   </div>
 
-                  {/* 3 Crisp Studio Counters */}
                   <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[#415A77]/35 pt-4">
                     <div className="vd-hero-stat-cell">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#778DA9]">
+                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[#778DA9]">
                         Pending
                       </p>
-                      <p className="mt-0.5 text-[18px] font-bold tabular-nums text-white">
+                      <p className="mt-0.5 text-[20px] font-bold tabular-nums text-white">
                         {pendingEnquiryCount}
                       </p>
                     </div>
                     <div className="vd-hero-stat-cell">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#778DA9]">
-                        Booked (90d)
+                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[#778DA9]">
+                        Booked
                       </p>
-                      <p className="mt-0.5 text-[18px] font-bold tabular-nums text-white">
+                      <p className="mt-0.5 text-[20px] font-bold tabular-nums text-white">
                         {
                           upcomingThreeMonthEvents.filter(
                             (ev) => ev.state === "booked",
@@ -1466,10 +1951,10 @@ export default function VendorDashboard() {
                       </p>
                     </div>
                     <div className="vd-hero-stat-cell">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#778DA9]">
+                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[#778DA9]">
                         Services
                       </p>
-                      <p className="mt-0.5 text-[18px] font-bold tabular-nums text-white">
+                      <p className="mt-0.5 text-[20px] font-bold tabular-nums text-white">
                         {visibleCustomerServices.length}
                       </p>
                     </div>
@@ -1477,14 +1962,13 @@ export default function VendorDashboard() {
                 </div>
               </section>
 
-              {/* QUICK ACTIONS — Reference Bento Grid */}
+              {/* Minimal QUICK ACTIONS (Top-level main actions ONLY, NO sub-sub items) */}
               <section className="vd-card p-5 sm:p-6">
                 <div className="mb-4">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
-                    <span className="h-[1px] w-4 bg-[#778DA9]" />
-                    <span>QUICK ACTIONS</span>
-                  </div>
-                  <h3 className="mt-1 text-[18px] font-bold tracking-tight text-[#0D1B2A]">
+                  <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                    QUICK ACTIONS
+                  </p>
+                  <h3 className="mt-1 text-[19px] font-bold tracking-tight text-[#0D1B2A]">
                     Move faster across your workspace
                   </h3>
                 </div>
@@ -1493,7 +1977,7 @@ export default function VendorDashboard() {
                   {[
                     {
                       title: "Account Manage",
-                      desc: "Update profile details, cities, and pricing.",
+                      desc: "Profile details, services, media & documents.",
                       icon: Store,
                       nav: "account",
                       sub: "details",
@@ -1501,54 +1985,24 @@ export default function VendorDashboard() {
                     },
                     {
                       title: "Leads & Inquiry",
-                      desc: "Track enquiries and send customer quotes.",
+                      desc: "Review enquiries and reply to customers.",
                       icon: MessageSquare,
                       nav: "leads",
-                      tinted: false,
-                    },
-                    {
-                      title: "Services Setup",
-                      desc: "Choose main customer services or add custom.",
-                      icon: Layers,
-                      nav: "account",
-                      sub: "services",
                       tinted: true,
                     },
                     {
-                      title: "Media & Brochures",
-                      desc: "Upload photos, video, and PDF rate cards.",
-                      icon: ImageIcon,
-                      nav: "account",
-                      sub: "media",
-                      tinted: false,
-                    },
-                    {
                       title: "Bookings & Calendar",
-                      desc: "Manage next 3 months and block dates.",
+                      desc: "View next 3 months, history & block dates.",
                       icon: CalendarIcon,
                       nav: "bookings",
                       tinted: false,
                     },
                     {
                       title: "Membership Plans",
-                      desc: "Review our 3 membership plan options.",
+                      desc: "Compare Basic, Gold & Platinum tiers.",
                       icon: Crown,
                       nav: "plans",
                       tinted: true,
-                    },
-                    {
-                      title: "Analytics & Ads",
-                      desc: "Check profile visibility and run boosts.",
-                      icon: BarChart3,
-                      nav: "analytics",
-                      tinted: false,
-                    },
-                    {
-                      title: "Settings & Security",
-                      desc: "Manage inbox notifications, password & logout.",
-                      icon: SettingsIcon,
-                      nav: "settings",
-                      tinted: false,
                     },
                   ].map((card) => {
                     const Icon = card.icon;
@@ -1561,19 +2015,19 @@ export default function VendorDashboard() {
                       >
                         <div className="flex items-start gap-3">
                           <div className="vd-quick-icon">
-                            <Icon size={17} />
+                            <Icon size={18} />
                           </div>
                           <div>
-                            <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
+                            <p className="text-[15px] font-semibold text-[#0D1B2A]">
                               {card.title}
                             </p>
-                            <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#778DA9]">
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-[#778DA9]">
                               {card.desc}
                             </p>
                           </div>
                         </div>
                         <ArrowUpRight
-                          size={14}
+                          size={15}
                           className="mt-0.5 shrink-0 text-[#778DA9]"
                         />
                       </button>
@@ -1584,20 +2038,17 @@ export default function VendorDashboard() {
 
               {/* Profile Completion Checklist + All Inquiries Table */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Profile Completion Bar + What Info Needed & How */}
                 <section
                   id="profile-completion-guide"
                   className="vd-card p-5 lg:col-span-5"
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#778DA9]">
-                        Profile Readiness
-                      </p>
-                      <h3 className="mt-0.5 text-[16px] font-bold text-[#0D1B2A]">
-                        Completion Guide ({completionPercent}%)
-                      </h3>
-                    </div>
+                  <div>
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                      Profile Readiness
+                    </p>
+                    <h3 className="mt-0.5 text-[18px] font-bold text-[#0D1B2A]">
+                      Completion Guide ({completionPercent}%)
+                    </h3>
                   </div>
 
                   <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E0E1DD]">
@@ -1611,23 +2062,23 @@ export default function VendorDashboard() {
                     {completionChecklist.map((step) => (
                       <div
                         key={step.id}
-                        className="vd-card-soft flex items-start justify-between gap-2.5 p-3"
+                        className="vd-card-soft flex items-start justify-between gap-2.5 p-3.5"
                       >
                         <div className="flex items-start gap-2.5">
                           <span
-                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
                               step.done
                                 ? "bg-[#1B263B] text-[#E0E1DD]"
                                 : "border border-[#778DA9] bg-white text-[#415A77]"
                             }`}
                           >
-                            {step.done ? <Check size={11} /> : "!"}
+                            {step.done ? <Check size={12} /> : "!"}
                           </span>
                           <div>
-                            <p className="text-[12.5px] font-semibold text-[#0D1B2A]">
+                            <p className="text-[14px] font-semibold text-[#0D1B2A]">
                               {step.label}
                             </p>
-                            <p className="text-[11px] text-[#415A77]">
+                            <p className="text-[13px] text-[#415A77]">
                               {step.how}
                             </p>
                           </div>
@@ -1637,7 +2088,7 @@ export default function VendorDashboard() {
                           onClick={() =>
                             goToSection(step.targetNav, step.targetSubTab)
                           }
-                          className="shrink-0 text-[11.5px] font-semibold text-[#1B263B] hover:underline"
+                          className="shrink-0 text-[13px] font-semibold text-[#1B263B] hover:underline"
                         >
                           {step.done ? "Edit" : "Fill"} →
                         </button>
@@ -1646,21 +2097,20 @@ export default function VendorDashboard() {
                   </div>
                 </section>
 
-                {/* All Customer Inquiries on Dashboard */}
                 <section className="vd-card flex flex-col lg:col-span-7">
                   <div className="flex items-center justify-between border-b border-[#E0E1DD] px-5 py-4">
                     <div>
-                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#778DA9]">
+                      <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                         Customer Enquiries ({enquiries.length})
                       </p>
-                      <h3 className="mt-0.5 text-[16px] font-bold text-[#0D1B2A]">
+                      <h3 className="mt-0.5 text-[18px] font-bold text-[#0D1B2A]">
                         All Inquiries
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => goToSection("leads")}
-                      className="vd-btn-primary h-8 px-3 text-[12px]"
+                      className="vd-btn-primary h-9 px-3.5"
                     >
                       Open Inbox →
                     </button>
@@ -1674,16 +2124,16 @@ export default function VendorDashboard() {
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate text-[13.5px] font-semibold text-[#0D1B2A]">
+                            <span className="truncate text-[15px] font-semibold text-[#0D1B2A]">
                               {item.clientName}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold ${STATUS_BADGE_CLASS[item.status]}`}
+                              className={`rounded px-2 py-0.5 text-[12px] font-semibold ${STATUS_BADGE_CLASS[item.status]}`}
                             >
                               {item.status}
                             </span>
                           </div>
-                          <p className="mt-1 text-[12px] text-[#415A77]">
+                          <p className="mt-1 text-[13px] text-[#415A77]">
                             {item.eventType} · {item.city} ·{" "}
                             <span className="tabular-nums">{item.eventDate}</span>{" "}
                             · {item.budget}
@@ -1696,7 +2146,7 @@ export default function VendorDashboard() {
                             handleSelectLead(item);
                             goToSection("leads");
                           }}
-                          className="vd-btn-secondary h-8 shrink-0 px-3 text-[12px]"
+                          className="vd-btn-secondary h-9 shrink-0 px-3.5"
                         >
                           Review Brief
                         </button>
@@ -1705,48 +2155,130 @@ export default function VendorDashboard() {
                   </div>
                 </section>
               </div>
-              {/* Pro Tips for Best Customer Inquiries */}
-              <section className="vd-card p-5 sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
-                      <Lightbulb size={13} className="text-[#415A77]" />
-                      <span>PRO TIPS</span>
-                    </div>
-                    <h3 className="mt-1 text-[17px] font-bold tracking-tight text-[#0D1B2A]">
-                      How to get better customer inquiries
+
+              {/* Reminders + Pro Tips */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Reminders Widget */}
+                <section className="vd-card p-5 sm:p-6 lg:col-span-5">
+                  <div className="mb-4">
+                    <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                      REMINDERS
+                    </p>
+                    <h3 className="mt-1 text-[18px] font-bold text-[#0D1B2A]">
+                      Follow-ups &amp; Event Notes
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => goToSection("account", "details")}
-                    className="text-[12px] font-semibold text-[#1B263B] hover:underline"
-                  >
-                    Optimize Profile →
-                  </button>
-                </div>
 
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4">
-                  {PRO_TIPS.map((tip, idx) => (
-                    <div
-                      key={tip.title}
-                      className="vd-card-soft flex flex-col justify-between p-4"
+                  <form onSubmit={handleAddReminder} className="space-y-2.5">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                      <input
+                        type="text"
+                        placeholder="Add reminder (e.g. Call bride family)"
+                        value={reminderDraft.title}
+                        onChange={(e) => {
+                          setReminderDraft({
+                            ...reminderDraft,
+                            title: e.target.value,
+                          });
+                          setReminderError("");
+                        }}
+                        className={`vd-input h-10 px-3 sm:col-span-7 ${
+                          reminderError ? "is-error" : ""
+                        }`}
+                      />
+                      <input
+                        type="text"
+                        placeholder="When (e.g. Tomorrow)"
+                        value={reminderDraft.dueDate}
+                        onChange={(e) =>
+                          setReminderDraft({
+                            ...reminderDraft,
+                            dueDate: e.target.value,
+                          })
+                        }
+                        className="vd-input h-10 px-3 sm:col-span-3"
+                      />
+                      <button
+                        type="submit"
+                        className="vd-btn-primary h-10 px-3 sm:col-span-2"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    {reminderError && (
+                      <p className="vd-error-text">{reminderError}</p>
+                    )}
+                  </form>
+
+                  <div className="mt-4 space-y-2.5">
+                    {reminders.map((rem) => (
+                      <div
+                        key={rem.id}
+                        className="vd-card-soft flex items-center justify-between gap-2 p-3"
+                      >
+                        <div>
+                          <p className="text-[14px] font-medium text-[#0D1B2A]">
+                            {rem.title}
+                          </p>
+                          <p className="text-[12px] text-[#778DA9]">
+                            {rem.dueDate}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReminders((prev) =>
+                              prev.filter((r) => r.id !== rem.id),
+                            )
+                          }
+                          className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
+                          aria-label="Complete reminder"
+                        >
+                          <Check size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Pro Tips for Best Customer Inquiries */}
+                <section className="vd-card p-5 sm:p-6 lg:col-span-7">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                        <Lightbulb size={14} className="text-[#415A77]" />
+                        <span>PRO TIPS</span>
+                      </div>
+                      <h3 className="mt-1 text-[18px] font-bold tracking-tight text-[#0D1B2A]">
+                        How to get better customer inquiries
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => goToSection("account", "details")}
+                      className="text-[13px] font-semibold text-[#1B263B] hover:underline"
                     >
-                      <div>
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#1B263B] text-[11px] font-bold tabular-nums text-[#E0E1DD]">
+                      Optimize Profile →
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    {PRO_TIPS.map((tip, idx) => (
+                      <div key={tip.title} className="vd-card-soft p-4">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#1B263B] text-[12px] font-bold tabular-nums text-[#E0E1DD]">
                           0{idx + 1}
                         </span>
-                        <h4 className="mt-2.5 text-[13px] font-semibold leading-snug text-[#0D1B2A]">
+                        <h4 className="mt-2 text-[14px] font-semibold leading-snug text-[#0D1B2A]">
                           {tip.title}
                         </h4>
-                        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#415A77]">
+                        <p className="mt-1 text-[13px] leading-relaxed text-[#415A77]">
                           {tip.detail}
                         </p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
+                    ))}
+                  </div>
+                </section>
+              </div>
             </div>
           )}
 
@@ -1765,13 +2297,13 @@ export default function VendorDashboard() {
                       key={tab.id}
                       type="button"
                       onClick={() => setAccountTab(tab.id)}
-                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[12.5px] font-medium transition ${
+                      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[14px] font-medium transition ${
                         active
                           ? "bg-[#1B263B] text-white"
                           : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9] hover:text-[#0D1B2A]"
                       }`}
                     >
-                      <Icon size={14} />
+                      <Icon size={15} />
                       {tab.label}
                     </button>
                   );
@@ -1781,19 +2313,21 @@ export default function VendorDashboard() {
               {/* SUB-TAB A: ACCOUNT DETAILS */}
               {accountTab === "details" && (
                 <div className="space-y-6">
-                  {/* Profile Completion Percentage Bar */}
+                  {/* Profile Completion Bar */}
                   <div className="vd-card p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#778DA9]">
+                        <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                           Profile Completion
                         </p>
-                        <h2 className="mt-0.5 text-[16px] font-bold text-[#0D1B2A]">
+                        <h2 className="mt-0.5 text-[19px] font-bold text-[#0D1B2A]">
                           {completionPercent}% Complete
                         </h2>
                       </div>
-                      <span className="rounded-full border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[11.5px] font-semibold text-[#1B263B]">
-                        {kycVerified ? "KYC Documents Ready" : "KYC Pending"}
+                      <span className="rounded-full border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-semibold text-[#1B263B]">
+                        {kycVerified
+                          ? "KYC PAN Verified"
+                          : "PAN Document Mandatory"}
                       </span>
                     </div>
                     <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E0E1DD]">
@@ -1802,37 +2336,32 @@ export default function VendorDashboard() {
                         style={{ width: `${completionPercent}%` }}
                       />
                     </div>
-                    <p className="mt-2 text-[11.5px] text-[#415A77]">
-                      Fill your business details, profile photo, customer contact
-                      channels, and upload business documents to reach 100%.
-                    </p>
                   </div>
 
-                  {/* Core Business Details + Profile Photo + Response Time + About Our Business */}
+                  {/* Core Details + Profile Photo + Structured Address + Typical Response Time + About Our Business */}
                   <div className="vd-card p-6">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] pb-4">
                       <div>
-                        <h2 className="text-[16px] font-bold text-[#0D1B2A]">
+                        <h2 className="text-[19px] font-bold text-[#0D1B2A]">
                           Account &amp; Business Details
                         </h2>
-                        <p className="text-[12.5px] text-[#778DA9]">
-                          Core identity, profile photo, response commitment, and
-                          about our business.
+                        <p className="text-[14px] text-[#778DA9]">
+                          All fields validate automatically before saving.
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => setToast("Account details saved.")}
-                        className="vd-btn-primary h-9 px-4 text-[12.5px]"
+                        onClick={handleSaveAccountDetails}
+                        className="vd-btn-primary h-10 px-5"
                       >
-                        <Check size={14} /> Save Details
+                        <Check size={15} /> Save All Details
                       </button>
                     </div>
 
                     {/* Profile Photo Row */}
                     <div className="vd-card-soft mb-6 flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center">
                       <div className="flex items-center gap-4">
-                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#778DA9]/40 bg-[#1B263B]">
+                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#778DA9]/40 bg-[#1B263B]">
                           {account.profilePhoto ? (
                             <img
                               src={account.profilePhoto}
@@ -1841,24 +2370,24 @@ export default function VendorDashboard() {
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-white">
-                              <Camera size={20} />
+                              <ImageIcon size={22} />
                             </div>
                           )}
                         </div>
                         <div>
-                          <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
+                          <p className="text-[15px] font-semibold text-[#0D1B2A]">
                             Business Profile Photo
                           </p>
-                          <p className="text-[11.5px] text-[#778DA9]">
-                            Shown as your primary brand cover across HarEvent
+                          <p className="text-[13px] text-[#778DA9]">
+                            Shown as your primary cover across customer
                             listings.
                           </p>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="vd-btn-secondary h-8.5 cursor-pointer px-3 text-[12px]">
-                          <Upload size={13} />
+                        <label className="vd-btn-secondary h-9.5 cursor-pointer px-3.5">
+                          <Upload size={14} />
                           <span>Upload Photo</span>
                           <input
                             type="file"
@@ -1867,10 +2396,9 @@ export default function VendorDashboard() {
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (!file) return;
-                              const previewUrl = URL.createObjectURL(file);
                               setAccount((prev) => ({
                                 ...prev,
-                                profilePhoto: previewUrl,
+                                profilePhoto: URL.createObjectURL(file),
                               }));
                               setToast(`Profile photo updated: ${file.name}`);
                             }}
@@ -1885,7 +2413,7 @@ export default function VendorDashboard() {
                                 profilePhoto: "",
                               }))
                             }
-                            className="rounded-lg border border-[#E0E1DD] bg-white px-3 py-1.5 text-[12px] font-medium text-[#415A77] hover:text-[#0D1B2A]"
+                            className="vd-btn-secondary h-9.5 px-3.5"
                           >
                             Remove
                           </button>
@@ -1893,40 +2421,66 @@ export default function VendorDashboard() {
                       </div>
                     </div>
 
+                    {/* Basic Business Row */}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Business Name
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Business Name *
                         </span>
                         <input
                           type="text"
                           value={account.businessName}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setAccount({
                               ...account,
                               businessName: e.target.value,
-                            })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              businessName: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 ${
+                            accountErrors.businessName ? "is-error" : ""
+                          }`}
                         />
+                        {accountErrors.businessName && (
+                          <p className="vd-error-text">
+                            {accountErrors.businessName}
+                          </p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Owner / Contact Name
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Owner / Contact Name *
                         </span>
                         <input
                           type="text"
                           value={account.ownerName}
-                          onChange={(e) =>
-                            setAccount({ ...account, ownerName: e.target.value })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                          onChange={(e) => {
+                            setAccount({
+                              ...account,
+                              ownerName: e.target.value,
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              ownerName: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 ${
+                            accountErrors.ownerName ? "is-error" : ""
+                          }`}
                         />
+                        {accountErrors.ownerName && (
+                          <p className="vd-error-text">
+                            {accountErrors.ownerName}
+                          </p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
                           Primary Vendor Category
                         </span>
                         <select
@@ -1934,7 +2488,7 @@ export default function VendorDashboard() {
                           onChange={(e) =>
                             setAccount({ ...account, category: e.target.value })
                           }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                          className="vd-input mt-1.5 h-10 px-3"
                         >
                           <option>Wedding &amp; Event Decor</option>
                           <option>Photography &amp; Videography</option>
@@ -1946,14 +2500,15 @@ export default function VendorDashboard() {
                         </select>
                       </label>
 
+                      {/* Typical Response Time — clean flex wrapper prevents clock icon overlap */}
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
                           Typical Response Time
                         </span>
-                        <div className="relative mt-1.5">
+                        <div className="vd-input-group mt-1.5">
                           <Clock
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
+                            size={15}
+                            className="shrink-0 text-[#778DA9]"
                           />
                           <select
                             value={account.typicalResponseTime}
@@ -1963,7 +2518,6 @@ export default function VendorDashboard() {
                                 typicalResponseTime: e.target.value,
                               })
                             }
-                            className="vd-input h-9.5 pl-8.5 pr-3"
                           >
                             <option>Within 1 hour</option>
                             <option>Within 3 hours</option>
@@ -1976,310 +2530,556 @@ export default function VendorDashboard() {
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Starting Price (₹)
-                        </span>
-                        <input
-                          type="number"
-                          value={account.startingPrice}
-                          onChange={(e) =>
-                            setAccount({
-                              ...account,
-                              startingPrice: e.target.value,
-                            })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3 tabular-nums"
-                        />
-                      </label>
-
-                      <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Years of Experience
-                        </span>
-                        <input
-                          type="number"
-                          value={account.experienceYears}
-                          onChange={(e) =>
-                            setAccount({
-                              ...account,
-                              experienceYears: e.target.value,
-                            })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3 tabular-nums"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                      <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Registered Business Address
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Starting Price (₹) *
                         </span>
                         <input
                           type="text"
-                          value={account.address}
-                          onChange={(e) =>
-                            setAccount({ ...account, address: e.target.value })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                          inputMode="numeric"
+                          value={account.startingPrice}
+                          onChange={(e) => {
+                            setAccount({
+                              ...account,
+                              startingPrice: digitsOnly(e.target.value),
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              startingPrice: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 tabular-nums ${
+                            accountErrors.startingPrice ? "is-error" : ""
+                          }`}
                         />
+                        {accountErrors.startingPrice && (
+                          <p className="vd-error-text">
+                            {accountErrors.startingPrice}
+                          </p>
+                        )}
                       </label>
 
-                      <div>
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Service Cities
+                      <label className="block">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Years of Experience *
                         </span>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                          {account.cities.map((c) => (
-                            <span
-                              key={c}
-                              className="inline-flex items-center gap-1 rounded-md border border-[#E0E1DD] bg-[#F4F5F3] px-2.5 py-1 text-[12px] font-medium text-[#0D1B2A]"
-                            >
-                              <MapPin size={12} className="text-[#415A77]" />
-                              {c}
-                              {account.cities.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setAccount((prev) => ({
-                                      ...prev,
-                                      cities: prev.cities.filter(
-                                        (x) => x !== c,
-                                      ),
-                                    }))
-                                  }
-                                  className="text-[#778DA9] hover:text-[#0D1B2A]"
-                                >
-                                  <X size={12} />
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const trimmed = cityDraft.trim();
-                              if (!trimmed || account.cities.includes(trimmed))
-                                return;
-                              setAccount((prev) => ({
-                                ...prev,
-                                cities: [...prev.cities, trimmed],
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={account.experienceYears}
+                          onChange={(e) => {
+                            setAccount({
+                              ...account,
+                              experienceYears: digitsOnly(e.target.value),
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              experienceYears: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 tabular-nums ${
+                            accountErrors.experienceYears ? "is-error" : ""
+                          }`}
+                        />
+                        {accountErrors.experienceYears && (
+                          <p className="vd-error-text">
+                            {accountErrors.experienceYears}
+                          </p>
+                        )}
+                      </label>
+                    </div>
+
+                    {/* Structured Business Address: Street, City, District, State, PIN Code */}
+                    <div className="mt-6 border-t border-[#E0E1DD] pt-5">
+                      <h3 className="text-[16px] font-bold text-[#0D1B2A]">
+                        Business Address
+                      </h3>
+                      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <label className="block sm:col-span-2 lg:col-span-2">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            Street / Area / Landmark *
+                          </span>
+                          <input
+                            type="text"
+                            value={account.addressLine}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                addressLine: e.target.value,
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                addressLine: "",
                               }));
-                              setCityDraft("");
                             }}
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.addressLine ? "is-error" : ""
+                            }`}
+                          />
+                          {accountErrors.addressLine && (
+                            <p className="vd-error-text">
+                              {accountErrors.addressLine}
+                            </p>
+                          )}
+                        </label>
+
+                        <label className="block">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            City / Town *
+                          </span>
+                          <input
+                            type="text"
+                            value={account.addressCity}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                addressCity: e.target.value,
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                addressCity: "",
+                              }));
+                            }}
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.addressCity ? "is-error" : ""
+                            }`}
+                          />
+                          {accountErrors.addressCity && (
+                            <p className="vd-error-text">
+                              {accountErrors.addressCity}
+                            </p>
+                          )}
+                        </label>
+
+                        <label className="block">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            District *
+                          </span>
+                          <input
+                            type="text"
+                            value={account.district}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                district: e.target.value,
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                district: "",
+                              }));
+                            }}
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.district ? "is-error" : ""
+                            }`}
+                          />
+                          {accountErrors.district && (
+                            <p className="vd-error-text">
+                              {accountErrors.district}
+                            </p>
+                          )}
+                        </label>
+
+                        <label className="block">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            State *
+                          </span>
+                          <select
+                            value={account.state}
+                            onChange={(e) => {
+                              setAccount({ ...account, state: e.target.value });
+                              setAccountErrors((err) => ({ ...err, state: "" }));
+                            }}
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.state ? "is-error" : ""
+                            }`}
                           >
-                            <input
-                              type="text"
-                              value={cityDraft}
-                              onChange={(e) => setCityDraft(e.target.value)}
-                              placeholder="+ Add city"
-                              className="vd-input h-8 w-28 px-2.5 text-[12px]"
-                            />
-                          </form>
-                        </div>
+                            {INDIAN_STATES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                          {accountErrors.state && (
+                            <p className="vd-error-text">
+                              {accountErrors.state}
+                            </p>
+                          )}
+                        </label>
+
+                        <label className="block">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            PIN Code *
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            placeholder="6-digit PIN"
+                            value={account.pincode}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                pincode: digitsOnly(e.target.value).slice(0, 6),
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                pincode: "",
+                              }));
+                            }}
+                            className={`vd-input mt-1.5 h-10 px-3 tabular-nums ${
+                              accountErrors.pincode ? "is-error" : ""
+                            }`}
+                          />
+                          {accountErrors.pincode && (
+                            <p className="vd-error-text">
+                              {accountErrors.pincode}
+                            </p>
+                          )}
+                        </label>
                       </div>
                     </div>
 
-                    <label className="mt-4 block">
-                      <span className="text-[11.5px] font-semibold text-[#415A77]">
-                        About Our Business
+                    {/* Service Cities */}
+                    <div className="mt-5">
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        Service Cities
+                      </span>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {account.cities.map((c) => (
+                          <span
+                            key={c}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-medium text-[#0D1B2A]"
+                          >
+                            <MapPin size={13} className="text-[#415A77]" />
+                            {c}
+                            {account.cities.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAccount((prev) => ({
+                                    ...prev,
+                                    cities: prev.cities.filter((x) => x !== c),
+                                  }))
+                                }
+                                className="text-[#778DA9] hover:text-[#0D1B2A]"
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </span>
+                        ))}
+                        <form onSubmit={handleAddCity} className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={cityDraft}
+                            onChange={(e) => {
+                              setCityDraft(e.target.value);
+                              setCityError("");
+                            }}
+                            placeholder="+ Add city"
+                            className="vd-input h-8.5 w-32 px-2.5 text-[13px]"
+                          />
+                          <button
+                            type="submit"
+                            className="vd-btn-secondary h-8.5 px-3 text-[13px]"
+                          >
+                            Add
+                          </button>
+                        </form>
+                      </div>
+                      {cityError && <p className="vd-error-text">{cityError}</p>}
+                    </div>
+
+                    {/* About Our Business */}
+                    <label className="mt-5 block">
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        About Our Business *
                       </span>
                       <textarea
                         rows={3}
                         placeholder="Describe your specialty, team experience, and event style..."
                         value={account.description}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setAccount({
                             ...account,
                             description: e.target.value,
-                          })
-                        }
-                        className="vd-input mt-1.5 p-3 leading-relaxed"
+                          });
+                          setAccountErrors((err) => ({
+                            ...err,
+                            description: "",
+                          }));
+                        }}
+                        className={`vd-input mt-1.5 p-3 leading-relaxed ${
+                          accountErrors.description ? "is-error" : ""
+                        }`}
                       />
+                      {accountErrors.description && (
+                        <p className="vd-error-text">
+                          {accountErrors.description}
+                        </p>
+                      )}
                     </label>
                   </div>
 
-                  {/* SECTION 1 ADDED: CUSTOMER CONTACT CHANNELS */}
+                  {/* CUSTOMER CONTACT CHANNELS (All strictly validated) */}
                   <div className="vd-card p-6">
-                    <div className="mb-5 border-b border-[#E0E1DD] pb-4">
-                      <h3 className="text-[16px] font-bold text-[#0D1B2A]">
-                        Customer Contact Channels
-                      </h3>
-                      <p className="mt-0.5 text-[12.5px] text-[#778DA9]">
-                        Direct phone, WhatsApp, website, and social links
-                        customers can use to reach your business.
-                      </p>
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] pb-4">
+                      <div>
+                        <h3 className="text-[19px] font-bold text-[#0D1B2A]">
+                          Customer Contact Channels
+                        </h3>
+                        <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                          10-digit Indian phone numbers, valid email ID, and
+                          verified social/web links.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSaveAccountDetails}
+                        className="vd-btn-secondary h-9.5 px-4"
+                      >
+                        Validate &amp; Save
+                      </button>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Contact Email
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Contact Email *
                         </span>
-                        <div className="relative mt-1.5">
-                          <Mail
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
-                          />
+                        <div
+                          className={`vd-input-group mt-1.5 ${
+                            accountErrors.email ? "is-error" : ""
+                          }`}
+                        >
+                          <Mail size={15} className="shrink-0 text-[#778DA9]" />
                           <input
                             type="email"
                             value={account.email}
-                            onChange={(e) =>
-                              setAccount({ ...account, email: e.target.value })
-                            }
-                            className="vd-input h-9.5 pl-8.5 pr-3"
+                            onChange={(e) => {
+                              setAccount({ ...account, email: e.target.value });
+                              setAccountErrors((err) => ({ ...err, email: "" }));
+                            }}
                           />
                         </div>
+                        {accountErrors.email && (
+                          <p className="vd-error-text">{accountErrors.email}</p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Contact Number
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Contact Number (10 digits) *
                         </span>
-                        <div className="relative mt-1.5">
+                        <div
+                          className={`vd-input-group mt-1.5 ${
+                            accountErrors.mobile ? "is-error" : ""
+                          }`}
+                        >
                           <Phone
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
+                            size={15}
+                            className="shrink-0 text-[#778DA9]"
                           />
                           <input
-                            type="text"
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={10}
+                            placeholder="10-digit mobile"
                             value={account.mobile}
-                            onChange={(e) =>
-                              setAccount({ ...account, mobile: e.target.value })
-                            }
-                            className="vd-input h-9.5 pl-8.5 pr-3"
-                          />
-                        </div>
-                      </label>
-
-                      <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          WhatsApp Number
-                        </span>
-                        <div className="relative mt-1.5">
-                          <MessageSquare
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
-                          />
-                          <input
-                            type="text"
-                            value={account.whatsapp}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setAccount({
                                 ...account,
-                                whatsapp: e.target.value,
-                              })
-                            }
-                            className="vd-input h-9.5 pl-8.5 pr-3"
+                                mobile: digitsOnly(e.target.value).slice(0, 10),
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                mobile: "",
+                              }));
+                            }}
                           />
                         </div>
+                        {accountErrors.mobile && (
+                          <p className="vd-error-text">
+                            {accountErrors.mobile}
+                          </p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          WhatsApp Number (10 digits) *
+                        </span>
+                        <div
+                          className={`vd-input-group mt-1.5 ${
+                            accountErrors.whatsapp ? "is-error" : ""
+                          }`}
+                        >
+                          <MessageSquare
+                            size={15}
+                            className="shrink-0 text-[#778DA9]"
+                          />
+                          <input
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={10}
+                            placeholder="10-digit WhatsApp"
+                            value={account.whatsapp}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                whatsapp: digitsOnly(e.target.value).slice(
+                                  0,
+                                  10,
+                                ),
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                whatsapp: "",
+                              }));
+                            }}
+                          />
+                        </div>
+                        {accountErrors.whatsapp && (
+                          <p className="vd-error-text">
+                            {accountErrors.whatsapp}
+                          </p>
+                        )}
+                      </label>
+
+                      <label className="block">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
                           Business Website
                         </span>
-                        <div className="relative mt-1.5">
+                        <div
+                          className={`vd-input-group mt-1.5 ${
+                            accountErrors.website ? "is-error" : ""
+                          }`}
+                        >
                           <Globe
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
+                            size={15}
+                            className="shrink-0 text-[#778DA9]"
                           />
                           <input
                             type="url"
                             placeholder="https://yourbusiness.in"
                             value={account.website}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setAccount({
                                 ...account,
                                 website: e.target.value,
-                              })
-                            }
-                            className="vd-input h-9.5 pl-8.5 pr-3"
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                website: "",
+                              }));
+                            }}
                           />
                         </div>
+                        {accountErrors.website && (
+                          <p className="vd-error-text">
+                            {accountErrors.website}
+                          </p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Instagram Profile
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Instagram Profile Link
                         </span>
                         <input
-                          type="text"
+                          type="url"
                           placeholder="https://instagram.com/yourhandle"
                           value={account.instagram}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setAccount({
                               ...account,
                               instagram: e.target.value,
-                            })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              instagram: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 ${
+                            accountErrors.instagram ? "is-error" : ""
+                          }`}
                         />
+                        {accountErrors.instagram && (
+                          <p className="vd-error-text">
+                            {accountErrors.instagram}
+                          </p>
+                        )}
                       </label>
 
                       <label className="block">
-                        <span className="text-[11.5px] font-semibold text-[#415A77]">
-                          Facebook Profile
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Facebook Profile Link
                         </span>
                         <input
-                          type="text"
+                          type="url"
                           placeholder="https://facebook.com/yourpage"
                           value={account.facebook}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setAccount({
                               ...account,
                               facebook: e.target.value,
-                            })
-                          }
-                          className="vd-input mt-1.5 h-9.5 px-3"
+                            });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              facebook: "",
+                            }));
+                          }}
+                          className={`vd-input mt-1.5 h-10 px-3 ${
+                            accountErrors.facebook ? "is-error" : ""
+                          }`}
                         />
+                        {accountErrors.facebook && (
+                          <p className="vd-error-text">
+                            {accountErrors.facebook}
+                          </p>
+                        )}
                       </label>
                     </div>
                   </div>
 
-                  {/* SECTION 2 ADDED: BUSINESS DOCUMENTS */}
+                  {/* BUSINESS DOCUMENTS (GST input removed; Owner PAN is Mandatory, other 2 Optional) */}
                   <div className="vd-card p-6">
-                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] pb-4">
-                      <div>
-                        <h3 className="text-[16px] font-bold text-[#0D1B2A]">
-                          Business Documents
-                        </h3>
-                        <p className="mt-0.5 text-[12.5px] text-[#778DA9]">
-                          Submit verification records for KYC approval and
-                          verified vendor trust badge.
-                        </p>
-                      </div>
-                      <label className="block w-full sm:w-64">
-                        <input
-                          type="text"
-                          placeholder="GST / Registration Number"
-                          value={account.gstNumber}
-                          onChange={(e) =>
-                            setAccount({
-                              ...account,
-                              gstNumber: e.target.value,
-                            })
-                          }
-                          className="vd-input h-9 px-3"
-                        />
-                      </label>
+                    <div className="mb-5 border-b border-[#E0E1DD] pb-4">
+                      <h3 className="text-[19px] font-bold text-[#0D1B2A]">
+                        Business Documents
+                      </h3>
+                      <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                        Owner PAN / Identity Proof is mandatory for KYC
+                        approval. Other business certificates are optional.
+                      </p>
                     </div>
 
                     <div className="divide-y divide-[#E0E1DD]">
                       {documents.map((doc) => (
                         <div
                           key={doc.id}
-                          className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                         >
                           <div className="flex items-start gap-3">
-                            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
-                              <FileCheck2 size={16} />
+                            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
+                              <FileCheck2 size={17} />
                             </span>
                             <div>
-                              <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
-                                {doc.label}
-                              </p>
-                              <p className="text-[11.5px] text-[#778DA9]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-[15px] font-semibold text-[#0D1B2A]">
+                                  {doc.label}
+                                </p>
+                                <span
+                                  className={`rounded px-2 py-0.5 text-[11.5px] font-semibold ${
+                                    doc.mandatory
+                                      ? "bg-[#1B263B] text-[#E0E1DD]"
+                                      : "bg-[#F4F5F3] text-[#415A77]"
+                                  }`}
+                                >
+                                  {doc.mandatory ? "Mandatory" : "Optional"}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-[13px] text-[#778DA9]">
                                 {doc.fileName
                                   ? `Uploaded file: ${doc.fileName}`
                                   : doc.requiredNote}
@@ -2289,7 +3089,7 @@ export default function VendorDashboard() {
 
                           <div className="flex items-center gap-2.5">
                             <span
-                              className={`rounded px-2.5 py-0.5 text-[10.5px] font-semibold ${
+                              className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${
                                 doc.status === "Uploaded"
                                   ? "vd-badge-accepted"
                                   : "vd-badge-pending"
@@ -2298,8 +3098,8 @@ export default function VendorDashboard() {
                               {doc.status}
                             </span>
 
-                            <label className="vd-btn-secondary h-8 cursor-pointer px-3 text-[12px]">
-                              <Upload size={13} />
+                            <label className="vd-btn-secondary h-9 cursor-pointer px-3.5">
+                              <Upload size={14} />
                               <span>
                                 {doc.status === "Uploaded"
                                   ? "Replace"
@@ -2335,17 +3135,17 @@ export default function VendorDashboard() {
                 </div>
               )}
 
-              {/* SUB-TAB B: SERVICES (MAIN + CUSTOM) */}
+              {/* SUB-TAB B: SERVICES (SERVICE NAMES ONLY — NO PRICE, NO MAIN SERVICE TAG) */}
               {accountTab === "services" && (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                   <div className="vd-card p-6 lg:col-span-8">
                     <div className="mb-4 border-b border-[#E0E1DD] pb-4">
-                      <h2 className="text-[16px] font-bold text-[#0D1B2A]">
-                        Services &amp; Customer Display Selection
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                        Services Shown to Customers
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-[#778DA9]">
-                        Select the main services shown on customer pages, or add
-                        your own custom services below.
+                      <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                        Select the services that appear on customer pages, or
+                        add any other service by name.
                       </p>
                     </div>
 
@@ -2355,26 +3155,21 @@ export default function VendorDashboard() {
                           key={srv.id}
                           className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                         >
-                          <label className="flex cursor-pointer items-start gap-3">
+                          <label className="flex cursor-pointer items-center gap-3">
                             <input
                               type="checkbox"
                               checked={srv.showOnCustomerPage}
                               onChange={() => handleToggleService(srv.id)}
-                              className="mt-1 h-4 w-4 rounded accent-[#1B263B]"
+                              className="h-4 w-4 rounded accent-[#1B263B]"
                             />
-                            <div>
-                              <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
-                                {srv.name}
-                              </p>
-                              <p className="text-[11.5px] text-[#778DA9]">
-                                {srv.category} · {srv.price}
-                              </p>
-                            </div>
+                            <span className="text-[15px] font-semibold text-[#0D1B2A]">
+                              {srv.name}
+                            </span>
                           </label>
 
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold ${
+                              className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${
                                 srv.showOnCustomerPage
                                   ? "vd-badge-accepted"
                                   : "vd-badge-rejected"
@@ -2392,10 +3187,10 @@ export default function VendorDashboard() {
                                     prev.filter((item) => item.id !== srv.id),
                                   )
                                 }
-                                className="rounded p-1 text-[#778DA9] hover:text-[#0D1B2A]"
+                                className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
                                 aria-label={`Remove ${srv.name}`}
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={15} />
                               </button>
                             )}
                           </div>
@@ -2407,68 +3202,53 @@ export default function VendorDashboard() {
                       onSubmit={handleAddCustomService}
                       className="vd-card-soft mt-5 p-4"
                     >
-                      <p className="text-[12px] font-semibold text-[#0D1B2A]">
+                      <p className="text-[14px] font-semibold text-[#0D1B2A]">
                         Add Another Service
                       </p>
-                      <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-12">
+                      <div className="mt-2.5 flex flex-col gap-3 sm:flex-row">
                         <input
                           type="text"
-                          required
                           placeholder="Service name (e.g. Floral Chadar & Varmala)"
-                          value={customServiceForm.name}
-                          onChange={(e) =>
-                            setCustomServiceForm({
-                              ...customServiceForm,
-                              name: e.target.value,
-                            })
-                          }
-                          className="vd-input h-9 px-3 sm:col-span-6"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Starting price (optional)"
-                          value={customServiceForm.price}
-                          onChange={(e) =>
-                            setCustomServiceForm({
-                              ...customServiceForm,
-                              price: e.target.value,
-                            })
-                          }
-                          className="vd-input h-9 px-3 sm:col-span-3"
+                          value={customServiceName}
+                          onChange={(e) => {
+                            setCustomServiceName(e.target.value);
+                            setServiceError("");
+                          }}
+                          className={`vd-input h-10 flex-1 px-3 ${
+                            serviceError ? "is-error" : ""
+                          }`}
                         />
                         <button
                           type="submit"
-                          className="vd-btn-primary h-9 px-3 text-[12px] sm:col-span-3"
+                          className="vd-btn-primary h-10 shrink-0 px-4"
                         >
-                          <Plus size={14} /> Add Service
+                          <Plus size={15} /> Add Service
                         </button>
                       </div>
+                      {serviceError && (
+                        <p className="vd-error-text">{serviceError}</p>
+                      )}
                     </form>
                   </div>
 
                   <div className="vd-card h-fit p-5 lg:col-span-4">
-                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#415A77]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#415A77]">
                       Customer Page Preview
                     </p>
-                    <h3 className="mt-1 text-[15px] font-bold text-[#0D1B2A]">
+                    <h3 className="mt-1 text-[17px] font-bold text-[#0D1B2A]">
                       Selected Services ({visibleCustomerServices.length})
                     </h3>
-                    <p className="mt-1 text-[12px] text-[#778DA9]">
-                      These services appear on your public vendor listing.
+                    <p className="mt-1 text-[13px] text-[#778DA9]">
+                      These services appear on your public vendor profile.
                     </p>
 
                     <ul className="mt-4 space-y-2">
                       {visibleCustomerServices.map((srv) => (
                         <li
                           key={srv.id}
-                          className="flex items-center justify-between rounded-lg border border-[#E0E1DD] bg-[#F8F9F8] px-3 py-2 text-[12px]"
+                          className="rounded-lg border border-[#E0E1DD] bg-[#F8F9F8] px-3.5 py-2.5 text-[14px] font-medium text-[#0D1B2A]"
                         >
-                          <span className="font-medium text-[#0D1B2A]">
-                            {srv.name}
-                          </span>
-                          <span className="text-[11px] text-[#415A77]">
-                            {srv.price}
-                          </span>
+                          {srv.name}
                         </li>
                       ))}
                     </ul>
@@ -2476,26 +3256,30 @@ export default function VendorDashboard() {
                 </div>
               )}
 
-              {/* SUB-TAB C: MEDIA (UNDER ACCOUNT MANAGE) */}
+              {/* SUB-TAB C: MEDIA (REAL FILE PICKER UPLOAD FOR PHOTOS & VIDEO) */}
               {accountTab === "media" && (
                 <div className="vd-card p-6">
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] pb-4">
                     <div>
-                      <h2 className="text-[16px] font-bold text-[#0D1B2A]">
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
                         Portfolio Media &amp; Video
                       </h2>
-                      <p className="text-[12.5px] text-[#778DA9]">
-                        Manage photos and highlight video displayed on your
-                        profile.
+                      <p className="text-[14px] text-[#778DA9]">
+                        Upload event photos and your highlight video directly
+                        from your device.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleAddMediaSample}
-                      className="vd-btn-primary h-9 px-4 text-[12.5px]"
-                    >
-                      <Plus size={14} /> Upload Photo
-                    </button>
+                    <label className="vd-btn-primary h-10 cursor-pointer px-4">
+                      <Upload size={15} />
+                      <span>Upload Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={handleUploadMediaPhotos}
+                      />
+                    </label>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -2517,17 +3301,17 @@ export default function VendorDashboard() {
                                 prev.filter((m) => m.id !== item.id),
                               )
                             }
-                            className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#0D1B2A] opacity-0 shadow-xs transition group-hover:opacity-100"
+                            className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#0D1B2A] shadow-xs transition hover:text-red-600"
                             aria-label={`Remove ${item.title}`}
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                         <div className="p-3">
-                          <p className="truncate text-[13px] font-semibold text-[#0D1B2A]">
+                          <p className="truncate text-[14px] font-semibold text-[#0D1B2A]">
                             {item.title}
                           </p>
-                          <p className="text-[11px] text-[#778DA9]">
+                          <p className="text-[12px] text-[#778DA9]">
                             {item.type}
                           </p>
                         </div>
@@ -2535,44 +3319,73 @@ export default function VendorDashboard() {
                     ))}
                   </div>
 
-                  <div className="vd-card-soft mt-5 flex items-center justify-between p-4">
-                    <div className="flex items-center gap-3">
-                      <Video size={18} className="text-[#415A77]" />
-                      <div>
-                        <p className="text-[13px] font-semibold text-[#0D1B2A]">
-                          Highlight Reel Video
-                        </p>
-                        <p className="text-[11.5px] text-[#778DA9]">
-                          1 highlight reel slot active (MP4 / YouTube link)
-                        </p>
+                  {/* Business Video Upload Section */}
+                  <div className="vd-card-soft mt-6 p-4">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-3">
+                        <Video size={20} className="text-[#415A77]" />
+                        <div>
+                          <p className="text-[15px] font-semibold text-[#0D1B2A]">
+                            Business Showcase Video
+                          </p>
+                          <p className="text-[13px] text-[#778DA9]">
+                            {businessVideo
+                              ? `Uploaded: ${businessVideo.name} (${businessVideo.size})`
+                              : "Upload 1 MP4/MOV business highlight video"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="vd-btn-secondary h-9.5 cursor-pointer px-4">
+                          <Upload size={14} />
+                          <span>
+                            {businessVideo ? "Replace Video" : "Upload Video"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="video/*"
+                            className="hidden"
+                            onChange={handleUploadMediaVideo}
+                          />
+                        </label>
+                        {businessVideo && (
+                          <button
+                            type="button"
+                            onClick={() => setBusinessVideo(null)}
+                            className="vd-btn-secondary h-9.5 px-3"
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setToast("Video link modal preview ready.")}
-                      className="vd-btn-secondary h-8 px-3 text-[12px]"
-                    >
-                      Update Video
-                    </button>
+
+                    {businessVideo?.url && (
+                      <div className="mt-4 overflow-hidden rounded-xl border border-[#E0E1DD] bg-[#0D1B2A]">
+                        <video
+                          src={businessVideo.url}
+                          controls
+                          className="max-h-64 w-full"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* SUB-TAB D: BROCHURES */}
+              {/* SUB-TAB D: BROCHURES (REAL PDF UPLOAD) */}
               {accountTab === "brochures" && (
                 <div className="vd-card p-6">
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] pb-4">
-                    <div>
-                      <h2 className="text-[16px] font-bold text-[#0D1B2A]">
-                        Digital Brochures &amp; Price Lists
-                      </h2>
-                      <p className="text-[12.5px] text-[#778DA9]">
-                        Upload PDF brochures and rate cards for prospective
-                        clients ({brochures.length} /{" "}
-                        {selectedPlanId === "Basic" ? "0 (Gold/Platinum)" : "5"}{" "}
-                        uploaded).
-                      </p>
-                    </div>
+                  <div className="mb-5 border-b border-[#E0E1DD] pb-4">
+                    <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                      Digital Brochures &amp; Price Lists
+                    </h2>
+                    <p className="text-[14px] text-[#778DA9]">
+                      Upload PDF brochures and rate cards for prospective
+                      clients ({brochures.length} /{" "}
+                      {selectedPlanId === "Basic" ? "0 (Gold/Platinum)" : "5"}{" "}
+                      uploaded).
+                    </p>
                   </div>
 
                   <form
@@ -2584,16 +3397,22 @@ export default function VendorDashboard() {
                         type="text"
                         placeholder="Brochure title (e.g. Destination Wedding Packages 2027)"
                         value={brochureTitle}
-                        onChange={(e) => setBrochureTitle(e.target.value)}
-                        className="vd-input h-9.5 px-3 sm:col-span-6"
+                        onChange={(e) => {
+                          setBrochureTitle(e.target.value);
+                          setBrochureError("");
+                        }}
+                        className={`vd-input h-10 px-3 sm:col-span-6 ${
+                          brochureError ? "is-error" : ""
+                        }`}
                       />
 
-                      <label className="vd-btn-secondary h-9.5 cursor-pointer px-3 text-[12px] sm:col-span-3">
+                      <label className="vd-btn-secondary h-10 cursor-pointer px-3 sm:col-span-3">
                         <Upload size={14} />
                         <span className="truncate">
-                          {brochureFile ? brochureFile.name : "Choose PDF File"}
+                          {brochureFile ? brochureFile.name : "Choose PDF"}
                         </span>
                         <input
+                          ref={brochurePdfInputRef}
                           type="file"
                           accept=".pdf,application/pdf"
                           className="hidden"
@@ -2603,15 +3422,18 @@ export default function VendorDashboard() {
 
                       <button
                         type="submit"
-                        className="vd-btn-primary h-9.5 px-4 text-[12.5px] sm:col-span-3"
+                        className="vd-btn-primary h-10 px-4 sm:col-span-3"
                       >
                         <Upload size={14} /> Upload PDF
                       </button>
                     </div>
                     {brochureFile && (
-                      <p className="text-[11.5px] font-medium text-[#1B263B]">
+                      <p className="text-[13px] font-medium text-[#1B263B]">
                         Selected file: {brochureFile.name} ({brochureFile.size})
                       </p>
+                    )}
+                    {brochureError && (
+                      <p className="vd-error-text">{brochureError}</p>
                     )}
                   </form>
 
@@ -2619,17 +3441,17 @@ export default function VendorDashboard() {
                     {brochures.map((doc) => (
                       <div
                         key={doc.id}
-                        className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                        className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                       >
                         <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
-                            <FileText size={16} />
+                          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
+                            <FileText size={17} />
                           </span>
                           <div>
-                            <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
+                            <p className="text-[15px] font-semibold text-[#0D1B2A]">
                               {doc.title}
                             </p>
-                            <p className="text-[11.5px] text-[#778DA9]">
+                            <p className="text-[13px] text-[#778DA9]">
                               {doc.fileName} · {doc.size}
                             </p>
                           </div>
@@ -2641,12 +3463,12 @@ export default function VendorDashboard() {
                               href={doc.fileUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="vd-btn-secondary h-7.5 px-2.5 text-[11px]"
+                              className="vd-btn-secondary h-8.5 px-3 text-[13px]"
                             >
                               View PDF
                             </a>
                           )}
-                          <span className="vd-badge-accepted rounded px-2 py-0.5 text-[10.5px] font-medium">
+                          <span className="vd-badge-accepted rounded px-2.5 py-0.5 text-[12px] font-medium">
                             Published
                           </span>
                           <button
@@ -2659,7 +3481,7 @@ export default function VendorDashboard() {
                             className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
                             aria-label={`Remove ${doc.title}`}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
@@ -2671,20 +3493,20 @@ export default function VendorDashboard() {
           )}
 
           {/* =============================================================== */}
-          {/* 3. LEADS AND INQUIRY                                            */}
+          {/* 3. LEADS AND INQUIRY (CLEAN SINGLE REPLY FIELD — NO QUOTE BOX)  */}
           {/* =============================================================== */}
           {activeNav === "leads" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-[#415A77]">
+                <p className="text-[14px] text-[#415A77]">
                   All new and active customer enquiries appear here in real time.
                 </p>
                 <button
                   type="button"
                   onClick={handleSimulateIncomingInquiry}
-                  className="vd-btn-secondary h-8 px-3 text-[12px]"
+                  className="vd-btn-secondary h-9 px-3.5"
                 >
-                  <Sparkles size={13} className="text-[#415A77]" /> Simulate New
+                  <Sparkles size={14} className="text-[#415A77]" /> Simulate New
                   Inquiry
                 </button>
               </div>
@@ -2692,17 +3514,13 @@ export default function VendorDashboard() {
               <div className="vd-card grid min-h-[580px] grid-cols-1 overflow-hidden lg:grid-cols-12">
                 <div className="flex flex-col border-b border-[#E0E1DD] lg:col-span-5 lg:border-b-0 lg:border-r">
                   <div className="space-y-3 border-b border-[#E0E1DD] p-4">
-                    <div className="relative">
-                      <Search
-                        size={14}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#778DA9]"
-                      />
+                    <div className="vd-input-group">
+                      <Search size={15} className="shrink-0 text-[#778DA9]" />
                       <input
                         type="text"
                         value={leadSearch}
                         onChange={(e) => setLeadSearch(e.target.value)}
                         placeholder="Search client, event, or city..."
-                        className="vd-input h-9 pl-8 pr-3"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2712,7 +3530,7 @@ export default function VendorDashboard() {
                             key={st}
                             type="button"
                             onClick={() => setLeadFilter(st)}
-                            className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition ${
+                            className={`rounded-md px-3 py-1 text-[13px] font-medium transition ${
                               leadFilter === st
                                 ? "bg-[#0D1B2A] text-white"
                                 : "bg-[#E0E1DD]/55 text-[#415A77] hover:bg-[#E0E1DD]"
@@ -2740,22 +3558,22 @@ export default function VendorDashboard() {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[13.5px] font-semibold text-[#0D1B2A]">
+                            <span className="truncate text-[15px] font-semibold text-[#0D1B2A]">
                               {item.clientName}
                             </span>
-                            <span className="text-[11px] text-[#778DA9]">
+                            <span className="text-[12px] text-[#778DA9]">
                               {item.receivedAt}
                             </span>
                           </div>
-                          <p className="mt-1 text-[12px] text-[#415A77]">
+                          <p className="mt-1 text-[13px] text-[#415A77]">
                             {item.eventType} · {item.city}
                           </p>
                           <div className="mt-2 flex items-center justify-between">
-                            <span className="text-[11.5px] font-medium tabular-nums text-[#778DA9]">
+                            <span className="text-[13px] font-medium tabular-nums text-[#778DA9]">
                               {item.eventDate} · {item.budget}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold ${STATUS_BADGE_CLASS[item.status]}`}
+                              className={`rounded px-2 py-0.5 text-[12px] font-semibold ${STATUS_BADGE_CLASS[item.status]}`}
                             >
                               {item.status}
                             </span>
@@ -2772,87 +3590,87 @@ export default function VendorDashboard() {
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E0E1DD] pb-4">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                            <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                               {activeLead.id}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[10.5px] font-semibold ${STATUS_BADGE_CLASS[activeLead.status]}`}
+                              className={`rounded px-2 py-0.5 text-[12px] font-semibold ${STATUS_BADGE_CLASS[activeLead.status]}`}
                             >
                               {activeLead.status}
                             </span>
                           </div>
-                          <h2 className="mt-1 text-[19px] font-bold text-[#0D1B2A]">
+                          <h2 className="mt-1 text-[21px] font-bold text-[#0D1B2A]">
                             {activeLead.clientName}
                           </h2>
-                          <p className="text-[12.5px] text-[#415A77]">
-                            {activeLead.phone} · {activeLead.email}
+                          <p className="text-[14px] text-[#415A77]">
+                            +91 {activeLead.phone} · {activeLead.email}
                           </p>
                         </div>
 
                         <div className="flex gap-2">
                           <a
-                            href={`tel:${activeLead.phone.replace(/\s+/g, "")}`}
-                            className="vd-btn-secondary h-8 px-3 text-[12px]"
+                            href={`tel:+91${digitsOnly(activeLead.phone)}`}
+                            className="vd-btn-secondary h-9 px-3.5"
                           >
-                            <Phone size={13} /> Call
+                            <Phone size={14} /> Call
                           </a>
                           <a
-                            href={`https://wa.me/${activeLead.phone.replace(/\D/g, "")}`}
+                            href={`https://wa.me/91${digitsOnly(activeLead.phone)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="vd-btn-primary h-8 px-3 text-[12px]"
+                            className="vd-btn-primary h-9 px-3.5"
                           >
-                            <MessageSquare size={13} /> WhatsApp
+                            <MessageSquare size={14} /> WhatsApp
                           </a>
                         </div>
                       </div>
 
                       <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
                         <div>
-                          <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                             Event Date
                           </p>
-                          <p className="mt-1 text-[13px] font-semibold tabular-nums">
+                          <p className="mt-1 text-[14px] font-semibold tabular-nums">
                             {activeLead.eventDate}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                             City
                           </p>
-                          <p className="mt-1 text-[13px] font-semibold">
+                          <p className="mt-1 text-[14px] font-semibold">
                             {activeLead.city}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                             Guests
                           </p>
-                          <p className="mt-1 text-[13px] font-semibold">
+                          <p className="mt-1 text-[14px] font-semibold">
                             {activeLead.guests}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                          <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                             Budget
                           </p>
-                          <p className="mt-1 text-[13px] font-semibold tabular-nums">
+                          <p className="mt-1 text-[14px] font-semibold tabular-nums">
                             {activeLead.budget}
                           </p>
                         </div>
                       </div>
 
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                        <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                           Customer Requirements
                         </p>
-                        <p className="mt-1.5 rounded-lg border border-[#E0E1DD] p-3.5 text-[13px] leading-relaxed text-[#1B263B]">
+                        <p className="mt-1.5 rounded-lg border border-[#E0E1DD] p-4 text-[14px] leading-relaxed text-[#1B263B]">
                           {activeLead.notes}
                         </p>
                       </div>
 
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                        <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                           Lead Status
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
@@ -2864,7 +3682,7 @@ export default function VendorDashboard() {
                                 onClick={() =>
                                   handleUpdateLeadStatus(activeLead.id, st)
                                 }
-                                className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition ${
+                                className={`rounded-lg border px-3.5 py-1.5 text-[13.5px] font-medium transition ${
                                   activeLead.status === st
                                     ? "border-[#0D1B2A] bg-[#0D1B2A] text-white"
                                     : "border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9]"
@@ -2882,10 +3700,10 @@ export default function VendorDashboard() {
                           {activeLead.replies.map((r) => (
                             <div
                               key={r.id}
-                              className="rounded-lg border border-[#778DA9]/40 bg-[#F4F5F3] p-3 text-[12.5px]"
+                              className="rounded-lg border border-[#778DA9]/40 bg-[#F4F5F3] p-3.5 text-[14px]"
                             >
                               <p className="text-[#0D1B2A]">{r.text}</p>
-                              <span className="mt-1 block text-[11px] text-[#415A77]">
+                              <span className="mt-1 block text-[12px] text-[#415A77]">
                                 Sent {r.timestamp}
                               </span>
                             </div>
@@ -2893,32 +3711,32 @@ export default function VendorDashboard() {
                         </div>
                       )}
 
+                      {/* Clean Single Response Composer (Small empty Quote box removed) */}
                       <form
-                        onSubmit={handleSendQuoteReply}
+                        onSubmit={handleSendInquiryReply}
                         className="vd-card-soft space-y-3 p-4"
                       >
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                          <input
-                            type="text"
-                            value={quoteDraft}
-                            onChange={(e) => setQuoteDraft(e.target.value)}
-                            placeholder="Quote ₹ (e.g. 1,45,000)"
-                            className="vd-input h-9 px-3 sm:w-44"
-                          />
-                          <input
-                            type="text"
-                            value={replyDraft}
-                            onChange={(e) => setReplyDraft(e.target.value)}
-                            placeholder="Message or inclusions..."
-                            className="vd-input h-9 flex-1 px-3"
-                          />
-                        </div>
+                        <textarea
+                          rows={2}
+                          value={replyDraft}
+                          onChange={(e) => {
+                            setReplyDraft(e.target.value);
+                            setReplyError("");
+                          }}
+                          placeholder="Write your response or next steps for this enquiry..."
+                          className={`vd-input p-3 ${
+                            replyError ? "is-error" : ""
+                          }`}
+                        />
+                        {replyError && (
+                          <p className="vd-error-text">{replyError}</p>
+                        )}
                         <div className="flex justify-end">
                           <button
                             type="submit"
-                            className="vd-btn-primary h-8 px-4 text-[12px]"
+                            className="vd-btn-primary h-9.5 px-4"
                           >
-                            <Send size={13} /> Send Quote
+                            <Send size={14} /> Send Response
                           </button>
                         </div>
                       </form>
@@ -2935,10 +3753,10 @@ export default function VendorDashboard() {
           {activeNav === "plans" && (
             <div className="space-y-5">
               <div className="vd-card p-5">
-                <h2 className="text-[16px] font-bold text-[#0D1B2A]">
+                <h2 className="text-[20px] font-bold text-[#0D1B2A]">
                   Membership &amp; Plans
                 </h2>
-                <p className="mt-0.5 text-[12.5px] text-[#778DA9]">
+                <p className="mt-0.5 text-[14px] text-[#778DA9]">
                   Compare Basic, Gold, and Platinum vendor packages on HarEvent.
                 </p>
               </div>
@@ -2955,11 +3773,11 @@ export default function VendorDashboard() {
                     >
                       <div>
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#415A77]">
+                          <span className="text-[12px] font-bold uppercase tracking-wider text-[#415A77]">
                             {plan.id} Tier
                           </span>
                           <span
-                            className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            className={`rounded px-2.5 py-0.5 text-[11.5px] font-bold uppercase ${
                               isCurrent
                                 ? "bg-[#0D1B2A] text-[#E0E1DD]"
                                 : "bg-[#E0E1DD]/70 text-[#415A77]"
@@ -2968,24 +3786,24 @@ export default function VendorDashboard() {
                             {isCurrent ? "Active" : plan.badge}
                           </span>
                         </div>
-                        <h3 className="mt-2 text-[19px] font-bold text-[#0D1B2A]">
+                        <h3 className="mt-2 text-[20px] font-bold text-[#0D1B2A]">
                           {plan.name}
                         </h3>
-                        <p className="mt-1 text-[16px] font-bold text-[#415A77]">
+                        <p className="mt-1 text-[17px] font-bold text-[#415A77]">
                           {plan.price}
                         </p>
-                        <p className="mt-0.5 text-[11.5px] text-[#778DA9]">
+                        <p className="mt-0.5 text-[13px] text-[#778DA9]">
                           {plan.cadence}
                         </p>
-                        <p className="mt-3 text-[12.5px] text-[#415A77]">
+                        <p className="mt-3 text-[14px] text-[#415A77]">
                           {plan.summary}
                         </p>
 
-                        <ul className="mt-4 space-y-2.5 border-t border-[#E0E1DD] pt-4 text-[12px] leading-relaxed text-[#1B263B]">
+                        <ul className="mt-4 space-y-2.5 border-t border-[#E0E1DD] pt-4 text-[13.5px] leading-relaxed text-[#1B263B]">
                           {plan.features.map((feat) => (
                             <li key={feat} className="flex items-start gap-2">
                               <Check
-                                size={14}
+                                size={15}
                                 className="mt-0.5 shrink-0 text-[#415A77]"
                               />
                               <span>{feat}</span>
@@ -3001,9 +3819,9 @@ export default function VendorDashboard() {
                           setToast(`Switched preview to ${plan.name}.`);
                         }}
                         disabled={isCurrent}
-                        className={`mt-6 h-9.5 w-full text-[12.5px] ${
+                        className={`mt-6 h-10 w-full ${
                           isCurrent
-                            ? "rounded-lg border border-[#E0E1DD] bg-[#F4F5F3] font-medium text-[#778DA9]"
+                            ? "rounded-lg border border-[#E0E1DD] bg-[#F4F5F3] text-[14px] font-medium text-[#778DA9]"
                             : "vd-btn-primary"
                         }`}
                       >
@@ -3017,160 +3835,236 @@ export default function VendorDashboard() {
           )}
 
           {/* =============================================================== */}
-          {/* 5. BOOKINGS AND CALENDAR (NEXT 3 MONTHS + BLOCK DATES)          */}
+          {/* 5. BOOKINGS AND CALENDAR (NEXT 3 MONTHS + BOOKING HISTORY)      */}
           {/* =============================================================== */}
           {activeNav === "bookings" && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="vd-card p-5 sm:p-6 lg:col-span-8">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-[16px] font-bold text-[#0D1B2A]">
-                      Next 3 Months Availability
-                    </h2>
-                    <p className="text-[12px] text-[#778DA9]">
-                      View booked dates and click any date to block or unblock.
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="vd-card p-5 sm:p-6 lg:col-span-8">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                        Next 3 Months Availability
+                      </h2>
+                      <p className="text-[13px] text-[#778DA9]">
+                        View booked dates and click any date to block or
+                        unblock.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {nextThreeMonths.map((m) => (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => setActiveMonthKey(m.key)}
+                          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${
+                            activeMonthKey === m.key
+                              ? "bg-[#1B263B] text-white"
+                              : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9]"
+                          }`}
+                        >
+                          {m.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mb-3 flex flex-wrap gap-4 text-[13px] text-[#415A77]">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-3.5 w-3.5 rounded border border-[#0D1B2A] bg-[#1B263B]" />
+                      Booked Date
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-3.5 w-3.5 rounded border border-[#778DA9] bg-[#E0E1DD]" />
+                      Blocked Date
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-3.5 w-3.5 rounded border border-[#E0E1DD] bg-white" />
+                      Available
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-2 text-center text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                      (d) => (
+                        <div key={d} className="py-1">
+                          {d}
+                        </div>
+                      ),
+                    )}
+                  </div>
+
+                  <div className="mt-1 grid grid-cols-7 gap-2">
+                    {monthGridCells.map((day, idx) => {
+                      if (!day) return <div key={`e-${idx}`} className="h-14" />;
+                      const info = currentMonthSchedule[day];
+                      const state = info?.state || "available";
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() =>
+                            handleCycleCalendarDay(activeMonthMeta.key, day)
+                          }
+                          className={`vd-cal-day ${
+                            state === "booked"
+                              ? "is-booked"
+                              : state === "blocked"
+                                ? "is-blocked"
+                                : ""
+                          }`}
+                        >
+                          <span className="text-[14px] font-semibold tabular-nums">
+                            {day}
+                          </span>
+                          {state !== "available" && (
+                            <span className="w-full truncate text-[11px] font-medium capitalize">
+                              {state}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-5 lg:col-span-4">
+                  <form
+                    onSubmit={handleBlockSpecificDate}
+                    className="vd-card space-y-3 p-5"
+                  >
+                    <p className="text-[13px] font-bold uppercase tracking-wider text-[#0D1B2A]">
+                      Block a Date
                     </p>
+                    <input
+                      type="date"
+                      value={blockDateInput}
+                      onChange={(e) => {
+                        setBlockDateInput(e.target.value);
+                        setBlockError("");
+                      }}
+                      className={`vd-input h-10 px-3 ${
+                        blockError ? "is-error" : ""
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Reason (optional, e.g. Private event)"
+                      value={blockReasonInput}
+                      onChange={(e) => setBlockReasonInput(e.target.value)}
+                      className="vd-input h-10 px-3"
+                    />
+                    {blockError && <p className="vd-error-text">{blockError}</p>}
+                    <button type="submit" className="vd-btn-primary h-10 w-full">
+                      Block Selected Date
+                    </button>
+                  </form>
+
+                  <div className="vd-card p-5">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                      Next 3 Months Schedule
+                    </p>
+                    <div className="mt-3 max-h-[280px] space-y-2.5 overflow-y-auto">
+                      {upcomingThreeMonthEvents.map((ev, i) => (
+                        <div
+                          key={`${ev.monthKey}-${ev.day}-${i}`}
+                          className="flex items-start justify-between gap-2 rounded-lg border border-[#E0E1DD] p-3 text-[13px]"
+                        >
+                          <div>
+                            <p className="font-semibold tabular-nums text-[#0D1B2A]">
+                              {ev.day} {ev.monthShort}
+                            </p>
+                            <p className="text-[12.5px] text-[#415A77]">
+                              {ev.note}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                              ev.state === "booked"
+                                ? "vd-badge-accepted"
+                                : "vd-badge-rejected"
+                            }`}
+                          >
+                            {ev.state}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* BOOKING HISTORY SECTION */}
+              <section className="vd-card overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E0E1DD] px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
+                      <History size={17} />
+                    </span>
+                    <div>
+                      <h2 className="text-[18px] font-bold text-[#0D1B2A]">
+                        Booking History
+                      </h2>
+                      <p className="text-[13px] text-[#778DA9]">
+                        Complete record of confirmed, past completed, and
+                        cancelled bookings.
+                      </p>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {nextThreeMonths.map((m) => (
-                      <button
-                        key={m.key}
-                        type="button"
-                        onClick={() => setActiveMonthKey(m.key)}
-                        className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition ${
-                          activeMonthKey === m.key
-                            ? "bg-[#1B263B] text-white"
-                            : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9]"
-                        }`}
-                      >
-                        {m.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mb-3 flex flex-wrap gap-4 text-[11.5px] text-[#415A77]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded border border-[#0D1B2A] bg-[#1B263B]" />
-                    Booked Date
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded border border-[#778DA9] bg-[#E0E1DD]" />
-                    Blocked Date
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded border border-[#E0E1DD] bg-white" />
-                    Available
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                    (d) => (
-                      <div key={d} className="py-1">
-                        {d}
-                      </div>
-                    ),
-                  )}
-                </div>
-
-                <div className="mt-1 grid grid-cols-7 gap-2">
-                  {monthGridCells.map((day, idx) => {
-                    if (!day) return <div key={`e-${idx}`} className="h-14" />;
-                    const info = currentMonthSchedule[day];
-                    const state = info?.state || "available";
-                    return (
-                      <button
-                        key={day}
-                        type="button"
-                        onClick={() =>
-                          handleCycleCalendarDay(activeMonthMeta.key, day)
-                        }
-                        className={`vd-cal-day ${
-                          state === "booked"
-                            ? "is-booked"
-                            : state === "blocked"
-                              ? "is-blocked"
-                              : ""
-                        }`}
-                      >
-                        <span className="text-[12.5px] font-semibold tabular-nums">
-                          {day}
-                        </span>
-                        {state !== "available" && (
-                          <span className="w-full truncate text-[10px] font-medium capitalize">
-                            {state}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="space-y-5 lg:col-span-4">
-                <form
-                  onSubmit={handleBlockSpecificDate}
-                  className="vd-card space-y-3 p-5"
-                >
-                  <p className="text-[12px] font-bold uppercase tracking-wider text-[#0D1B2A]">
-                    Block a Date
-                  </p>
-                  <input
-                    type="date"
-                    required
-                    value={blockDateInput}
-                    onChange={(e) => setBlockDateInput(e.target.value)}
-                    className="vd-input h-9 px-3"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Reason (optional, e.g. Private family event)"
-                    value={blockReasonInput}
-                    onChange={(e) => setBlockReasonInput(e.target.value)}
-                    className="vd-input h-9 px-3"
-                  />
-                  <button
-                    type="submit"
-                    className="vd-btn-primary h-9 w-full text-[12.5px]"
-                  >
-                    Block Selected Date
-                  </button>
-                </form>
-
-                <div className="vd-card p-5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
-                    Next 3 Months Schedule
-                  </p>
-                  <div className="mt-3 max-h-[320px] space-y-2.5 overflow-y-auto">
-                    {upcomingThreeMonthEvents.map((ev, i) => (
-                      <div
-                        key={`${ev.monthKey}-${ev.day}-${i}`}
-                        className="flex items-start justify-between gap-2 rounded-lg border border-[#E0E1DD] p-2.5 text-[12px]"
-                      >
-                        <div>
-                          <p className="font-semibold tabular-nums text-[#0D1B2A]">
-                            {ev.day} {ev.monthShort}
-                          </p>
-                          <p className="text-[11.5px] text-[#415A77]">
-                            {ev.note}
-                          </p>
-                        </div>
-                        <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                            ev.state === "booked"
-                              ? "vd-badge-accepted"
-                              : "vd-badge-rejected"
+                    {["All", "Confirmed", "Completed", "Cancelled"].map(
+                      (st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setBookingHistoryFilter(st)}
+                          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${
+                            bookingHistoryFilter === st
+                              ? "bg-[#1B263B] text-white"
+                              : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9]"
                           }`}
                         >
-                          {ev.state}
-                        </span>
-                      </div>
-                    ))}
+                          {st}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
-              </div>
+
+                <div className="divide-y divide-[#E0E1DD]">
+                  {filteredBookingHistory.map((bk) => (
+                    <div
+                      key={bk.id}
+                      className="flex flex-col justify-between gap-3 px-5 py-4 hover:bg-[#F8F9F8] sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                            {bk.id}
+                          </span>
+                          <span className="text-[15px] font-bold text-[#0D1B2A]">
+                            {bk.clientName}
+                          </span>
+                          <span
+                            className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${BOOKING_HISTORY_BADGE[bk.status]}`}
+                          >
+                            {bk.status}
+                          </span>
+                        </div>
+                        <p className="text-[14px] text-[#415A77]">
+                          {bk.eventType} · {bk.city} ·{" "}
+                          <span className="font-medium tabular-nums text-[#0D1B2A]">
+                            {bk.eventDate}
+                          </span>
+                        </p>
+                        <p className="text-[13px] text-[#778DA9]">{bk.notes}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
           )}
 
@@ -3185,7 +4079,7 @@ export default function VendorDashboard() {
                   {
                     label: "Search Impressions",
                     val: "620",
-                    sub: "Pune & Mumbai categories",
+                    sub: "City & category results",
                   },
                   {
                     label: "Enquiry Conversion",
@@ -3194,18 +4088,18 @@ export default function VendorDashboard() {
                   },
                   {
                     label: "Avg. Reply Time",
-                    val: "2.4h",
-                    sub: "Faster replies convert higher",
+                    val: account.typicalResponseTime,
+                    sub: "Profile response target",
                   },
                 ].map((m) => (
                   <div key={m.label} className="vd-kpi-cell">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       {m.label}
                     </p>
-                    <p className="mt-1.5 text-[24px] font-bold tabular-nums text-[#0D1B2A]">
+                    <p className="mt-1.5 text-[22px] font-bold tabular-nums text-[#0D1B2A]">
                       {m.val}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-[#415A77]">
+                    <p className="mt-0.5 text-[13px] text-[#415A77]">
                       {m.sub}
                     </p>
                   </div>
@@ -3214,11 +4108,12 @@ export default function VendorDashboard() {
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="vd-card p-6 lg:col-span-7">
-                  <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                  <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                     Monthly Profile Visibility
                   </h3>
-                  <p className="mt-0.5 text-[12px] text-[#778DA9]">
-                    Baseline activity overview ready to connect to live analytics.
+                  <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                    Baseline activity overview ready to connect to live
+                    analytics.
                   </p>
 
                   <div className="mt-8 flex h-44 items-end justify-between gap-3 border-b border-[#E0E1DD] pb-3">
@@ -3240,7 +4135,7 @@ export default function VendorDashboard() {
                             style={{ height: `${bar.h}%` }}
                           />
                         </div>
-                        <span className="text-[11.5px] font-medium text-[#415A77]">
+                        <span className="text-[13px] font-medium text-[#415A77]">
                           {bar.m}
                         </span>
                       </div>
@@ -3249,13 +4144,13 @@ export default function VendorDashboard() {
                 </div>
 
                 <div className="vd-card p-6 lg:col-span-5">
-                  <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                  <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                     Top Viewed Services
                   </h3>
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-4 space-y-3.5">
                     {visibleCustomerServices.map((srv, idx) => (
                       <div key={srv.id} className="space-y-1.5">
-                        <div className="flex justify-between text-[12.5px]">
+                        <div className="flex justify-between text-[14px]">
                           <span className="font-medium text-[#0D1B2A]">
                             {srv.name}
                           </span>
@@ -3263,7 +4158,7 @@ export default function VendorDashboard() {
                             {Math.max(85 - idx * 18, 22)}%
                           </span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-[#E0E1DD]">
+                        <div className="h-2 overflow-hidden rounded-full bg-[#E0E1DD]">
                           <div
                             className="h-full rounded-full bg-[#1B263B]"
                             style={{
@@ -3280,7 +4175,7 @@ export default function VendorDashboard() {
           )}
 
           {/* =============================================================== */}
-          {/* 7. AD MANAGEMENT (KPI LEDGER + CAMPAIGN RUNNINGS + LAUNCHER)    */}
+          {/* 7. AD MANAGEMENT                                                */}
           {/* =============================================================== */}
           {activeNav === "ads" && (() => {
             const activeCount = campaigns.filter(
@@ -3298,127 +4193,137 @@ export default function VendorDashboard() {
 
             return (
               <div className="space-y-6">
-                {/* 4-Cell Ad Performance Summary */}
                 <div className="vd-kpi-grid">
                   <div className="vd-kpi-cell">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Active Campaigns
                     </p>
                     <p className="mt-1.5 text-[24px] font-bold tabular-nums text-[#0D1B2A]">
                       {activeCount}
-                      <span className="ml-1 text-[13px] font-normal text-[#778DA9]">
+                      <span className="ml-1 text-[14px] font-normal text-[#778DA9]">
                         / {campaigns.length}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-[#415A77]">
+                    <p className="mt-0.5 text-[13px] text-[#415A77]">
                       Currently running promotions
                     </p>
                   </div>
 
                   <div className="vd-kpi-cell">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Total Spent
                     </p>
                     <p className="mt-1.5 text-[24px] font-bold tabular-nums text-[#0D1B2A]">
                       ₹{totalSpent.toLocaleString("en-IN")}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-[#415A77]">
+                    <p className="mt-0.5 text-[13px] text-[#415A77]">
                       Across all campaigns
                     </p>
                   </div>
 
                   <div className="vd-kpi-cell">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Click-Through Rate (CTR)
                     </p>
                     <p className="mt-1.5 text-[24px] font-bold tabular-nums text-[#0D1B2A]">
                       {overallCtr}%
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-[#415A77]">
+                    <p className="mt-0.5 text-[13px] text-[#415A77]">
                       {totalClicks.toLocaleString("en-IN")} total ad clicks
                     </p>
                   </div>
 
                   <div className="vd-kpi-cell">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Total Impressions
                     </p>
                     <p className="mt-1.5 text-[24px] font-bold tabular-nums text-[#0D1B2A]">
                       {totalImpressions.toLocaleString("en-IN")}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] text-[#415A77]">
+                    <p className="mt-0.5 text-[13px] text-[#415A77]">
                       City &amp; category views
                     </p>
                   </div>
                 </div>
 
-                {/* Launch New Campaign */}
-                <form
-                  onSubmit={handleCreateAd}
-                  className="vd-card grid grid-cols-1 gap-3 p-5 sm:grid-cols-12"
-                >
-                  <input
-                    type="text"
-                    required
-                    placeholder="Campaign title (e.g. Festive Decor Boost)"
-                    value={newAdForm.name}
-                    onChange={(e) =>
-                      setNewAdForm({ ...newAdForm, name: e.target.value })
-                    }
-                    className="vd-input h-9.5 px-3 sm:col-span-4"
-                  />
-                  <select
-                    value={newAdForm.placement}
-                    onChange={(e) =>
-                      setNewAdForm({ ...newAdForm, placement: e.target.value })
-                    }
-                    className="vd-input h-9.5 px-3 sm:col-span-3"
-                  >
-                    <option>Category Top Slot</option>
-                    <option>City Search Banner</option>
-                    <option>Home Featured Vendor</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={500}
-                    placeholder="Budget (₹)"
-                    value={newAdForm.budget}
-                    onChange={(e) =>
-                      setNewAdForm({ ...newAdForm, budget: e.target.value })
-                    }
-                    className="vd-input h-9.5 px-3 tabular-nums sm:col-span-2"
-                  />
-                  <select
-                    value={newAdForm.days}
-                    onChange={(e) =>
-                      setNewAdForm({ ...newAdForm, days: e.target.value })
-                    }
-                    className="vd-input h-9.5 px-3 sm:col-span-1"
-                  >
-                    <option value="7">7d</option>
-                    <option value="15">15d</option>
-                    <option value="30">30d</option>
-                  </select>
-                  <button
-                    type="submit"
-                    className="vd-btn-primary h-9.5 px-4 text-[12.5px] sm:col-span-2"
-                  >
-                    <Plus size={14} /> Launch Ad
-                  </button>
+                <form onSubmit={handleCreateAd} className="vd-card space-y-2 p-5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <input
+                      type="text"
+                      placeholder="Campaign title (e.g. Festive Decor Boost)"
+                      value={newAdForm.name}
+                      onChange={(e) => {
+                        setNewAdForm({ ...newAdForm, name: e.target.value });
+                        setAdErrors((err) => ({ ...err, name: "" }));
+                      }}
+                      className={`vd-input h-10 px-3 sm:col-span-4 ${
+                        adErrors.name ? "is-error" : ""
+                      }`}
+                    />
+                    <select
+                      value={newAdForm.placement}
+                      onChange={(e) =>
+                        setNewAdForm({
+                          ...newAdForm,
+                          placement: e.target.value,
+                        })
+                      }
+                      className="vd-input h-10 px-3 sm:col-span-3"
+                    >
+                      <option>Category Top Slot</option>
+                      <option>City Search Banner</option>
+                      <option>Home Featured Vendor</option>
+                    </select>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Budget ₹ (min 500)"
+                      value={newAdForm.budget}
+                      onChange={(e) => {
+                        setNewAdForm({
+                          ...newAdForm,
+                          budget: digitsOnly(e.target.value),
+                        });
+                        setAdErrors((err) => ({ ...err, budget: "" }));
+                      }}
+                      className={`vd-input h-10 px-3 tabular-nums sm:col-span-2 ${
+                        adErrors.budget ? "is-error" : ""
+                      }`}
+                    />
+                    <select
+                      value={newAdForm.days}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, days: e.target.value })
+                      }
+                      className="vd-input h-10 px-3 sm:col-span-1"
+                    >
+                      <option value="7">7d</option>
+                      <option value="15">15d</option>
+                      <option value="30">30d</option>
+                    </select>
+                    <button
+                      type="submit"
+                      className="vd-btn-primary h-10 px-4 sm:col-span-2"
+                    >
+                      <Plus size={15} /> Launch Ad
+                    </button>
+                  </div>
+                  {(adErrors.name || adErrors.budget) && (
+                    <p className="vd-error-text">
+                      {adErrors.name || adErrors.budget}
+                    </p>
+                  )}
                 </form>
 
-                {/* Campaign Runnings Breakdown */}
                 <div className="vd-card overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-[#E0E1DD] px-5 py-4">
-                    <div>
-                      <h2 className="text-[15px] font-bold text-[#0D1B2A]">
-                        Campaign Runnings
-                      </h2>
-                      <p className="text-[12px] text-[#778DA9]">
-                        Live spend, impressions, clicks, and CTR for every ad
-                        campaign.
-                      </p>
-                    </div>
+                  <div className="border-b border-[#E0E1DD] px-5 py-4">
+                    <h2 className="text-[18px] font-bold text-[#0D1B2A]">
+                      Campaign Runnings
+                    </h2>
+                    <p className="text-[13px] text-[#778DA9]">
+                      Live spend, impressions, clicks, and CTR for every ad
+                      campaign.
+                    </p>
                   </div>
 
                   <div className="divide-y divide-[#E0E1DD]">
@@ -3436,11 +4341,11 @@ export default function VendorDashboard() {
                           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                             <div>
                               <div className="flex flex-wrap items-center gap-2.5">
-                                <h3 className="text-[14.5px] font-bold text-[#0D1B2A]">
+                                <h3 className="text-[16px] font-bold text-[#0D1B2A]">
                                   {ad.name}
                                 </h3>
                                 <span
-                                  className={`rounded px-2 py-0.5 text-[10.5px] font-semibold ${
+                                  className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${
                                     ad.status === "Active"
                                       ? "vd-badge-accepted"
                                       : "vd-badge-rejected"
@@ -3449,7 +4354,7 @@ export default function VendorDashboard() {
                                   {ad.status}
                                 </span>
                               </div>
-                              <p className="mt-1 text-[12px] text-[#415A77]">
+                              <p className="mt-1 text-[13px] text-[#415A77]">
                                 {ad.placement} · {ad.duration} ·{" "}
                                 <span className="font-medium text-[#0D1B2A]">
                                   {ad.daysRemaining} days left
@@ -3474,7 +4379,7 @@ export default function VendorDashboard() {
                                   ),
                                 )
                               }
-                              className="vd-btn-secondary h-8 shrink-0 px-3.5 text-[12px]"
+                              className="vd-btn-secondary h-9 shrink-0 px-3.5"
                             >
                               {ad.status === "Active"
                                 ? "Pause Campaign"
@@ -3482,59 +4387,57 @@ export default function VendorDashboard() {
                             </button>
                           </div>
 
-                          {/* Metrics Grid Inside Each Campaign */}
-                          <div className="vd-card-soft grid grid-cols-2 gap-4 p-3.5 sm:grid-cols-5">
+                          <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 sm:grid-cols-5">
                             <div>
-                              <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                              <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 Budget
                               </p>
-                              <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#0D1B2A]">
+                              <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0D1B2A]">
                                 ₹{ad.budget.toLocaleString("en-IN")}
                               </p>
                             </div>
                             <div>
-                              <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                              <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 Total Spent
                               </p>
-                              <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#0D1B2A]">
+                              <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0D1B2A]">
                                 ₹{ad.spent.toLocaleString("en-IN")}
                               </p>
                             </div>
                             <div>
-                              <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                              <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 Impressions
                               </p>
-                              <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#0D1B2A]">
+                              <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0D1B2A]">
                                 {ad.impressions.toLocaleString("en-IN")}
                               </p>
                             </div>
                             <div>
-                              <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                              <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 Clicks
                               </p>
-                              <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#0D1B2A]">
+                              <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#0D1B2A]">
                                 {ad.clicks.toLocaleString("en-IN")}
                               </p>
                             </div>
                             <div>
-                              <p className="text-[10.5px] font-bold uppercase text-[#778DA9]">
+                              <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 CTR
                               </p>
-                              <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#415A77]">
+                              <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-[#415A77]">
                                 {ctr}%
                               </p>
                             </div>
                           </div>
 
-                          {/* Spend Progress Bar */}
                           <div>
-                            <div className="flex justify-between text-[11px] text-[#778DA9]">
+                            <div className="flex justify-between text-[13px] text-[#778DA9]">
                               <span>Budget utilization</span>
-                              <span className="tabular-nums font-medium text-[#1B263B]">
+                              <span className="font-medium tabular-nums text-[#1B263B]">
                                 {spendPercent}% spent
                               </span>
                             </div>
-                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E0E1DD]">
+                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E0E1DD]">
                               <div
                                 className="h-full rounded-full bg-[#415A77]"
                                 style={{ width: `${spendPercent}%` }}
@@ -3551,73 +4454,170 @@ export default function VendorDashboard() {
           })()}
 
           {/* =============================================================== */}
-          {/* 8. SETTINGS (NOTIFICATIONS + CHANGE PASSWORD + LOGOUT)          */}
+          {/* 8. SETTINGS (NOTIFICATIONS + PRIVACY + CHANGE PASSWORD + LOGOUT)*/}
           {/* =============================================================== */}
           {activeNav === "settings" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="vd-card p-6 lg:col-span-7">
-                <h2 className="text-[16px] font-bold text-[#0D1B2A]">
-                  Inbox &amp; Notification Preferences
-                </h2>
-                <p className="mt-0.5 text-[12.5px] text-[#778DA9]">
-                  Choose which notifications appear in your vendor inbox and
-                  alerts.
-                </p>
+              <div className="space-y-6 lg:col-span-7">
+                {/* Privacy Settings */}
+                <div className="vd-card p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                        Privacy Settings
+                      </h2>
+                      <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                        Control which contact details customers can view on your
+                        public HarEvent profile.
+                      </p>
+                    </div>
+                  </div>
 
-                <div className="mt-5 divide-y divide-[#E0E1DD]">
-                  {[
-                    {
-                      key: "newEnquiries",
-                      title: "New Customer Enquiries",
-                      desc: "Instant alert when a customer sends an enquiry or quote request.",
-                    },
-                    {
-                      key: "bookingUpdates",
-                      title: "Booking Confirmations & Reminders",
-                      desc: "Alerts for confirmed booking dates and upcoming 3-month holds.",
-                    },
-                    {
-                      key: "scheduleChanges",
-                      title: "Date Blocks & Profile Change Updates",
-                      desc: "Notifications when calendar dates or profile details are changed.",
-                    },
-                    {
-                      key: "membershipAlerts",
-                      title: "Membership & Plan Updates",
-                      desc: "Plan renewals, quota alerts, and package status notices.",
-                    },
-                    {
-                      key: "adAlerts",
-                      title: "Ad Management Activity",
-                      desc: "Campaign status updates and weekly impression summaries.",
-                    },
-                  ].map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex cursor-pointer items-center justify-between gap-4 py-3.5"
-                    >
-                      <div>
-                        <p className="text-[13.5px] font-semibold text-[#0D1B2A]">
-                          {item.title}
-                        </p>
-                        <p className="text-[12px] text-[#778DA9]">
-                          {item.desc}
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={notifications[item.key]}
-                        onChange={() => {
-                          setNotifications((prev) => ({
-                            ...prev,
-                            [item.key]: !prev[item.key],
-                          }));
-                          setToast("Notification preference updated.");
-                        }}
-                        className="h-4 w-4 shrink-0 rounded accent-[#1B263B]"
-                      />
-                    </label>
-                  ))}
+                  <div className="mt-5 divide-y divide-[#E0E1DD]">
+                    {[
+                      {
+                        key: "showWhatsapp",
+                        title: "WhatsApp Number",
+                        value: `+91 ${account.whatsapp}`,
+                        desc: "Allow customers to see your WhatsApp number and start direct chats.",
+                      },
+                      {
+                        key: "showPhone",
+                        title: "Phone / Contact Number",
+                        value: `+91 ${account.mobile}`,
+                        desc: "Show your 10-digit contact number on your public vendor page.",
+                      },
+                      {
+                        key: "showEmail",
+                        title: "Email Address",
+                        value: account.email,
+                        desc: "Display your business email ID for direct client enquiries.",
+                      },
+                      {
+                        key: "showWebsite",
+                        title: "Business Website",
+                        value: account.website || "Not added",
+                        desc: "Show your external business website link to customers.",
+                      },
+                    ].map((item) => {
+                      const enabled = privacy[item.key];
+                      return (
+                        <div
+                          key={item.key}
+                          className="flex items-center justify-between gap-4 py-4"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-[15px] font-semibold text-[#0D1B2A]">
+                                {item.title}
+                              </p>
+                              <span
+                                className={`rounded px-2 py-0.5 text-[11.5px] font-semibold ${
+                                  enabled
+                                    ? "vd-badge-accepted"
+                                    : "vd-badge-rejected"
+                                }`}
+                              >
+                                {enabled ? "Visible" : "Hidden"}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-[13px] font-medium text-[#415A77]">
+                              {item.value}
+                            </p>
+                            <p className="text-[13px] text-[#778DA9]">
+                              {item.desc}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={enabled}
+                            aria-label={`Toggle ${item.title} visibility`}
+                            onClick={() => {
+                              setPrivacy((prev) => ({
+                                ...prev,
+                                [item.key]: !prev[item.key],
+                              }));
+                              setToast(
+                                `${item.title} ${enabled ? "hidden from" : "enabled on"} your public profile.`,
+                              );
+                            }}
+                            className={`vd-toggle ${enabled ? "is-on" : ""}`}
+                          >
+                            <span className="vd-toggle-thumb" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Inbox Notification Preferences */}
+                <div className="vd-card p-6">
+                  <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                    Inbox &amp; Notification Preferences
+                  </h2>
+                  <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                    Choose which notifications appear in your vendor inbox and
+                    alerts.
+                  </p>
+
+                  <div className="mt-5 divide-y divide-[#E0E1DD]">
+                    {[
+                      {
+                        key: "newEnquiries",
+                        title: "New Customer Enquiries",
+                        desc: "Instant alert when a customer sends an enquiry or quote request.",
+                      },
+                      {
+                        key: "bookingUpdates",
+                        title: "Booking Confirmations & Reminders",
+                        desc: "Alerts for confirmed booking dates and upcoming 3-month holds.",
+                      },
+                      {
+                        key: "scheduleChanges",
+                        title: "Date Blocks & Profile Change Updates",
+                        desc: "Notifications when calendar dates or profile details are changed.",
+                      },
+                      {
+                        key: "membershipAlerts",
+                        title: "Membership & Plan Updates",
+                        desc: "Plan renewals, quota alerts, and package status notices.",
+                      },
+                      {
+                        key: "adAlerts",
+                        title: "Ad Management Activity",
+                        desc: "Campaign status updates and weekly impression summaries.",
+                      },
+                    ].map((item) => (
+                      <label
+                        key={item.key}
+                        className="flex cursor-pointer items-center justify-between gap-4 py-4"
+                      >
+                        <div>
+                          <p className="text-[15px] font-semibold text-[#0D1B2A]">
+                            {item.title}
+                          </p>
+                          <p className="text-[13px] text-[#778DA9]">
+                            {item.desc}
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={notifications[item.key]}
+                          onChange={() => {
+                            setNotifications((prev) => ({
+                              ...prev,
+                              [item.key]: !prev[item.key],
+                            }));
+                            setToast("Notification preference updated.");
+                          }}
+                          className="h-4 w-4 shrink-0 rounded accent-[#1B263B]"
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -3625,74 +4625,99 @@ export default function VendorDashboard() {
                 <form
                   onSubmit={handlePasswordUpdate}
                   className="vd-card space-y-3.5 p-6"
+                  noValidate
                 >
                   <div className="flex items-center gap-2">
-                    <KeyRound size={16} className="text-[#415A77]" />
-                    <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                    <KeyRound size={17} className="text-[#415A77]" />
+                    <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                       Change Password
                     </h3>
                   </div>
 
-                  <input
-                    type="password"
-                    required
-                    placeholder="Current password"
-                    value={passwordForm.current}
-                    onChange={(e) =>
-                      setPasswordForm({
-                        ...passwordForm,
-                        current: e.target.value,
-                      })
-                    }
-                    className="vd-input h-9.5 px-3"
-                  />
-                  <input
-                    type="password"
-                    required
-                    placeholder="New password (min 8 characters)"
-                    value={passwordForm.next}
-                    onChange={(e) =>
-                      setPasswordForm({ ...passwordForm, next: e.target.value })
-                    }
-                    className="vd-input h-9.5 px-3"
-                  />
-                  <input
-                    type="password"
-                    required
-                    placeholder="Confirm new password"
-                    value={passwordForm.confirm}
-                    onChange={(e) =>
-                      setPasswordForm({
-                        ...passwordForm,
-                        confirm: e.target.value,
-                      })
-                    }
-                    className="vd-input h-9.5 px-3"
-                  />
-                  <button
-                    type="submit"
-                    className="vd-btn-primary h-9.5 w-full text-[12.5px]"
-                  >
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Current password"
+                      value={passwordForm.current}
+                      onChange={(e) => {
+                        setPasswordForm({
+                          ...passwordForm,
+                          current: e.target.value,
+                        });
+                        setPasswordErrors((err) => ({ ...err, current: "" }));
+                      }}
+                      className={`vd-input h-10 px-3 ${
+                        passwordErrors.current ? "is-error" : ""
+                      }`}
+                    />
+                    {passwordErrors.current && (
+                      <p className="vd-error-text">{passwordErrors.current}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="New password (min 8 characters)"
+                      value={passwordForm.next}
+                      onChange={(e) => {
+                        setPasswordForm({
+                          ...passwordForm,
+                          next: e.target.value,
+                        });
+                        setPasswordErrors((err) => ({ ...err, next: "" }));
+                      }}
+                      className={`vd-input h-10 px-3 ${
+                        passwordErrors.next ? "is-error" : ""
+                      }`}
+                    />
+                    {passwordErrors.next && (
+                      <p className="vd-error-text">{passwordErrors.next}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Confirm new password"
+                      value={passwordForm.confirm}
+                      onChange={(e) => {
+                        setPasswordForm({
+                          ...passwordForm,
+                          confirm: e.target.value,
+                        });
+                        setPasswordErrors((err) => ({ ...err, confirm: "" }));
+                      }}
+                      className={`vd-input h-10 px-3 ${
+                        passwordErrors.confirm ? "is-error" : ""
+                      }`}
+                    />
+                    {passwordErrors.confirm && (
+                      <p className="vd-error-text">{passwordErrors.confirm}</p>
+                    )}
+                  </div>
+
+                  <button type="submit" className="vd-btn-primary h-10 w-full">
                     Update Password
                   </button>
                 </form>
 
                 <div className="vd-card p-6">
                   <div className="flex items-center gap-2">
-                    <UserCheck size={16} className="text-[#415A77]" />
-                    <h3 className="text-[15px] font-bold text-[#0D1B2A]">
+                    <UserCheck size={17} className="text-[#415A77]" />
+                    <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                       Account Session
                     </h3>
                   </div>
-                  <p className="mt-1 text-[12.5px] text-[#778DA9]">
+                  <p className="mt-1 text-[14px] text-[#778DA9]">
                     Sign out of the HarEvent Vendor Panel on this browser.
                   </p>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="vd-btn-slate mt-4 h-9.5 w-full text-[12.5px]"
+                    className="vd-btn-slate mt-4 h-10 w-full"
                   >
-                    <LogOut size={14} /> Logout
+                    <LogOut size={15} /> Logout
                   </button>
                 </div>
               </div>

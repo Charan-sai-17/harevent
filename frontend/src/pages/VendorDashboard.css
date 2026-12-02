@@ -1,11 +1,11 @@
 /* ============================================================================
    HarEvent Vendor Studio — Deep Navy & Cool Platinum Palette
    Palette:
-     #0D1B2A — Deep Midnight Navy (Sidebar base & Hero gradient)
-     #1B263B — Oxford Navy (Elevated dark panels & dark controls)
-     #415A77 — Steel Slate Blue (Primary active accents & bars)
-     #778DA9 — Periwinkle Slate (Muted labels & secondary dark ink)
-     #E0E1DD — Cool Platinum (Borders, soft highlights & light CTAs)
+     #0D1B2A — Deep Midnight Navy
+     #1B263B — Oxford Navy
+     #415A77 — Steel Slate Blue
+     #778DA9 — Periwinkle Slate
+     #E0E1DD — Cool Platinum
    ============================================================================ */
 
 .vd-shell {
@@ -14,6 +14,8 @@
   background-color: #f4f5f3;
   color: #0d1b2a;
   font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 /* ---------- Left Dark Sidebar (#0D1B2A) ---------- */
@@ -23,7 +25,7 @@
   bottom: 0;
   left: 0;
   z-index: 50;
-  width: 268px;
+  width: 274px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -59,10 +61,10 @@
 }
 
 .vd-rail-section-label {
-  padding: 12px 12px 6px;
-  font-size: 10px;
+  padding: 14px 12px 6px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #778da9;
 }
@@ -75,11 +77,11 @@
   gap: 10px;
   padding: 9px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: #b8c4d4;
   text-align: left;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .vd-nav-item:hover {
@@ -99,9 +101,9 @@
   width: 100%;
   align-items: center;
   gap: 9px;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   color: #8fa3bc;
   text-align: left;
@@ -122,7 +124,7 @@
 
 .vd-support-box {
   margin: 8px 12px;
-  padding: 11px 12px;
+  padding: 12px;
   border-radius: 11px;
   background-color: #1b263b;
   border: 1px solid rgba(119, 141, 169, 0.25);
@@ -141,7 +143,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  min-height: 64px;
+  min-height: 66px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -155,7 +157,7 @@
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 22px 26px 40px;
+  padding: 24px 26px 44px;
 }
 
 @media (max-width: 640px) {
@@ -167,7 +169,7 @@
   }
 }
 
-/* ---------- Executive Split Workspace Header (#0D1B2A / #1B263B / #415A77 / #778DA9 / #E0E1DD) ---------- */
+/* ---------- Executive Split Workspace Header ---------- */
 .vd-hero-identity-card {
   position: relative;
   overflow: hidden;
@@ -241,8 +243,8 @@
 
 .vd-quick-icon {
   display: flex;
-  height: 36px;
-  width: 36px;
+  height: 38px;
+  width: 38px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -300,10 +302,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   background-color: #1b263b;
   color: #ffffff;
   border-radius: 9px;
+  font-size: 14px;
   font-weight: 500;
   transition: background-color 0.15s ease;
 }
@@ -316,10 +319,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   background-color: #415a77;
   color: #ffffff;
   border-radius: 9px;
+  font-size: 14px;
   font-weight: 500;
   transition: background-color 0.15s ease;
 }
@@ -332,11 +336,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   background-color: #ffffff;
   color: #0d1b2a;
   border: 1px solid #d5d8d4;
   border-radius: 9px;
+  font-size: 14px;
   font-weight: 500;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -346,13 +351,14 @@
   background-color: #f4f5f3;
 }
 
+/* Form Controls & Clean Flex Icon Wrappers (Prevents any icon overlap!) */
 .vd-input {
   width: 100%;
   border: 1px solid #d5d8d4;
   border-radius: 9px;
   background-color: #ffffff;
   color: #0d1b2a;
-  font-size: 13px;
+  font-size: 14px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -360,6 +366,46 @@
 .vd-input:focus {
   border-color: #415a77;
   box-shadow: 0 0 0 3px rgba(65, 90, 119, 0.14);
+}
+
+.vd-input.is-error,
+.vd-input-group.is-error {
+  border-color: #dc2626;
+}
+
+.vd-input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d5d8d4;
+  border-radius: 9px;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vd-input-group:focus-within {
+  border-color: #415a77;
+  box-shadow: 0 0 0 3px rgba(65, 90, 119, 0.14);
+}
+
+.vd-input-group input,
+.vd-input-group select {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #0d1b2a;
+  font-size: 14px;
+}
+
+.vd-error-text {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #dc2626;
 }
 
 /* Status pills */
@@ -393,7 +439,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  min-height: 60px;
+  min-height: 62px;
   padding: 7px 8px;
   border-radius: 9px;
   border: 1px solid #e0e1dd;
@@ -424,4 +470,62 @@
     rgba(65, 90, 119, 0.12) 6px,
     rgba(65, 90, 119, 0.12) 12px
   );
+}
+
+/* Customer Preview Modal */
+.vd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(13, 27, 42, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.vd-modal-card {
+  width: 100%;
+  max-width: 820px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid #e0e1dd;
+  background-color: #ffffff;
+  box-shadow: 0 24px 60px rgba(13, 27, 42, 0.28);
+}
+
+/* Privacy Switch Toggle */
+.vd-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background-color: #e0e1dd;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  cursor: pointer;
+}
+
+.vd-toggle.is-on {
+  background-color: #1b263b;
+  border-color: #0d1b2a;
+}
+
+.vd-toggle-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(13, 27, 42, 0.25);
+  transform: translateX(2px);
+  transition: transform 0.18s ease;
+}
+
+.vd-toggle.is-on .vd-toggle-thumb {
+  transform: translateX(22px);
 }
