@@ -67,6 +67,30 @@ function VerifyOTP() {
       return;
     }
 
+    if (role === "vendor") {
+      const vendorSession = {
+        identifier: phone,
+        purpose,
+        fullName: location.state?.fullName || "",
+        email: location.state?.email || "",
+        businessName: location.state?.businessName || "",
+        city: location.state?.city || "",
+        serviceCategory: location.state?.serviceCategory || "",
+      };
+
+      try {
+        sessionStorage.setItem(
+          "harevent_vendor_demo",
+          JSON.stringify(vendorSession),
+        );
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+
+      navigate("/vendor-dashboard", { state: vendorSession });
+      return;
+    }
+
     navigate("/");
   }
 

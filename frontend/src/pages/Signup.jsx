@@ -101,6 +101,11 @@ function Signup() {
         purpose: "signup",
         role: vendorMode ? "vendor" : "customer",
         phone,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        businessName: businessName.trim(),
+        city: city.trim(),
+        serviceCategory,
       },
     });
   }

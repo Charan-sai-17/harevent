@@ -414,28 +414,7 @@ export default function EventPlanners() {
 
       <main className="min-h-screen bg-[#FFFDFE] font-poppins text-[#30232B] antialiased">
         {/* ============================================================ */}
-        {/* 1. BREADCRUMB BAR                                            */}
-        {/* ============================================================ */}
-        <nav
-          aria-label="Breadcrumb"
-          className="border-b border-[#F4E5EB] bg-white px-4 py-3 sm:px-6 lg:px-10"
-        >
-          <div className="mx-auto flex max-w-[1440px] items-center gap-2 text-[13px] font-medium text-[#78646E]">
-            <Link
-              to="/"
-              className="transition-colors hover:text-[#D4145A] focus-visible:outline-[#D4145A]"
-            >
-              Home
-            </Link>
-            <ChevronRight size={14} className="text-[#B59DA8]" />
-            <span className="font-semibold text-[#D4145A]" aria-current="page">
-              Event Planners
-            </span>
-          </div>
-        </nav>
-
-        {/* ============================================================ */}
-        {/* 2. HERO SECTION                                              */}
+        {/* HERO SECTION                                                 */}
         {/* ============================================================ */}
         <section className="relative isolate overflow-hidden bg-gradient-to-b from-[#FFF5F8] via-[#FFF9F6] to-white px-4 pb-14 pt-10 sm:px-6 sm:pb-18 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
           <div

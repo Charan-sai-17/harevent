@@ -22,6 +22,7 @@ import NotFound from "./pages/NotFound";
 import Search from "./pages/Search";
 import VendorCategoryLanding from "./pages/VendorCategoryLanding";
 import VendorCategories from "./pages/VendorCategories";
+import VendorDashboard from "./pages/VendorDashboard";
 import VendorProfile from "./pages/VendorProfile";
 import VerifyOTP from "./pages/VerifyOTP";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -167,38 +168,58 @@ function App() {
               path="/join-as-vendor"
               element={<Navigate to="/signup?form=vendor" replace />}
             />
+            <Route path="/vendor-dashboard" element={<VendorDashboard />} />
+            <Route
+              path="/vendor"
+              element={<Navigate to="/vendor-dashboard" replace />}
+            />
             <Route path="/search" element={<Search />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </PageTransition>
 
-        {!isChecklistOpen && (
-          <button
-            type="button"
-            onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
-            aria-label={
-              isChatbotOpen ? "Close HarEvent chatbot" : "Open HarEvent chatbot"
-            }
-            aria-expanded={isChatbotOpen}
-            aria-controls="harevent-chatbot"
-            title="Chat with NiDi"
-            className="fixed bottom-0 right-0 z-60 flex h-40 w-40 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#12B886] max-sm:bottom-4 max-sm:right-4 motion-reduce:transition-none"
-          >
-            <img
-              src="/nidiBot.gif"
-              alt=""
-              aria-hidden="true"
-              className="h-30 w-40 object-contain"
-            />
-          </button>
-        )}
-        {isChatbotOpen && !isChecklistOpen && (
-          <div id="harevent-chatbot">
-            <NiDiChatbot onClose={() => setIsChatbotOpen(false)} />
-          </div>
-        )}
+        <ChatbotLauncher
+          isChecklistOpen={isChecklistOpen}
+          isChatbotOpen={isChatbotOpen}
+          setIsChatbotOpen={setIsChatbotOpen}
+        />
       </>
     </BrowserRouter>
+  );
+}
+
+function ChatbotLauncher({ isChecklistOpen, isChatbotOpen, setIsChatbotOpen }) {
+  const { pathname } = useLocation();
+  const isVendorStudio = pathname.startsWith("/vendor-dashboard");
+
+  if (isVendorStudio || isChecklistOpen) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsChatbotOpen((isOpen) => !isOpen)}
+        aria-label={
+          isChatbotOpen ? "Close HarEvent chatbot" : "Open HarEvent chatbot"
+        }
+        aria-expanded={isChatbotOpen}
+        aria-controls="harevent-chatbot"
+        title="Chat with NiDi"
+        className="fixed bottom-0 right-0 z-60 flex h-40 w-40 items-center justify-center bg-transparent transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#12B886] max-sm:bottom-4 max-sm:right-4 motion-reduce:transition-none"
+      >
+        <img
+          src="/nidiBot.gif"
+          alt=""
+          aria-hidden="true"
+          className="h-30 w-40 object-contain"
+        />
+      </button>
+      {isChatbotOpen && (
+        <div id="harevent-chatbot">
+          <NiDiChatbot onClose={() => setIsChatbotOpen(false)} />
+        </div>
+      )}
+    </>
   );
 }
 
