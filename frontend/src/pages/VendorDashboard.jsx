@@ -27,13 +27,14 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  Package,
+  Pencil,
   Phone,
   Plus,
   Search,
   Send,
   Settings as SettingsIcon,
   ShieldCheck,
-  Sparkles,
   Store,
   Trash2,
   Upload,
@@ -65,6 +66,7 @@ import "./VendorDashboard.css";
 const ACCOUNT_SUB_ITEMS = [
   { id: "details", label: "Account Details", icon: Store },
   { id: "services", label: "Services", icon: Layers },
+  { id: "packages", label: "Packages", icon: Package },
   { id: "media", label: "Media", icon: ImageIcon },
   { id: "brochures", label: "Brochures", icon: FileText },
 ];
@@ -245,6 +247,32 @@ const INITIAL_SERVICES = [
     name: "Table Centrepieces & Dining Styling",
     showOnCustomerPage: false,
     isCustom: false,
+  },
+];
+
+const INITIAL_PACKAGES = [
+  {
+    id: "pkg-1",
+    name: "Royal Floral Mandap Package",
+    price: 125000,
+    inclusions: [
+      "Fresh marigold & rose floral mandap canopy",
+      "Aisle floral pillars & entrance welcome arch",
+      "Bride & groom varmala stage floral backdrop",
+      "On-site setup, teardown & lighting coordination",
+    ],
+    published: true,
+  },
+  {
+    id: "pkg-2",
+    name: "Sangeet & Courtyard Evening Setup",
+    price: 85000,
+    inclusions: [
+      "Custom themed reception/sangeet stage backdrop",
+      "Warm fairy light canopy & lounge seating accents",
+      "10 dressed cocktail tables with floral centrepieces",
+    ],
+    published: true,
   },
 ];
 
@@ -579,6 +607,7 @@ export default function VendorDashboard() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
+  const notifMenuRef = useRef(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -628,6 +657,16 @@ export default function VendorDashboard() {
   const [services, setServices] = useState(INITIAL_SERVICES);
   const [customServiceName, setCustomServiceName] = useState("");
   const [serviceError, setServiceError] = useState("");
+
+  // Account Manage — Packages (Package Name, Price, Inclusions, Edit, Delete, Publish)
+  const [packages, setPackages] = useState(INITIAL_PACKAGES);
+  const [packageForm, setPackageForm] = useState({
+    name: "",
+    price: "",
+    inclusions: "",
+  });
+  const [editingPackageId, setEditingPackageId] = useState(null);
+  const [packageErrors, setPackageErrors] = useState({});
 
   // Account Manage — Media (Real Photo + Video Upload) & Brochures (Real PDF Upload)
   const [mediaItems, setMediaItems] = useState(INITIAL_MEDIA);
@@ -703,6 +742,37 @@ export default function VendorDashboard() {
   useEffect(() => {
     document.title = `${account.businessName || "Vendor Studio"} · HarEvent Vendor Panel`;
   }, [account.businessName]);
+
+  useEffect(() => {
+    if (!notifPopoverOpen) return;
+
+    function handleOutsideDismiss(event) {
+      if (
+        notifMenuRef.current &&
+        !notifMenuRef.current.contains(event.target)
+      ) {
+        setNotifPopoverOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setNotifPopoverOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideDismiss);
+    document.addEventListener("touchstart", handleOutsideDismiss, {
+      passive: true,
+    });
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideDismiss);
+      document.removeEventListener("touchstart", handleOutsideDismiss);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notifPopoverOpen]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -810,6 +880,11 @@ export default function VendorDashboard() {
   const visibleCustomerServices = useMemo(
     () => services.filter((s) => s.showOnCustomerPage),
     [services],
+  );
+
+  const publishedPackages = useMemo(
+    () => packages.filter((pkg) => pkg.published),
+    [packages],
   );
 
   const activePlan = useMemo(
@@ -946,30 +1021,6 @@ export default function VendorDashboard() {
     setToast(`Inquiry ${id} updated to ${nextStatus}.`);
   }
 
-  function handleSimulateIncomingInquiry() {
-    const newId = `INQ-${205 + enquiries.length}`;
-    const incoming = {
-      id: newId,
-      clientName: "Neha & Kabir Malhotra",
-      phone: "9811245901",
-      email: "neha.malhotra@example.com",
-      eventType: "Sangeet & Cocktail",
-      eventDate: `${nextThreeMonths[1].key}-20`,
-      city: account.cities[0] || "Pune",
-      guests: "180 guests",
-      budget: "₹1.1L – ₹1.4L",
-      status: "Pending",
-      receivedAt: "Just now",
-      notes:
-        "Need modern warm-lighting canopy, floral photo-op wall, and cocktail bar styling.",
-      replies: [],
-    };
-    setEnquiries((prev) => [incoming, ...prev]);
-    setSelectedLeadId(newId);
-    setLeadFilter("All");
-    setToast(`New inquiry received from ${incoming.clientName}.`);
-  }
-
   function handleSendInquiryReply(event) {
     event.preventDefault();
     if (!activeLead) return;
@@ -1034,6 +1085,107 @@ export default function VendorDashboard() {
     setCustomServiceName("");
     setServiceError("");
     setToast("Service added and enabled for customer pages.");
+  }
+
+  function handleSavePackage(event) {
+    event.preventDefault();
+    const cleanedName = packageForm.name.trim();
+    const numericPrice = Number(digitsOnly(packageForm.price));
+    const parsedInclusions = packageForm.inclusions
+      .split(/[\n,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const nextErrors = {};
+    const nameErr = validateRequired(cleanedName, "Package name");
+    if (nameErr) {
+      nextErrors.name = nameErr;
+    } else if (cleanedName.length < 3) {
+      nextErrors.name = "Package name must be at least 3 characters.";
+    }
+    if (!packageForm.price || Number.isNaN(numericPrice) || numericPrice <= 0) {
+      nextErrors.price = "Enter a valid package price in INR.";
+    }
+    if (!parsedInclusions.length) {
+      nextErrors.inclusions = "Add at least one package inclusion item.";
+    }
+
+    setPackageErrors(nextErrors);
+    if (hasErrors(nextErrors)) {
+      setToast("Please fix the highlighted package fields.");
+      return;
+    }
+
+    if (editingPackageId) {
+      setPackages((prev) =>
+        prev.map((pkg) =>
+          pkg.id === editingPackageId
+            ? {
+                ...pkg,
+                name: cleanedName,
+                price: numericPrice,
+                inclusions: parsedInclusions,
+              }
+            : pkg,
+        ),
+      );
+      setEditingPackageId(null);
+      setToast("Package updated successfully.");
+    } else {
+      setPackages((prev) => [
+        {
+          id: `pkg-${Date.now()}`,
+          name: cleanedName,
+          price: numericPrice,
+          inclusions: parsedInclusions,
+          published: true,
+        },
+        ...prev,
+      ]);
+      setToast("New package added and published.");
+    }
+
+    setPackageForm({ name: "", price: "", inclusions: "" });
+    setPackageErrors({});
+  }
+
+  function handleEditPackage(pkg) {
+    setEditingPackageId(pkg.id);
+    setPackageForm({
+      name: pkg.name,
+      price: String(pkg.price),
+      inclusions: pkg.inclusions.join("\n"),
+    });
+    setPackageErrors({});
+  }
+
+  function handleCancelEditPackage() {
+    setEditingPackageId(null);
+    setPackageForm({ name: "", price: "", inclusions: "" });
+    setPackageErrors({});
+  }
+
+  function handleDeletePackage(id) {
+    setPackages((prev) => prev.filter((pkg) => pkg.id !== id));
+    if (editingPackageId === id) {
+      handleCancelEditPackage();
+    }
+    setToast("Package deleted.");
+  }
+
+  function handleTogglePublishPackage(id) {
+    setPackages((prev) =>
+      prev.map((pkg) => {
+        if (pkg.id !== id) return pkg;
+        const nextPublished = !pkg.published;
+        setToast(
+          nextPublished
+            ? `"${pkg.name}" published on your customer profile.`
+            : `"${pkg.name}" unpublished and moved to drafts.`,
+        );
+        return { ...pkg, published: nextPublished };
+      }),
+    );
   }
 
   // Real File Picker Upload for Media Photos
@@ -1396,6 +1548,43 @@ export default function VendorDashboard() {
                 </div>
               </div>
 
+              {/* Published Vendor Packages */}
+              {publishedPackages.length > 0 && (
+                <div>
+                  <h3 className="text-[16px] font-bold text-[#0D1B2A]">
+                    Packages ({publishedPackages.length})
+                  </h3>
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {publishedPackages.map((pkg) => (
+                      <div
+                        key={pkg.id}
+                        className="rounded-xl border border-[#E0E1DD] bg-[#F8F9F8] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-[15px] font-bold text-[#0D1B2A]">
+                            {pkg.name}
+                          </h4>
+                          <span className="shrink-0 text-[15px] font-bold text-[#1B263B]">
+                            ₹{Number(pkg.price).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <ul className="mt-2 space-y-1 text-[13px] text-[#415A77]">
+                          {pkg.inclusions.map((inc, idx) => (
+                            <li key={idx} className="flex items-start gap-1.5">
+                              <Check
+                                size={13}
+                                className="mt-0.5 shrink-0 text-[#415A77]"
+                              />
+                              <span>{inc}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Portfolio Photos Preview */}
               <div>
                 <h3 className="text-[16px] font-bold text-[#0D1B2A]">
@@ -1664,50 +1853,42 @@ export default function VendorDashboard() {
       <div className="vd-main">
         {/* Top Bar (India INR pill removed) */}
         <header className="vd-topbar">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="vd-mobile-only vd-btn-secondary h-9.5 w-9.5 p-0"
+              className="vd-mobile-only vd-btn-secondary h-9.5 w-9.5 shrink-0 p-0"
               aria-label="Open menu"
             >
               <Menu size={17} />
             </button>
-            <div>
+            <div className="min-w-0">
               <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
                 VENDOR PANEL
               </p>
-              <h1 className="text-[22px] font-bold leading-tight tracking-tight text-[#0D1B2A]">
+              <h1 className="truncate text-[20px] font-bold leading-tight tracking-tight text-[#0D1B2A] sm:text-[22px]">
                 {PAGE_TITLES[activeNav] || "Dashboard"}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setPreviewModalOpen(true)}
-              className="vd-btn-secondary h-9.5 px-3.5"
-            >
-              <Eye size={15} className="text-[#415A77]" />
-              <span className="hidden sm:inline">Customer Preview</span>
-            </button>
-
-            <div className="relative">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div ref={notifMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNotifPopoverOpen((o) => !o)}
-                className="vd-btn-secondary relative h-9.5 w-9.5 p-0"
+                className="vd-bell-btn"
                 aria-label="Inbox notifications"
+                aria-expanded={notifPopoverOpen}
               >
-                <Bell size={16} />
+                <Bell size={19} />
                 {pendingEnquiryCount > 0 && (
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#415A77]" />
+                  <span className="vd-bell-badge">{pendingEnquiryCount}</span>
                 )}
               </button>
 
               {notifPopoverOpen && (
-                <div className="vd-card absolute right-0 mt-2 w-80 p-3.5 shadow-xl">
+                <div className="vd-card absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] p-3.5 shadow-xl">
                   <div className="mb-2 flex items-center justify-between border-b border-[#E0E1DD] pb-2">
                     <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                       Inbox Notifications
@@ -1794,8 +1975,8 @@ export default function VendorDashboard() {
           {activeNav === "dashboard" && (
             <div className="space-y-6">
               {/* Asymmetric Split Executive Header */}
-              <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="vd-hero-identity-card lg:col-span-7">
+              <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                <div className="vd-hero-identity-card xl:col-span-7">
                   <div>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3.5">
@@ -1881,7 +2062,7 @@ export default function VendorDashboard() {
                   </div>
                 </div>
 
-                <div className="vd-hero-plan-card lg:col-span-5">
+                <div className="vd-hero-plan-card xl:col-span-5">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
@@ -1929,7 +2110,7 @@ export default function VendorDashboard() {
                     </div>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[#415A77]/35 pt-4">
+                  <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#415A77]/35 pt-4 sm:grid-cols-3">
                     <div className="vd-hero-stat-cell">
                       <p className="text-[12px] font-semibold uppercase tracking-wider text-[#778DA9]">
                         Pending
@@ -1973,7 +2154,7 @@ export default function VendorDashboard() {
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     {
                       title: "Account Manage",
@@ -2037,10 +2218,10 @@ export default function VendorDashboard() {
               </section>
 
               {/* Profile Completion Checklist + All Inquiries Table */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                 <section
                   id="profile-completion-guide"
-                  className="vd-card p-5 lg:col-span-5"
+                  className="vd-card p-5 xl:col-span-5"
                 >
                   <div>
                     <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
@@ -2097,7 +2278,7 @@ export default function VendorDashboard() {
                   </div>
                 </section>
 
-                <section className="vd-card flex flex-col lg:col-span-7">
+                <section className="vd-card flex flex-col xl:col-span-7">
                   <div className="flex items-center justify-between border-b border-[#E0E1DD] px-5 py-4">
                     <div>
                       <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
@@ -2157,9 +2338,9 @@ export default function VendorDashboard() {
               </div>
 
               {/* Reminders + Pro Tips */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                 {/* Reminders Widget */}
-                <section className="vd-card p-5 sm:p-6 lg:col-span-5">
+                <section className="vd-card p-5 sm:p-6 xl:col-span-5">
                   <div className="mb-4">
                     <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
                       REMINDERS
@@ -2170,7 +2351,7 @@ export default function VendorDashboard() {
                   </div>
 
                   <form onSubmit={handleAddReminder} className="space-y-2.5">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <input
                         type="text"
                         placeholder="Add reminder (e.g. Call bride family)"
@@ -2182,7 +2363,7 @@ export default function VendorDashboard() {
                           });
                           setReminderError("");
                         }}
-                        className={`vd-input h-10 px-3 sm:col-span-7 ${
+                        className={`vd-input h-10 min-w-0 flex-1 px-3 ${
                           reminderError ? "is-error" : ""
                         }`}
                       />
@@ -2196,11 +2377,11 @@ export default function VendorDashboard() {
                             dueDate: e.target.value,
                           })
                         }
-                        className="vd-input h-10 px-3 sm:col-span-3"
+                        className="vd-input h-10 px-3 sm:w-36"
                       />
                       <button
                         type="submit"
-                        className="vd-btn-primary h-10 px-3 sm:col-span-2"
+                        className="vd-btn-primary h-10 shrink-0 px-4"
                       >
                         Add
                       </button>
@@ -2242,7 +2423,7 @@ export default function VendorDashboard() {
                 </section>
 
                 {/* Pro Tips for Best Customer Inquiries */}
-                <section className="vd-card p-5 sm:p-6 lg:col-span-7">
+                <section className="vd-card p-5 sm:p-6 xl:col-span-7">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
@@ -2422,7 +2603,7 @@ export default function VendorDashboard() {
                     </div>
 
                     {/* Basic Business Row */}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
                           Business Name *
@@ -2594,8 +2775,8 @@ export default function VendorDashboard() {
                       <h3 className="text-[16px] font-bold text-[#0D1B2A]">
                         Business Address
                       </h3>
-                      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <label className="block sm:col-span-2 lg:col-span-2">
+                      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <label className="block sm:col-span-2">
                           <span className="text-[13px] font-semibold text-[#415A77]">
                             Street / Area / Landmark *
                           </span>
@@ -2842,7 +3023,7 @@ export default function VendorDashboard() {
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
                           Contact Email *
@@ -2880,6 +3061,9 @@ export default function VendorDashboard() {
                             size={15}
                             className="shrink-0 text-[#778DA9]"
                           />
+                          <span className="shrink-0 border-r border-[#E0E1DD] pr-2.5 text-[13px] font-semibold text-[#415A77]">
+                            +91
+                          </span>
                           <input
                             type="tel"
                             inputMode="numeric"
@@ -2918,6 +3102,9 @@ export default function VendorDashboard() {
                             size={15}
                             className="shrink-0 text-[#778DA9]"
                           />
+                          <span className="shrink-0 border-r border-[#E0E1DD] pr-2.5 text-[13px] font-semibold text-[#415A77]">
+                            +91
+                          </span>
                           <input
                             type="tel"
                             inputMode="numeric"
@@ -3060,11 +3247,11 @@ export default function VendorDashboard() {
                           key={doc.id}
                           className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                         >
-                          <div className="flex items-start gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
                             <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#E0E1DD]/70 text-[#1B263B]">
                               <FileCheck2 size={17} />
                             </span>
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-[15px] font-semibold text-[#0D1B2A]">
                                   {doc.label}
@@ -3079,7 +3266,7 @@ export default function VendorDashboard() {
                                   {doc.mandatory ? "Mandatory" : "Optional"}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-[13px] text-[#778DA9]">
+                              <p className="mt-0.5 break-words text-[13px] text-[#778DA9]">
                                 {doc.fileName
                                   ? `Uploaded file: ${doc.fileName}`
                                   : doc.requiredNote}
@@ -3137,8 +3324,8 @@ export default function VendorDashboard() {
 
               {/* SUB-TAB B: SERVICES (SERVICE NAMES ONLY — NO PRICE, NO MAIN SERVICE TAG) */}
               {accountTab === "services" && (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  <div className="vd-card p-6 lg:col-span-8">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                  <div className="vd-card p-6 xl:col-span-8">
                     <div className="mb-4 border-b border-[#E0E1DD] pb-4">
                       <h2 className="text-[19px] font-bold text-[#0D1B2A]">
                         Services Shown to Customers
@@ -3231,7 +3418,7 @@ export default function VendorDashboard() {
                     </form>
                   </div>
 
-                  <div className="vd-card h-fit p-5 lg:col-span-4">
+                  <div className="vd-card h-fit p-5 xl:col-span-4">
                     <p className="text-[12px] font-bold uppercase tracking-wider text-[#415A77]">
                       Customer Page Preview
                     </p>
@@ -3252,6 +3439,261 @@ export default function VendorDashboard() {
                         </li>
                       ))}
                     </ul>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB B2: PACKAGES (CREATE, EDIT, DELETE & PUBLISH PACKAGES) */}
+              {accountTab === "packages" && (
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                  <form
+                    onSubmit={handleSavePackage}
+                    className="vd-card h-fit space-y-4 p-6 xl:col-span-5"
+                    noValidate
+                  >
+                    <div className="border-b border-[#E0E1DD] pb-3.5">
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                        {editingPackageId ? "Edit Package" : "Add New Package"}
+                      </h2>
+                      <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                        Create event packages with pricing and clear customer
+                        inclusions.
+                      </p>
+                    </div>
+
+                    <label className="block">
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        Package Name *
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="e.g. Royal Floral Mandap Package"
+                        value={packageForm.name}
+                        onChange={(e) => {
+                          setPackageForm((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }));
+                          setPackageErrors((prev) => ({ ...prev, name: "" }));
+                        }}
+                        className={`vd-input mt-1.5 h-10 px-3 ${
+                          packageErrors.name ? "is-error" : ""
+                        }`}
+                      />
+                      {packageErrors.name && (
+                        <p className="vd-error-text">{packageErrors.name}</p>
+                      )}
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        Price (₹ INR) *
+                      </span>
+                      <div
+                        className={`vd-input-group mt-1.5 ${
+                          packageErrors.price ? "is-error" : ""
+                        }`}
+                      >
+                        <span className="shrink-0 border-r border-[#E0E1DD] pr-2.5 text-[13px] font-semibold text-[#415A77]">
+                          ₹
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="e.g. 125000"
+                          value={packageForm.price}
+                          onChange={(e) => {
+                            setPackageForm((prev) => ({
+                              ...prev,
+                              price: digitsOnly(e.target.value),
+                            }));
+                            setPackageErrors((prev) => ({
+                              ...prev,
+                              price: "",
+                            }));
+                          }}
+                          className="w-full bg-transparent text-[14px] text-[#0D1B2A] outline-none"
+                        />
+                      </div>
+                      {packageErrors.price && (
+                        <p className="vd-error-text">{packageErrors.price}</p>
+                      )}
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        Package Inclusions (one item per line or comma separated) *
+                      </span>
+                      <textarea
+                        rows={5}
+                        placeholder={
+                          "Fresh marigold & rose floral mandap canopy\nAisle floral pillars & entrance arch\nOn-site setup & lighting coordination"
+                        }
+                        value={packageForm.inclusions}
+                        onChange={(e) => {
+                          setPackageForm((prev) => ({
+                            ...prev,
+                            inclusions: e.target.value,
+                          }));
+                          setPackageErrors((prev) => ({
+                            ...prev,
+                            inclusions: "",
+                          }));
+                        }}
+                        className={`vd-input mt-1.5 p-3 leading-relaxed ${
+                          packageErrors.inclusions ? "is-error" : ""
+                        }`}
+                      />
+                      {packageErrors.inclusions && (
+                        <p className="vd-error-text">
+                          {packageErrors.inclusions}
+                        </p>
+                      )}
+                    </label>
+
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      <button
+                        type="submit"
+                        className="vd-btn-primary h-10 px-4"
+                      >
+                        {editingPackageId ? (
+                          <>
+                            <Check size={15} /> Update Package
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={15} /> Add Package
+                          </>
+                        )}
+                      </button>
+                      {editingPackageId && (
+                        <button
+                          type="button"
+                          onClick={handleCancelEditPackage}
+                          className="vd-btn-secondary h-10 px-4"
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="vd-card p-6 xl:col-span-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E0E1DD] pb-4">
+                      <div>
+                        <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                          Saved Packages ({packages.length})
+                        </h2>
+                        <p className="mt-0.5 text-[14px] text-[#778DA9]">
+                          Publish packages to display them on your customer
+                          profile, or edit and manage inclusions anytime.
+                        </p>
+                      </div>
+                      <span className="rounded-full border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-semibold text-[#1B263B]">
+                        {publishedPackages.length} Published
+                      </span>
+                    </div>
+
+                    {packages.length === 0 ? (
+                      <div className="vd-card-soft mt-5 p-8 text-center">
+                        <Package
+                          size={24}
+                          className="mx-auto text-[#778DA9]"
+                        />
+                        <p className="mt-2 text-[15px] font-semibold text-[#0D1B2A]">
+                          No packages added yet
+                        </p>
+                        <p className="mt-1 text-[13px] text-[#778DA9]">
+                          Create your first package on the left with pricing and
+                          inclusions.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="mt-5 space-y-4">
+                        {packages.map((pkg) => (
+                          <div
+                            key={pkg.id}
+                            className={`rounded-xl border p-4 transition ${
+                              editingPackageId === pkg.id
+                                ? "border-[#1B263B] bg-[#F4F5F3]"
+                                : "border-[#E0E1DD] bg-[#F8F9F8]"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="text-[16px] font-bold text-[#0D1B2A]">
+                                    {pkg.name}
+                                  </h3>
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                                      pkg.published
+                                        ? "vd-badge-accepted"
+                                        : "border border-[#E0E1DD] bg-white text-[#778DA9]"
+                                    }`}
+                                  >
+                                    {pkg.published ? "Published" : "Draft"}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-[18px] font-bold text-[#1B263B]">
+                                  ₹{Number(pkg.price).toLocaleString("en-IN")}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleTogglePublishPackage(pkg.id)
+                                  }
+                                  className={
+                                    pkg.published
+                                      ? "vd-btn-secondary h-8.5 px-3 text-[13px]"
+                                      : "vd-btn-primary h-8.5 px-3 text-[13px]"
+                                  }
+                                >
+                                  {pkg.published ? "Unpublish" : "Publish"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditPackage(pkg)}
+                                  className="vd-btn-secondary h-8.5 px-3 text-[13px]"
+                                >
+                                  <Pencil size={13} /> Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePackage(pkg.id)}
+                                  className="inline-flex h-8.5 items-center gap-1 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-medium text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 size={13} /> Delete
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="mt-3 border-t border-[#E0E1DD] pt-3">
+                              <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                                Package Inclusions
+                              </p>
+                              <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {pkg.inclusions.map((inc, idx) => (
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-2 text-[14px] text-[#415A77]"
+                                  >
+                                    <Check
+                                      size={14}
+                                      className="mt-0.5 shrink-0 text-[#415A77]"
+                                    />
+                                    <span>{inc}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -3282,7 +3724,7 @@ export default function VendorDashboard() {
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {mediaItems.map((item) => (
                       <div
                         key={item.id}
@@ -3392,7 +3834,7 @@ export default function VendorDashboard() {
                     onSubmit={handleAddBrochure}
                     className="vd-card-soft mb-5 space-y-3 p-4"
                   >
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
                       <input
                         type="text"
                         placeholder="Brochure title (e.g. Destination Wedding Packages 2027)"
@@ -3401,13 +3843,13 @@ export default function VendorDashboard() {
                           setBrochureTitle(e.target.value);
                           setBrochureError("");
                         }}
-                        className={`vd-input h-10 px-3 sm:col-span-6 ${
+                        className={`vd-input h-10 px-3 md:col-span-6 ${
                           brochureError ? "is-error" : ""
                         }`}
                       />
 
-                      <label className="vd-btn-secondary h-10 cursor-pointer px-3 sm:col-span-3">
-                        <Upload size={14} />
+                      <label className="vd-btn-secondary h-10 cursor-pointer px-3 md:col-span-3">
+                        <Upload size={14} className="shrink-0" />
                         <span className="truncate">
                           {brochureFile ? brochureFile.name : "Choose PDF"}
                         </span>
@@ -3422,9 +3864,9 @@ export default function VendorDashboard() {
 
                       <button
                         type="submit"
-                        className="vd-btn-primary h-10 px-4 sm:col-span-3"
+                        className="vd-btn-primary h-10 px-4 md:col-span-3"
                       >
-                        <Upload size={14} /> Upload PDF
+                        <Upload size={14} className="shrink-0" /> Upload PDF
                       </button>
                     </div>
                     {brochureFile && (
@@ -3497,22 +3939,8 @@ export default function VendorDashboard() {
           {/* =============================================================== */}
           {activeNav === "leads" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[14px] text-[#415A77]">
-                  All new and active customer enquiries appear here in real time.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleSimulateIncomingInquiry}
-                  className="vd-btn-secondary h-9 px-3.5"
-                >
-                  <Sparkles size={14} className="text-[#415A77]" /> Simulate New
-                  Inquiry
-                </button>
-              </div>
-
-              <div className="vd-card grid min-h-[580px] grid-cols-1 overflow-hidden lg:grid-cols-12">
-                <div className="flex flex-col border-b border-[#E0E1DD] lg:col-span-5 lg:border-b-0 lg:border-r">
+              <div className="vd-card grid min-h-[580px] grid-cols-1 overflow-hidden xl:grid-cols-12">
+                <div className="flex flex-col border-b border-[#E0E1DD] xl:col-span-5 xl:border-b-0 xl:border-r">
                   <div className="space-y-3 border-b border-[#E0E1DD] p-4">
                     <div className="vd-input-group">
                       <Search size={15} className="shrink-0 text-[#778DA9]" />
@@ -3584,11 +4012,11 @@ export default function VendorDashboard() {
                   </div>
                 </div>
 
-                <div className="p-5 sm:p-6 lg:col-span-7">
+                <div className="p-5 sm:p-6 xl:col-span-7">
                   {activeLead ? (
                     <div className="space-y-5">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E0E1DD] pb-4">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
                               {activeLead.id}
@@ -3599,15 +4027,15 @@ export default function VendorDashboard() {
                               {activeLead.status}
                             </span>
                           </div>
-                          <h2 className="mt-1 text-[21px] font-bold text-[#0D1B2A]">
+                          <h2 className="mt-1 break-words text-[21px] font-bold text-[#0D1B2A]">
                             {activeLead.clientName}
                           </h2>
-                          <p className="text-[14px] text-[#415A77]">
+                          <p className="break-words text-[14px] text-[#415A77]">
                             +91 {activeLead.phone} · {activeLead.email}
                           </p>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <a
                             href={`tel:+91${digitsOnly(activeLead.phone)}`}
                             className="vd-btn-secondary h-9 px-3.5"
@@ -3625,7 +4053,7 @@ export default function VendorDashboard() {
                         </div>
                       </div>
 
-                      <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
+                      <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 md:grid-cols-4">
                         <div>
                           <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                             Event Date
@@ -3761,7 +4189,7 @@ export default function VendorDashboard() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {MEMBERSHIP_PLANS.map((plan) => {
                   const isCurrent = selectedPlanId === plan.id;
                   return (
@@ -3839,8 +4267,8 @@ export default function VendorDashboard() {
           {/* =============================================================== */}
           {activeNav === "bookings" && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="vd-card p-5 sm:p-6 lg:col-span-8">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                <div className="vd-card p-5 sm:p-6 xl:col-span-8">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-[19px] font-bold text-[#0D1B2A]">
@@ -3885,7 +4313,7 @@ export default function VendorDashboard() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-2 text-center text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
+                  <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-[#778DA9] sm:gap-2 sm:text-[12px]">
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
                       (d) => (
                         <div key={d} className="py-1">
@@ -3895,7 +4323,7 @@ export default function VendorDashboard() {
                     )}
                   </div>
 
-                  <div className="mt-1 grid grid-cols-7 gap-2">
+                  <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-2">
                     {monthGridCells.map((day, idx) => {
                       if (!day) return <div key={`e-${idx}`} className="h-14" />;
                       const info = currentMonthSchedule[day];
@@ -3915,11 +4343,11 @@ export default function VendorDashboard() {
                                 : ""
                           }`}
                         >
-                          <span className="text-[14px] font-semibold tabular-nums">
+                          <span className="text-[13px] font-semibold tabular-nums sm:text-[14px]">
                             {day}
                           </span>
                           {state !== "available" && (
-                            <span className="w-full truncate text-[11px] font-medium capitalize">
+                            <span className="w-full truncate text-[10px] font-medium capitalize sm:text-[11px]">
                               {state}
                             </span>
                           )}
@@ -3929,7 +4357,7 @@ export default function VendorDashboard() {
                   </div>
                 </div>
 
-                <div className="space-y-5 lg:col-span-4">
+                <div className="space-y-5 xl:col-span-4">
                   <form
                     onSubmit={handleBlockSpecificDate}
                     className="vd-card space-y-3 p-5"
@@ -4106,8 +4534,8 @@ export default function VendorDashboard() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="vd-card p-6 lg:col-span-7">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                <div className="vd-card p-6 xl:col-span-7">
                   <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                     Monthly Profile Visibility
                   </h3>
@@ -4143,7 +4571,7 @@ export default function VendorDashboard() {
                   </div>
                 </div>
 
-                <div className="vd-card p-6 lg:col-span-5">
+                <div className="vd-card p-6 xl:col-span-5">
                   <h3 className="text-[18px] font-bold text-[#0D1B2A]">
                     Top Viewed Services
                   </h3>
@@ -4247,7 +4675,7 @@ export default function VendorDashboard() {
                 </div>
 
                 <form onSubmit={handleCreateAd} className="vd-card space-y-2 p-5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-12">
                     <input
                       type="text"
                       placeholder="Campaign title (e.g. Festive Decor Boost)"
@@ -4256,7 +4684,7 @@ export default function VendorDashboard() {
                         setNewAdForm({ ...newAdForm, name: e.target.value });
                         setAdErrors((err) => ({ ...err, name: "" }));
                       }}
-                      className={`vd-input h-10 px-3 sm:col-span-4 ${
+                      className={`vd-input h-10 px-3 sm:col-span-2 xl:col-span-4 ${
                         adErrors.name ? "is-error" : ""
                       }`}
                     />
@@ -4268,7 +4696,7 @@ export default function VendorDashboard() {
                           placement: e.target.value,
                         })
                       }
-                      className="vd-input h-10 px-3 sm:col-span-3"
+                      className="vd-input h-10 px-3 xl:col-span-3"
                     >
                       <option>Category Top Slot</option>
                       <option>City Search Banner</option>
@@ -4286,7 +4714,7 @@ export default function VendorDashboard() {
                         });
                         setAdErrors((err) => ({ ...err, budget: "" }));
                       }}
-                      className={`vd-input h-10 px-3 tabular-nums sm:col-span-2 ${
+                      className={`vd-input h-10 px-3 tabular-nums xl:col-span-2 ${
                         adErrors.budget ? "is-error" : ""
                       }`}
                     />
@@ -4295,7 +4723,7 @@ export default function VendorDashboard() {
                       onChange={(e) =>
                         setNewAdForm({ ...newAdForm, days: e.target.value })
                       }
-                      className="vd-input h-10 px-3 sm:col-span-1"
+                      className="vd-input h-10 px-3 xl:col-span-1"
                     >
                       <option value="7">7d</option>
                       <option value="15">15d</option>
@@ -4303,7 +4731,7 @@ export default function VendorDashboard() {
                     </select>
                     <button
                       type="submit"
-                      className="vd-btn-primary h-10 px-4 sm:col-span-2"
+                      className="vd-btn-primary h-10 px-4 xl:col-span-2"
                     >
                       <Plus size={15} /> Launch Ad
                     </button>
@@ -4387,7 +4815,7 @@ export default function VendorDashboard() {
                             </button>
                           </div>
 
-                          <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 sm:grid-cols-5">
+                          <div className="vd-card-soft grid grid-cols-2 gap-4 p-4 md:grid-cols-3 xl:grid-cols-5">
                             <div>
                               <p className="text-[12px] font-bold uppercase text-[#778DA9]">
                                 Budget
@@ -4457,8 +4885,8 @@ export default function VendorDashboard() {
           {/* 8. SETTINGS (NOTIFICATIONS + PRIVACY + CHANGE PASSWORD + LOGOUT)*/}
           {/* =============================================================== */}
           {activeNav === "settings" && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="space-y-6 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+              <div className="space-y-6 xl:col-span-7">
                 {/* Privacy Settings */}
                 <div className="vd-card p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4621,7 +5049,7 @@ export default function VendorDashboard() {
                 </div>
               </div>
 
-              <div className="space-y-6 lg:col-span-5">
+              <div className="space-y-6 xl:col-span-5">
                 <form
                   onSubmit={handlePasswordUpdate}
                   className="vd-card space-y-3.5 p-6"

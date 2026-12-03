@@ -10,7 +10,11 @@
 
 .vd-shell {
   display: flex;
+  width: 100%;
+  max-width: 100vw;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   background-color: #f4f5f3;
   color: #0d1b2a;
   font-family: "Poppins", sans-serif;
@@ -25,7 +29,7 @@
   bottom: 0;
   left: 0;
   z-index: 50;
-  width: 274px;
+  width: 256px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -40,16 +44,41 @@
   transform: translateX(0);
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .vd-sidebar {
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100dvh;
+    width: 224px;
     transform: translateX(0);
   }
 
   .vd-mobile-only {
     display: none !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  .vd-sidebar {
+    width: 252px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .vd-sidebar {
+    width: 264px;
+  }
+}
+
+@media (max-height: 680px) {
+  .vd-support-box {
+    padding: 8px 10px;
+    margin: 6px 10px;
+  }
+
+  .vd-nav-item {
+    padding: 7px 10px;
   }
 }
 
@@ -134,6 +163,7 @@
 .vd-main {
   min-width: 0;
   flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   background-color: #f4f5f3;
@@ -148,30 +178,59 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 26px;
+  padding: 10px clamp(16px, 2.4vw, 32px);
   background-color: #ffffff;
   border-bottom: 1px solid #e0e1dd;
 }
 
 .vd-content {
   width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 24px 26px 44px;
+  max-width: 100%;
+  padding: clamp(16px, 2vw, 28px) clamp(16px, 2.4vw, 32px) 48px;
 }
 
-@media (max-width: 640px) {
-  .vd-topbar {
-    padding: 10px 16px;
-  }
-  .vd-content {
-    padding: 16px;
-  }
+/* Borderless Notification Bell with Red Alert Count */
+.vd-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  color: #1b263b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vd-bell-btn:hover {
+  background-color: #f4f5f3;
+  color: #0d1b2a;
+}
+
+.vd-bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Executive Split Workspace Header ---------- */
 .vd-hero-identity-card {
   position: relative;
+  min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -184,6 +243,7 @@
 }
 
 .vd-hero-plan-card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -195,23 +255,39 @@
 }
 
 .vd-hero-stat-cell {
-  border-right: 1px solid rgba(119, 141, 169, 0.25);
-  padding-right: 12px;
+  border-bottom: 1px solid rgba(119, 141, 169, 0.25);
+  padding-bottom: 10px;
 }
 
 .vd-hero-stat-cell:last-child {
-  border-right: 0;
-  padding-right: 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .vd-hero-stat-cell {
+    border-bottom: 0;
+    padding-bottom: 0;
+    border-right: 1px solid rgba(119, 141, 169, 0.25);
+    padding-right: 12px;
+  }
+
+  .vd-hero-stat-cell:last-child {
+    border-right: 0;
+    padding-right: 0;
+  }
 }
 
 /* ---------- Cards, Quick Actions & Buttons ---------- */
 .vd-card {
+  min-width: 0;
   background-color: #ffffff;
   border: 1px solid #e0e1dd;
   border-radius: 14px;
 }
 
 .vd-card-soft {
+  min-width: 0;
   background-color: #f7f8f6;
   border: 1px solid #e0e1dd;
   border-radius: 10px;
@@ -263,13 +339,14 @@
   overflow: hidden;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1280px) {
   .vd-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 .vd-kpi-cell {
+  min-width: 0;
   padding: 18px 20px;
   border-bottom: 1px solid #e0e1dd;
   border-right: 1px solid #e0e1dd;
@@ -283,7 +360,7 @@
   border-bottom: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1280px) {
   .vd-kpi-cell {
     border-bottom: 0;
     border-right: 1px solid #e0e1dd;
@@ -435,12 +512,13 @@
 
 /* Calendar Day States */
 .vd-cal-day {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  min-height: 62px;
-  padding: 7px 8px;
+  min-height: 58px;
+  padding: 6px 7px;
   border-radius: 9px;
   border: 1px solid #e0e1dd;
   background-color: #ffffff;
