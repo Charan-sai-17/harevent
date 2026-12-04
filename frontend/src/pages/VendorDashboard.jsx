@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowUpRight,
   BarChart3,
   Bell,
@@ -141,6 +142,346 @@ const INDIAN_STATES = [
   "West Bengal",
 ];
 
+const PRIMARY_VENDOR_CATEGORY_GROUPS = [
+  {
+    label: "General",
+    options: [
+      "Wedding & Event Decor",
+      "Photography & Videography",
+      "Venues & Banquets",
+      "Catering Services",
+      "Makeup & Styling",
+      "DJ & Entertainment",
+      "Event Planners",
+    ],
+  },
+  {
+    label: "Venues",
+    options: [
+      "Wedding Hall",
+      "Birthday Hall",
+      "Kalyan Mandaps",
+      "Destination Wedding",
+      "Function & Party Halls",
+      "Restraurant & Cafe",
+      "Hotels",
+      "Resorts",
+      "Banquet Halls",
+      "Farmhouses & Villas",
+      "Rooftop Venues",
+      "Palace & Heritage Venues",
+      "Conference & Meeting Halls",
+      "Community Halls",
+    ],
+  },
+  {
+    label: "Decorators",
+    options: [
+      "Gruh pravesh",
+      "Wedding Decorators",
+      "Floral Decorators",
+      "Balloon Decorators",
+      "Stage Decorators",
+      "Theme Decorators",
+      "Luxury Decorators",
+      "Traditional Decorators",
+      "Modern & Minimalist Decorators",
+      "Mandap Decorators",
+      "Entrance & Welcome Gate Decorators",
+      "Lighting Decorators",
+      "Ceiling Decorators",
+      "Home Decorators",
+      "Corporate Decorators",
+      "Outdoor Event Decorators",
+      "Tent & Canopy Decorators",
+      "Photo Booth & Backdrop Decorators",
+      "Car Decorators",
+      "Event Concept & Design",
+      "Funny Signages",
+    ],
+  },
+  {
+    label: "Makeup & Styling",
+    options: [
+      "Bridal Makeup Artists",
+      "Family Makeup",
+      "Party Makeup",
+      "Wedz Makeup",
+      "HD Makeup Artists",
+      "Engagement Makeup",
+      "Celebrity Makeup Artists",
+      "Hairstylists",
+      "Pre-Wedding Makeup",
+      "Maternity Makeup",
+      "Fashion & Editorial Makeup",
+      "Photoshoot Makeup",
+      "Groom Makeup Artists",
+      "Haldi Makeup Artists",
+      "Traditional Makeup Artists",
+      "Fashion & Editorial Makeup Artists",
+      "Baby Shower Makeup Artists",
+    ],
+  },
+  {
+    label: "Photography & Videography",
+    options: [
+      "Wedding Photography",
+      "Pre-Wedding Shoot",
+      "Post wedding shoot",
+      "Cinematic Video",
+      "Traditional Video",
+      "Traditional Photography",
+      "Drone Photography",
+      "Albums",
+      "Maternity Photoshoot",
+      "Newborn Photography",
+      "Birthday Photography",
+      "Couple Photoshoot",
+      "Fashion Photography",
+      "Corporate Event Photography",
+      "Baby Shower Photography",
+      "Candid Photography",
+      "Housewarming Photography",
+    ],
+  },
+  {
+    label: "Mehndi",
+    options: [
+      "Bridal Mehndi",
+      "Groom Mehndi",
+      "Maternity Mehndi",
+      "Sider mehndi",
+      "Traditional Mehndi",
+      "Back Hands Mehndi",
+      "Full Hands Mehndi",
+      "Arabic",
+      "Engagement Mehndi",
+      "Rajasthani Mehndi",
+      "Marwari Mehndi",
+      "Portrait Mehndi",
+      "Dulha-Dulhan Mehndi",
+      "Festival Mehndi",
+      "Baby Shower Mehndi",
+    ],
+  },
+  {
+    label: "DJ, Music & Entertainment",
+    options: [
+      "Djs",
+      "Mini Djs",
+      "Banjo",
+      "Dhol Tasha Pathak",
+      "Lezim Pathak",
+      "Dhol Pathak",
+      "Live Percussionists",
+      "Nashik Dhol",
+      "Brass Orchestra",
+      "Punjabi Dhol",
+      "Ghodi & Band Services",
+      "Traditional Dhol",
+      "Traditional Music Groups",
+      "Club DJ",
+      "Live Instrumental Groups",
+      "Karaoke DJs",
+    ],
+  },
+  {
+    label: "Jewellery",
+    options: [
+      "Couple Jewellery Sets",
+      "Groom Jewellery",
+      "Engagement Jewellery",
+      "Reception Jewellery",
+      "Bridal Jewellery",
+      "Punjabi Jewellery",
+      "Wedding Jewellery",
+      "Rajasthani Jewellery",
+      "Maharashtrian Jewellery",
+      "Floral Jewellery",
+      "Haldi Jewellery Sets",
+      "Maternity Jewellery",
+      "Traditional Jewellery",
+      "Festival Jewellery",
+    ],
+  },
+  {
+    label: "Invitations",
+    options: [
+      "Digital Wedding Invitations",
+      "Wedding Invitation Cards",
+      "E-Invitations",
+      "Animated Video Invitations",
+      "Luxury Wedding Invitations",
+      "Premium Invitation Cards",
+      "Traditional Invitation Cards",
+      "Modern Invitation Cards",
+      "Video Invitations",
+      "Personalized Invitation Cards",
+      "Engagement Invitation Cards",
+      "Haldi Invitation Cards",
+      "Mehndi Invitation Cards",
+      "Sangeet Invitation Cards",
+      "Reception Invitation Cards",
+      "Birthday Invitation Cards",
+      "Baby Shower Invitations",
+      "Naming Ceremony Invitations",
+      "Anniversary Invitation Cards",
+      "Corporate Event Invitations",
+      "Party Invitations",
+      "Photo Invitation Cards",
+    ],
+  },
+  {
+    label: "Choreographers",
+    options: [
+      "Wedding Choreographers",
+      "Sangeet Choreographers",
+      "Couple Dance Choreographers",
+      "Bride Solo Dance",
+      "Groom Solo Dance",
+      "Bride & Groom Couple Dance",
+      "Family Dance Choreographers",
+      "Friends Group Dance",
+      "Haldi Dance Choreographers",
+      "Mehndi Dance Choreographers",
+      "Engagement Dance Choreographers",
+      "Reception Dance Choreographers",
+      "Bollywood Dance Choreographers",
+      "Classical Dance Choreographers",
+      "Hip-Hop Dance Choreographers",
+      "Birthday Party Choreographers",
+      "Kids Dance Choreographers",
+      "Professional Dance Groups",
+      "Garba Groups",
+      "Home Dance Training",
+      "Celebrity Dance Trainers",
+      "Wedding Entry Dance",
+    ],
+  },
+  {
+    label: "Groom Wear",
+    options: [
+      "Wedding Sherwani",
+      "Indo-Western Outfits",
+      "Wedding Suits & Tuxedos",
+      "Groom Wear on Rent",
+      "Haldi & Mehndi Outfits",
+      "Designer Turbans & Safas",
+      "Custom-Tailored Groom Wear",
+      "Groom Accessories",
+    ],
+  },
+  {
+    label: "Bridal Wear",
+    options: [
+      "Bridal Lehenga",
+      "Traditional Bridal Wear",
+      "Designer Lehenga",
+      "Royal Bridal Wear",
+      "Wedding Sarees",
+      "Maharashtrian Bridal Wear",
+      "Designer Sarees",
+      "Rajasthani Bridal Wear",
+      "Bridal Gowns",
+      "South Indian Bridal Wear",
+      "Wedding Dresses",
+      "Muslim Bridal Wear",
+      "Reception Gowns",
+      "Jain Bridal Wear",
+      "Engagement Outfits",
+      "Bridal Dupatta",
+      "Haldi Outfits",
+      "Mehndi Outfits",
+      "Sangeet Outfits",
+      "Cocktail Party Dresses",
+      "Pre-Wedding Outfit",
+    ],
+  },
+  {
+    label: "Honeymoon & Travel",
+    options: [
+      "Domestic Honeymoon Packages",
+      "Anniversary Travel Packages",
+      "International Honeymoon Packages",
+      "Luxury Honeymoon Packages",
+      "Budget Honeymoon Packages",
+      "Weekend Getaway Packages",
+      "Romantic Honeymoon Packages",
+      "Cultural Honeymoon Tours",
+      "Adventure Honeymoon Packages",
+      "Wildlife & Nature Honeymoon",
+      "Beach Honeymoon Packages",
+      "Cruise Honeymoon Packages",
+      "Hill Station Honeymoon Packages",
+      "Destination Wedding & Honeymoon",
+      "Island Honeymoon Packages",
+      "Road Trip Honeymoon",
+      "Private Villa Honeymoon",
+      "Couple Tour Packages",
+      "Resort Honeymoon Packages",
+      "Customized Honeymoon Packages",
+      "All-Inclusive Honeymoon Packages",
+    ],
+  },
+  {
+    label: "Gifts",
+    options: [
+      "Reception Gifts",
+      "Wedding Gifts",
+      "Anniversary Gifts",
+      "Bridal Gifts",
+      "Birthday Gifts",
+      "Groom Gifts",
+      "Flower & Bouquet Gifts",
+      "Couple Gifts",
+      "Return Gift Suppliers",
+      "Personalized Gifts",
+      "Wellness & Spa Hampers",
+      "Customized Gifts",
+      "Luxury Gifts",
+      "Engagement Gifts",
+      "Premium Gift Hampers",
+      "Corporate Gifts",
+      "Wedding Return Gifts",
+      "Family Gifts",
+      "Guest Welcome Hampers",
+      "Chocolates & Sweet Boxes",
+      "Bridesmaid Gifts",
+      "Groomsmen Gifts",
+      "Newborn Baby Gifts",
+      "Festival Gifts",
+      "Handmade Gifts",
+      "Photo Frames & Albums",
+    ],
+  },
+  {
+    label: "Artists & Performers",
+    options: [
+      "Anchor",
+      "Singers",
+      "Dancers",
+      "Artist",
+      "Garba & Dandiya Groups",
+      "Special Shows & Attractions",
+      "Bhajan & Kirtan Groups",
+    ],
+  },
+  {
+    label: "Pandits & Puja Services",
+    options: [
+      "Ganesh Puja Pandits",
+      "Griha Pravesh Pandits",
+      "Lakshmi Puja Pandits",
+      "Wedding Pandits",
+      "Navgraha Puja Pandits",
+      "Vastu Shanti Pandits",
+      "Havan & Yagya Specialists",
+      "Office Opening Puja Pandits",
+      "Pitra Dosh Puja Specialists",
+    ],
+  },
+];
+
 const STATUS_BADGE_CLASS = {
   Pending: "vd-badge-pending",
   Viewed: "vd-badge-viewed",
@@ -150,7 +491,7 @@ const STATUS_BADGE_CLASS = {
 
 const BOOKING_HISTORY_BADGE = {
   Completed: "vd-badge-accepted",
-  Confirmed: "vd-badge-viewed",
+  Confirmed: "vd-badge-accepted",
   Cancelled: "vd-badge-rejected",
 };
 
@@ -608,8 +949,12 @@ export default function VendorDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const notifMenuRef = useRef(null);
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [categorySearch, setCategorySearch] = useState("");
+  const categoryMenuRef = useRef(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [toast, setToast] = useState("");
+  const toastIsError = /please fix|mandatory/i.test(toast);
 
   // Dashboard Reminders
   const [reminders, setReminders] = useState(INITIAL_REMINDERS);
@@ -739,9 +1084,66 @@ export default function VendorDashboard() {
   });
   const [passwordErrors, setPasswordErrors] = useState({});
 
+  // Primary Vendor Category — searchable dropdown (long grouped list)
+  const filteredCategoryGroups = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return PRIMARY_VENDOR_CATEGORY_GROUPS;
+    return PRIMARY_VENDOR_CATEGORY_GROUPS.map((group) => {
+      const groupMatches = group.label.toLowerCase().includes(q);
+      return {
+        ...group,
+        options: groupMatches
+          ? group.options
+          : group.options.filter((option) =>
+              option.toLowerCase().includes(q),
+            ),
+      };
+    }).filter((group) => group.options.length > 0);
+  }, [categorySearch]);
+
+  useEffect(() => {
+    if (!categoryMenuOpen) return;
+
+    function handleOutsideDismiss(event) {
+      if (
+        categoryMenuRef.current &&
+        !categoryMenuRef.current.contains(event.target)
+      ) {
+        setCategoryMenuOpen(false);
+        setCategorySearch("");
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setCategoryMenuOpen(false);
+        setCategorySearch("");
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideDismiss);
+    document.addEventListener("touchstart", handleOutsideDismiss, {
+      passive: true,
+    });
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideDismiss);
+      document.removeEventListener("touchstart", handleOutsideDismiss);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [categoryMenuOpen]);
+
   useEffect(() => {
     document.title = `${account.businessName || "Vendor Studio"} · HarEvent Vendor Panel`;
   }, [account.businessName]);
+
+  useEffect(() => {
+    document.documentElement.classList.add("vd-scrollbar-hidden");
+    return () => {
+      document.documentElement.classList.remove("vd-scrollbar-hidden");
+    };
+  }, []);
 
   useEffect(() => {
     if (!notifPopoverOpen) return;
@@ -1501,7 +1903,13 @@ export default function VendorDashboard() {
                     <span className="rounded bg-[#1B263B] px-2.5 py-0.5 text-[12px] font-semibold text-[#E0E1DD]">
                       {account.category}
                     </span>
-                    <span className="rounded border border-[#E0E1DD] bg-[#F4F5F3] px-2.5 py-0.5 text-[12px] font-semibold text-[#0D1B2A]">
+                    <span
+                      className={`rounded border px-2.5 py-0.5 text-[12px] font-semibold ${
+                        kycVerified
+                          ? "vd-badge-accepted"
+                          : "vd-badge-pending"
+                      }`}
+                    >
                       {kycVerified ? "Verified Vendor" : "KYC Pending"}
                     </span>
                   </div>
@@ -1779,13 +2187,7 @@ export default function VendorDashboard() {
                         <span className="truncate">{item.label}</span>
                       </span>
                       {item.id === "leads" && pendingEnquiryCount > 0 && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums ${
-                            isActive
-                              ? "bg-[#0D1B2A] text-[#E0E1DD]"
-                              : "bg-[#415A77] text-white"
-                          }`}
-                        >
+                        <span className="rounded-full bg-[#dc2626] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">
                           {pendingEnquiryCount}
                         </span>
                       )}
@@ -1810,7 +2212,7 @@ export default function VendorDashboard() {
               href={`tel:${SUPPORT_INFO.mobile.replace(/\s+/g, "")}`}
               className="flex items-center gap-2 rounded px-1 py-0.5 transition hover:bg-white/5 hover:text-white"
             >
-              <Phone size={13} className="shrink-0 text-[#778DA9]" />
+              <Phone size={13} className="shrink-0 text-[#34D399]" />
               <span>{SUPPORT_INFO.mobile}</span>
             </a>
             <a
@@ -1819,7 +2221,7 @@ export default function VendorDashboard() {
               rel="noreferrer"
               className="flex items-center gap-2 rounded px-1 py-0.5 transition hover:bg-white/5 hover:text-white"
             >
-              <MessageSquare size={13} className="shrink-0 text-[#E0E1DD]" />
+              <MessageSquare size={13} className="shrink-0 text-[#25D366]" />
               <span>WhatsApp Support</span>
             </a>
             <a
@@ -1912,7 +2314,7 @@ export default function VendorDashboard() {
                           goToSection("leads");
                           setNotifPopoverOpen(false);
                         }}
-                        className="block w-full rounded-lg bg-[#F4F5F3] p-2.5 text-left transition hover:bg-[#E0E1DD]/60"
+                        className="block w-full rounded-lg border border-[#FCD34D] bg-[#FFF7ED] p-2.5 text-left transition hover:bg-[#FEF3C7]"
                       >
                         <p className="font-semibold text-[#0D1B2A]">
                           {pendingEnquiryCount} Pending Enquiry Alert
@@ -1921,16 +2323,6 @@ export default function VendorDashboard() {
                           Tap to view client event requirements.
                         </p>
                       </button>
-                    )}
-                    {notifications.bookingUpdates && (
-                      <div className="rounded-lg p-2 text-[#415A77]">
-                        <p className="font-medium text-[#0D1B2A]">
-                          3-Month Calendar Active
-                        </p>
-                        <p className="text-[13px] text-[#778DA9]">
-                          Bookings and blocked dates synced.
-                        </p>
-                      </div>
                     )}
                   </div>
                 </div>
@@ -1952,15 +2344,24 @@ export default function VendorDashboard() {
         {toast && (
           <div
             role="status"
-            className="mx-4 mt-4 flex items-center justify-between rounded-xl border border-[#778DA9]/40 bg-[#1B263B] px-4 py-2.5 text-[14px] font-medium text-[#E0E1DD] sm:mx-6"
+            className={`mx-4 mt-4 flex items-center justify-between rounded-xl border px-4 py-2.5 text-[14px] font-medium sm:mx-6 ${
+              toastIsError
+                ? "border-red-300 bg-[#FEF2F2] text-red-800"
+                : "border-emerald-300 bg-[#ECFDF5] text-emerald-800"
+            }`}
           >
             <span className="flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-[#E0E1DD]" /> {toast}
+              {toastIsError ? (
+                <AlertCircle size={16} />
+              ) : (
+                <CheckCircle2 size={16} />
+              )}{" "}
+              {toast}
             </span>
             <button
               type="button"
               onClick={() => setToast("")}
-              className="text-[#778DA9] hover:text-white"
+              className="text-[#778DA9] hover:text-[#0D1B2A]"
             >
               <X size={15} />
             </button>
@@ -2007,7 +2408,7 @@ export default function VendorDashboard() {
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
                           kycVerified
                             ? "vd-badge-accepted"
-                            : "border border-[#778DA9]/45 bg-[#F4F5F3] text-[#1B263B]"
+                            : "vd-badge-pending"
                         }`}
                       >
                         <ShieldCheck size={13} />
@@ -2505,7 +2906,13 @@ export default function VendorDashboard() {
                           {completionPercent}% Complete
                         </h2>
                       </div>
-                      <span className="rounded-full border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-semibold text-[#1B263B]">
+                      <span
+                        className={`rounded-full px-3 py-1 text-[13px] font-semibold ${
+                          kycVerified
+                            ? "vd-badge-accepted"
+                            : "vd-badge-pending"
+                        }`}
+                      >
                         {kycVerified
                           ? "KYC PAN Verified"
                           : "PAN Document Mandatory"}
@@ -2594,7 +3001,7 @@ export default function VendorDashboard() {
                                 profilePhoto: "",
                               }))
                             }
-                            className="vd-btn-secondary h-9.5 px-3.5"
+                            className="vd-btn-danger h-9.5 px-3.5"
                           >
                             Remove
                           </button>
@@ -2606,7 +3013,7 @@ export default function VendorDashboard() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Business Name *
+                          Business Name <span className="text-[#dc2626]">*</span>
                         </span>
                         <input
                           type="text"
@@ -2634,7 +3041,7 @@ export default function VendorDashboard() {
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Owner / Contact Name *
+                          Owner / Contact Name <span className="text-[#dc2626]">*</span>
                         </span>
                         <input
                           type="text"
@@ -2660,26 +3067,110 @@ export default function VendorDashboard() {
                         )}
                       </label>
 
-                      <label className="block">
+                      <div className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
                           Primary Vendor Category
                         </span>
-                        <select
-                          value={account.category}
-                          onChange={(e) =>
-                            setAccount({ ...account, category: e.target.value })
-                          }
-                          className="vd-input mt-1.5 h-10 px-3"
-                        >
-                          <option>Wedding &amp; Event Decor</option>
-                          <option>Photography &amp; Videography</option>
-                          <option>Venues &amp; Banquets</option>
-                          <option>Catering Services</option>
-                          <option>Makeup &amp; Styling</option>
-                          <option>DJ &amp; Entertainment</option>
-                          <option>Event Planners</option>
-                        </select>
-                      </label>
+                        <div ref={categoryMenuRef} className="relative mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCategoryMenuOpen((open) => !open);
+                              setCategorySearch("");
+                            }}
+                            aria-haspopup="listbox"
+                            aria-expanded={categoryMenuOpen}
+                            className={`vd-input flex h-10 w-full items-center justify-between gap-2 px-3 text-left ${
+                              accountErrors.category ? "is-error" : ""
+                            }`}
+                          >
+                            <span className="truncate">{account.category}</span>
+                            <ChevronDown
+                              size={15}
+                              className={`shrink-0 text-[#778DA9] transition-transform ${
+                                categoryMenuOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          {categoryMenuOpen && (
+                            <div className="vd-category-menu">
+                              <div className="border-b border-[#E0E1DD] bg-white p-2">
+                                <div className="vd-input-group h-9">
+                                  <Search
+                                    size={14}
+                                    className="shrink-0 text-[#778DA9]"
+                                  />
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={categorySearch}
+                                    onChange={(e) =>
+                                      setCategorySearch(e.target.value)
+                                    }
+                                    placeholder="Search categories..."
+                                  />
+                                </div>
+                              </div>
+
+                              <ul
+                                role="listbox"
+                                aria-label="Primary Vendor Category"
+                                className="vd-category-list"
+                              >
+                                {filteredCategoryGroups.map((group) => (
+                                  <li key={group.label}>
+                                    <p className="vd-category-group-label">
+                                      {group.label}
+                                    </p>
+                                    <ul>
+                                      {group.options.map((option) => {
+                                        const selected =
+                                          option === account.category;
+                                        return (
+                                          <li key={option}>
+                                            <button
+                                              type="button"
+                                              role="option"
+                                              aria-selected={selected}
+                                              onClick={() => {
+                                                setAccount({
+                                                  ...account,
+                                                  category: option,
+                                                });
+                                                setCategoryMenuOpen(false);
+                                                setCategorySearch("");
+                                              }}
+                                              className={`vd-category-option ${
+                                                selected ? "is-selected" : ""
+                                              }`}
+                                            >
+                                              <span className="truncate">
+                                                {option}
+                                              </span>
+                                              {selected && (
+                                                <Check
+                                                  size={14}
+                                                  className="shrink-0"
+                                                />
+                                              )}
+                                            </button>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </li>
+                                ))}
+                                {filteredCategoryGroups.length === 0 && (
+                                  <li className="px-3 py-6 text-center text-[13px] text-[#778DA9]">
+                                    No categories match “{categorySearch}”.
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
                       {/* Typical Response Time — clean flex wrapper prevents clock icon overlap */}
                       <label className="block">
@@ -2712,7 +3203,7 @@ export default function VendorDashboard() {
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Starting Price (₹) *
+                          Starting Price (₹) <span className="text-[#dc2626]">*</span>
                         </span>
                         <input
                           type="text"
@@ -2741,7 +3232,7 @@ export default function VendorDashboard() {
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Years of Experience *
+                          Years of Experience <span className="text-[#dc2626]">*</span>
                         </span>
                         <input
                           type="text"
@@ -2778,7 +3269,7 @@ export default function VendorDashboard() {
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         <label className="block sm:col-span-2">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            Street / Area / Landmark *
+                            Street / Area / Landmark <span className="text-[#dc2626]">*</span>
                           </span>
                           <input
                             type="text"
@@ -2806,7 +3297,7 @@ export default function VendorDashboard() {
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            City / Town *
+                            City / Town <span className="text-[#dc2626]">*</span>
                           </span>
                           <input
                             type="text"
@@ -2834,7 +3325,7 @@ export default function VendorDashboard() {
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            District *
+                            District <span className="text-[#dc2626]">*</span>
                           </span>
                           <input
                             type="text"
@@ -2862,7 +3353,7 @@ export default function VendorDashboard() {
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            State *
+                            State <span className="text-[#dc2626]">*</span>
                           </span>
                           <select
                             value={account.state}
@@ -2889,7 +3380,7 @@ export default function VendorDashboard() {
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            PIN Code *
+                            PIN Code <span className="text-[#dc2626]">*</span>
                           </span>
                           <input
                             type="text"
@@ -2974,7 +3465,7 @@ export default function VendorDashboard() {
                     {/* About Our Business */}
                     <label className="mt-5 block">
                       <span className="text-[13px] font-semibold text-[#415A77]">
-                        About Our Business *
+                        About Our Business <span className="text-[#dc2626]">*</span>
                       </span>
                       <textarea
                         rows={3}
@@ -3026,7 +3517,7 @@ export default function VendorDashboard() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Contact Email *
+                          Contact Email <span className="text-[#dc2626]">*</span>
                         </span>
                         <div
                           className={`vd-input-group mt-1.5 ${
@@ -3050,7 +3541,7 @@ export default function VendorDashboard() {
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Contact Number (10 digits) *
+                          Contact Number (10 digits) <span className="text-[#dc2626]">*</span>
                         </span>
                         <div
                           className={`vd-input-group mt-1.5 ${
@@ -3091,7 +3582,7 @@ export default function VendorDashboard() {
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          WhatsApp Number (10 digits) *
+                          WhatsApp Number (10 digits) <span className="text-[#dc2626]">*</span>
                         </span>
                         <div
                           className={`vd-input-group mt-1.5 ${
@@ -3359,7 +3850,7 @@ export default function VendorDashboard() {
                               className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${
                                 srv.showOnCustomerPage
                                   ? "vd-badge-accepted"
-                                  : "vd-badge-rejected"
+                                  : "vd-badge-inactive"
                               }`}
                             >
                               {srv.showOnCustomerPage
@@ -3374,7 +3865,7 @@ export default function VendorDashboard() {
                                     prev.filter((item) => item.id !== srv.id),
                                   )
                                 }
-                                className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
+                                className="rounded p-1.5 text-red-600 hover:bg-red-50 hover:text-red-700"
                                 aria-label={`Remove ${srv.name}`}
                               >
                                 <Trash2 size={15} />
@@ -3463,7 +3954,7 @@ export default function VendorDashboard() {
 
                     <label className="block">
                       <span className="text-[13px] font-semibold text-[#415A77]">
-                        Package Name *
+                        Package Name <span className="text-[#dc2626]">*</span>
                       </span>
                       <input
                         type="text"
@@ -3487,7 +3978,7 @@ export default function VendorDashboard() {
 
                     <label className="block">
                       <span className="text-[13px] font-semibold text-[#415A77]">
-                        Price (₹ INR) *
+                        Price (₹ INR) <span className="text-[#dc2626]">*</span>
                       </span>
                       <div
                         className={`vd-input-group mt-1.5 ${
@@ -3522,7 +4013,7 @@ export default function VendorDashboard() {
 
                     <label className="block">
                       <span className="text-[13px] font-semibold text-[#415A77]">
-                        Package Inclusions (one item per line or comma separated) *
+                        Package Inclusions (one item per line or comma separated) <span className="text-[#dc2626]">*</span>
                       </span>
                       <textarea
                         rows={5}
@@ -3664,7 +4155,7 @@ export default function VendorDashboard() {
                                 <button
                                   type="button"
                                   onClick={() => handleDeletePackage(pkg.id)}
-                                  className="inline-flex h-8.5 items-center gap-1 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-medium text-red-700 hover:bg-red-50"
+                                  className="vd-btn-danger h-8.5 px-3 text-[13px]"
                                 >
                                   <Trash2 size={13} /> Delete
                                 </button>
@@ -3743,7 +4234,7 @@ export default function VendorDashboard() {
                                 prev.filter((m) => m.id !== item.id),
                               )
                             }
-                            className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#0D1B2A] shadow-xs transition hover:text-red-600"
+                            className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-red-600 shadow-xs transition hover:bg-red-50 hover:text-red-700"
                             aria-label={`Remove ${item.title}`}
                           >
                             <Trash2 size={14} />
@@ -3794,7 +4285,7 @@ export default function VendorDashboard() {
                           <button
                             type="button"
                             onClick={() => setBusinessVideo(null)}
-                            className="vd-btn-secondary h-9.5 px-3"
+                            className="vd-btn-danger h-9.5 px-3"
                           >
                             Remove
                           </button>
@@ -3920,7 +4411,7 @@ export default function VendorDashboard() {
                                 prev.filter((b) => b.id !== doc.id),
                               )
                             }
-                            className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
+                            className="rounded p-1.5 text-red-600 hover:bg-red-50 hover:text-red-700"
                             aria-label={`Remove ${doc.title}`}
                           >
                             <Trash2 size={15} />
@@ -4038,7 +4529,7 @@ export default function VendorDashboard() {
                         <div className="flex flex-wrap gap-2">
                           <a
                             href={`tel:+91${digitsOnly(activeLead.phone)}`}
-                            className="vd-btn-secondary h-9 px-3.5"
+                            className="vd-btn-call h-9 px-3.5"
                           >
                             <Phone size={14} /> Call
                           </a>
@@ -4046,7 +4537,7 @@ export default function VendorDashboard() {
                             href={`https://wa.me/91${digitsOnly(activeLead.phone)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="vd-btn-primary h-9 px-3.5"
+                            className="vd-btn-whatsapp h-9 px-3.5"
                           >
                             <MessageSquare size={14} /> WhatsApp
                           </a>
@@ -4411,7 +4902,7 @@ export default function VendorDashboard() {
                             className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
                               ev.state === "booked"
                                 ? "vd-badge-accepted"
-                                : "vd-badge-rejected"
+                                : "vd-badge-inactive"
                             }`}
                           >
                             {ev.state}
@@ -4776,7 +5267,7 @@ export default function VendorDashboard() {
                                   className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${
                                     ad.status === "Active"
                                       ? "vd-badge-accepted"
-                                      : "vd-badge-rejected"
+                                      : "vd-badge-inactive"
                                   }`}
                                 >
                                   {ad.status}
@@ -4943,7 +5434,7 @@ export default function VendorDashboard() {
                                 className={`rounded px-2 py-0.5 text-[11.5px] font-semibold ${
                                   enabled
                                     ? "vd-badge-accepted"
-                                    : "vd-badge-rejected"
+                                    : "vd-badge-inactive"
                                 }`}
                               >
                                 {enabled ? "Visible" : "Hidden"}
