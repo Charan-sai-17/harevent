@@ -142,345 +142,158 @@ const INDIAN_STATES = [
   "West Bengal",
 ];
 
-const PRIMARY_VENDOR_CATEGORY_GROUPS = [
-  {
-    label: "General",
-    options: [
-      "Wedding & Event Decor",
-      "Photography & Videography",
-      "Venues & Banquets",
-      "Catering Services",
-      "Makeup & Styling",
-      "DJ & Entertainment",
-      "Event Planners",
-    ],
-  },
-  {
-    label: "Venues",
-    options: [
-      "Wedding Hall",
-      "Birthday Hall",
-      "Kalyan Mandaps",
-      "Destination Wedding",
-      "Function & Party Halls",
-      "Restraurant & Cafe",
-      "Hotels",
-      "Resorts",
-      "Banquet Halls",
-      "Farmhouses & Villas",
-      "Rooftop Venues",
-      "Palace & Heritage Venues",
-      "Conference & Meeting Halls",
-      "Community Halls",
-    ],
-  },
-  {
-    label: "Decorators",
-    options: [
-      "Gruh pravesh",
-      "Wedding Decorators",
-      "Floral Decorators",
-      "Balloon Decorators",
-      "Stage Decorators",
-      "Theme Decorators",
-      "Luxury Decorators",
-      "Traditional Decorators",
-      "Modern & Minimalist Decorators",
-      "Mandap Decorators",
-      "Entrance & Welcome Gate Decorators",
-      "Lighting Decorators",
-      "Ceiling Decorators",
-      "Home Decorators",
-      "Corporate Decorators",
-      "Outdoor Event Decorators",
-      "Tent & Canopy Decorators",
-      "Photo Booth & Backdrop Decorators",
-      "Car Decorators",
-      "Event Concept & Design",
-      "Funny Signages",
-    ],
-  },
-  {
-    label: "Makeup & Styling",
-    options: [
-      "Bridal Makeup Artists",
-      "Family Makeup",
-      "Party Makeup",
-      "Wedz Makeup",
-      "HD Makeup Artists",
-      "Engagement Makeup",
-      "Celebrity Makeup Artists",
-      "Hairstylists",
-      "Pre-Wedding Makeup",
-      "Maternity Makeup",
-      "Fashion & Editorial Makeup",
-      "Photoshoot Makeup",
-      "Groom Makeup Artists",
-      "Haldi Makeup Artists",
-      "Traditional Makeup Artists",
-      "Fashion & Editorial Makeup Artists",
-      "Baby Shower Makeup Artists",
-    ],
-  },
-  {
-    label: "Photography & Videography",
-    options: [
-      "Wedding Photography",
-      "Pre-Wedding Shoot",
-      "Post wedding shoot",
-      "Cinematic Video",
-      "Traditional Video",
-      "Traditional Photography",
-      "Drone Photography",
-      "Albums",
-      "Maternity Photoshoot",
-      "Newborn Photography",
-      "Birthday Photography",
-      "Couple Photoshoot",
-      "Fashion Photography",
-      "Corporate Event Photography",
-      "Baby Shower Photography",
-      "Candid Photography",
-      "Housewarming Photography",
-    ],
-  },
-  {
-    label: "Mehndi",
-    options: [
-      "Bridal Mehndi",
-      "Groom Mehndi",
-      "Maternity Mehndi",
-      "Sider mehndi",
-      "Traditional Mehndi",
-      "Back Hands Mehndi",
-      "Full Hands Mehndi",
-      "Arabic",
-      "Engagement Mehndi",
-      "Rajasthani Mehndi",
-      "Marwari Mehndi",
-      "Portrait Mehndi",
-      "Dulha-Dulhan Mehndi",
-      "Festival Mehndi",
-      "Baby Shower Mehndi",
-    ],
-  },
-  {
-    label: "DJ, Music & Entertainment",
-    options: [
-      "Djs",
-      "Mini Djs",
-      "Banjo",
-      "Dhol Tasha Pathak",
-      "Lezim Pathak",
-      "Dhol Pathak",
-      "Live Percussionists",
-      "Nashik Dhol",
-      "Brass Orchestra",
-      "Punjabi Dhol",
-      "Ghodi & Band Services",
-      "Traditional Dhol",
-      "Traditional Music Groups",
-      "Club DJ",
-      "Live Instrumental Groups",
-      "Karaoke DJs",
-    ],
-  },
-  {
-    label: "Jewellery",
-    options: [
-      "Couple Jewellery Sets",
-      "Groom Jewellery",
-      "Engagement Jewellery",
-      "Reception Jewellery",
-      "Bridal Jewellery",
-      "Punjabi Jewellery",
-      "Wedding Jewellery",
-      "Rajasthani Jewellery",
-      "Maharashtrian Jewellery",
-      "Floral Jewellery",
-      "Haldi Jewellery Sets",
-      "Maternity Jewellery",
-      "Traditional Jewellery",
-      "Festival Jewellery",
-    ],
-  },
-  {
-    label: "Invitations",
-    options: [
-      "Digital Wedding Invitations",
-      "Wedding Invitation Cards",
-      "E-Invitations",
-      "Animated Video Invitations",
-      "Luxury Wedding Invitations",
-      "Premium Invitation Cards",
-      "Traditional Invitation Cards",
-      "Modern Invitation Cards",
-      "Video Invitations",
-      "Personalized Invitation Cards",
-      "Engagement Invitation Cards",
-      "Haldi Invitation Cards",
-      "Mehndi Invitation Cards",
-      "Sangeet Invitation Cards",
-      "Reception Invitation Cards",
-      "Birthday Invitation Cards",
-      "Baby Shower Invitations",
-      "Naming Ceremony Invitations",
-      "Anniversary Invitation Cards",
-      "Corporate Event Invitations",
-      "Party Invitations",
-      "Photo Invitation Cards",
-    ],
-  },
-  {
-    label: "Choreographers",
-    options: [
-      "Wedding Choreographers",
-      "Sangeet Choreographers",
-      "Couple Dance Choreographers",
-      "Bride Solo Dance",
-      "Groom Solo Dance",
-      "Bride & Groom Couple Dance",
-      "Family Dance Choreographers",
-      "Friends Group Dance",
-      "Haldi Dance Choreographers",
-      "Mehndi Dance Choreographers",
-      "Engagement Dance Choreographers",
-      "Reception Dance Choreographers",
-      "Bollywood Dance Choreographers",
-      "Classical Dance Choreographers",
-      "Hip-Hop Dance Choreographers",
-      "Birthday Party Choreographers",
-      "Kids Dance Choreographers",
-      "Professional Dance Groups",
-      "Garba Groups",
-      "Home Dance Training",
-      "Celebrity Dance Trainers",
-      "Wedding Entry Dance",
-    ],
-  },
-  {
-    label: "Groom Wear",
-    options: [
-      "Wedding Sherwani",
-      "Indo-Western Outfits",
-      "Wedding Suits & Tuxedos",
-      "Groom Wear on Rent",
-      "Haldi & Mehndi Outfits",
-      "Designer Turbans & Safas",
-      "Custom-Tailored Groom Wear",
-      "Groom Accessories",
-    ],
-  },
-  {
-    label: "Bridal Wear",
-    options: [
-      "Bridal Lehenga",
-      "Traditional Bridal Wear",
-      "Designer Lehenga",
-      "Royal Bridal Wear",
-      "Wedding Sarees",
-      "Maharashtrian Bridal Wear",
-      "Designer Sarees",
-      "Rajasthani Bridal Wear",
-      "Bridal Gowns",
-      "South Indian Bridal Wear",
-      "Wedding Dresses",
-      "Muslim Bridal Wear",
-      "Reception Gowns",
-      "Jain Bridal Wear",
-      "Engagement Outfits",
-      "Bridal Dupatta",
-      "Haldi Outfits",
-      "Mehndi Outfits",
-      "Sangeet Outfits",
-      "Cocktail Party Dresses",
-      "Pre-Wedding Outfit",
-    ],
-  },
-  {
-    label: "Honeymoon & Travel",
-    options: [
-      "Domestic Honeymoon Packages",
-      "Anniversary Travel Packages",
-      "International Honeymoon Packages",
-      "Luxury Honeymoon Packages",
-      "Budget Honeymoon Packages",
-      "Weekend Getaway Packages",
-      "Romantic Honeymoon Packages",
-      "Cultural Honeymoon Tours",
-      "Adventure Honeymoon Packages",
-      "Wildlife & Nature Honeymoon",
-      "Beach Honeymoon Packages",
-      "Cruise Honeymoon Packages",
-      "Hill Station Honeymoon Packages",
-      "Destination Wedding & Honeymoon",
-      "Island Honeymoon Packages",
-      "Road Trip Honeymoon",
-      "Private Villa Honeymoon",
-      "Couple Tour Packages",
-      "Resort Honeymoon Packages",
-      "Customized Honeymoon Packages",
-      "All-Inclusive Honeymoon Packages",
-    ],
-  },
-  {
-    label: "Gifts",
-    options: [
-      "Reception Gifts",
-      "Wedding Gifts",
-      "Anniversary Gifts",
-      "Bridal Gifts",
-      "Birthday Gifts",
-      "Groom Gifts",
-      "Flower & Bouquet Gifts",
-      "Couple Gifts",
-      "Return Gift Suppliers",
-      "Personalized Gifts",
-      "Wellness & Spa Hampers",
-      "Customized Gifts",
-      "Luxury Gifts",
-      "Engagement Gifts",
-      "Premium Gift Hampers",
-      "Corporate Gifts",
-      "Wedding Return Gifts",
-      "Family Gifts",
-      "Guest Welcome Hampers",
-      "Chocolates & Sweet Boxes",
-      "Bridesmaid Gifts",
-      "Groomsmen Gifts",
-      "Newborn Baby Gifts",
-      "Festival Gifts",
-      "Handmade Gifts",
-      "Photo Frames & Albums",
-    ],
-  },
-  {
-    label: "Artists & Performers",
-    options: [
-      "Anchor",
-      "Singers",
-      "Dancers",
-      "Artist",
-      "Garba & Dandiya Groups",
-      "Special Shows & Attractions",
-      "Bhajan & Kirtan Groups",
-    ],
-  },
-  {
-    label: "Pandits & Puja Services",
-    options: [
-      "Ganesh Puja Pandits",
-      "Griha Pravesh Pandits",
-      "Lakshmi Puja Pandits",
-      "Wedding Pandits",
-      "Navgraha Puja Pandits",
-      "Vastu Shanti Pandits",
-      "Havan & Yagya Specialists",
-      "Office Opening Puja Pandits",
-      "Pitra Dosh Puja Specialists",
-    ],
-  },
+const PRIMARY_VENDOR_CATEGORIES = [
+  "Venues",
+  "Decorators",
+  "Caterers",
+  "Makeup Artists",
+  "Photographers",
+  "Mehndi Artists",
+  "DJ'S",
+  "Jewellery on Rent",
+  "Invitation Cars / Designers",
+  "Choreographers",
+  "Groom Wear",
+  "Bridal Wear",
+  "Honeymoon",
+  "Gifts",
+  "Entertainment",
+  "Pandits",
 ];
+
+const RESPONSE_TIME_OPTIONS = [
+  "Within 1 hour",
+  "Within 3 hours",
+  "Within 6 hours",
+  "Within 12 hours",
+  "Within 24 hours",
+  "Within 48 hours",
+];
+
+const AD_PLACEMENT_OPTIONS = [
+  "Category Top Slot",
+  "City Search Banner",
+  "Home Featured Vendor",
+];
+
+const AD_DURATION_OPTIONS = [
+  { value: "7", label: "7d" },
+  { value: "15", label: "15d" },
+  { value: "30", label: "30d" },
+];
+
+/**
+ * Shared dropdown used by every select in the vendor dashboard so the closed
+ * field and open panel look identical everywhere.
+ */
+function VendorDropdown({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  placeholder = "Select an option",
+  error = false,
+  className = "",
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  const normalizedOptions = options.map((option) =>
+    typeof option === "string" ? { value: option, label: option } : option,
+  );
+
+  const selected = normalizedOptions.find(
+    (option) => String(option.value) === String(value),
+  );
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    function handleOutsideDismiss(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handleOutsideDismiss);
+    document.addEventListener("touchstart", handleOutsideDismiss, {
+      passive: true,
+    });
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideDismiss);
+      document.removeEventListener("touchstart", handleOutsideDismiss);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`vd-input flex h-10 w-full items-center justify-between gap-2 px-3 text-left ${
+          error ? "is-error" : ""
+        }`}
+      >
+        <span className="truncate">
+          {selected?.label || value || placeholder}
+        </span>
+        <ChevronDown
+          size={15}
+          className={`shrink-0 text-[#778DA9] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="vd-dropdown-menu">
+          <ul
+            role="listbox"
+            aria-label={ariaLabel}
+            className="vd-dropdown-list"
+          >
+            {normalizedOptions.map((option) => {
+              const isSelected = String(option.value) === String(value);
+              return (
+                <li key={option.value}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={(event) => {
+                      // Stop the click from bubbling into a wrapping <label>,
+                      // which can re-activate the trigger in some browsers and
+                      // reopen the menu right after a selection.
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setOpen(false);
+                      onChange(option.value);
+                    }}
+                    className={`vd-dropdown-option ${
+                      isSelected ? "is-selected" : ""
+                    }`}
+                  >
+                    <span className="truncate">{option.label}</span>
+                    {isSelected && <Check size={14} className="shrink-0" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const STATUS_BADGE_CLASS = {
   Pending: "vd-badge-pending",
@@ -949,9 +762,6 @@ export default function VendorDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const notifMenuRef = useRef(null);
-  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
-  const [categorySearch, setCategorySearch] = useState("");
-  const categoryMenuRef = useRef(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [toast, setToast] = useState("");
   const toastIsError = /please fix|mandatory/i.test(toast);
@@ -973,7 +783,9 @@ export default function VendorDashboard() {
   const [account, setAccount] = useState(() => ({
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
-    category: session?.serviceCategory || "Wedding & Event Decor",
+    category: PRIMARY_VENDOR_CATEGORIES.includes(session?.serviceCategory)
+      ? session.serviceCategory
+      : "Venues",
     profilePhoto: "/Golden Mandap Wedding Ceremony.png",
     typicalResponseTime: "Within 6 hours",
     mobile: initialTenDigitPhone,
@@ -1083,56 +895,6 @@ export default function VendorDashboard() {
     confirm: "",
   });
   const [passwordErrors, setPasswordErrors] = useState({});
-
-  // Primary Vendor Category — searchable dropdown (long grouped list)
-  const filteredCategoryGroups = useMemo(() => {
-    const q = categorySearch.trim().toLowerCase();
-    if (!q) return PRIMARY_VENDOR_CATEGORY_GROUPS;
-    return PRIMARY_VENDOR_CATEGORY_GROUPS.map((group) => {
-      const groupMatches = group.label.toLowerCase().includes(q);
-      return {
-        ...group,
-        options: groupMatches
-          ? group.options
-          : group.options.filter((option) =>
-              option.toLowerCase().includes(q),
-            ),
-      };
-    }).filter((group) => group.options.length > 0);
-  }, [categorySearch]);
-
-  useEffect(() => {
-    if (!categoryMenuOpen) return;
-
-    function handleOutsideDismiss(event) {
-      if (
-        categoryMenuRef.current &&
-        !categoryMenuRef.current.contains(event.target)
-      ) {
-        setCategoryMenuOpen(false);
-        setCategorySearch("");
-      }
-    }
-
-    function handleKeyDown(event) {
-      if (event.key === "Escape") {
-        setCategoryMenuOpen(false);
-        setCategorySearch("");
-      }
-    }
-
-    document.addEventListener("pointerdown", handleOutsideDismiss);
-    document.addEventListener("touchstart", handleOutsideDismiss, {
-      passive: true,
-    });
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handleOutsideDismiss);
-      document.removeEventListener("touchstart", handleOutsideDismiss);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [categoryMenuOpen]);
 
   useEffect(() => {
     document.title = `${account.businessName || "Vendor Studio"} · HarEvent Vendor Panel`;
@@ -3071,135 +2833,40 @@ export default function VendorDashboard() {
                         <span className="text-[13px] font-semibold text-[#415A77]">
                           Primary Vendor Category
                         </span>
-                        <div ref={categoryMenuRef} className="relative mt-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCategoryMenuOpen((open) => !open);
-                              setCategorySearch("");
-                            }}
-                            aria-haspopup="listbox"
-                            aria-expanded={categoryMenuOpen}
-                            className={`vd-input flex h-10 w-full items-center justify-between gap-2 px-3 text-left ${
-                              accountErrors.category ? "is-error" : ""
-                            }`}
-                          >
-                            <span className="truncate">{account.category}</span>
-                            <ChevronDown
-                              size={15}
-                              className={`shrink-0 text-[#778DA9] transition-transform ${
-                                categoryMenuOpen ? "rotate-180" : ""
-                              }`}
-                            />
-                          </button>
-
-                          {categoryMenuOpen && (
-                            <div className="vd-category-menu">
-                              <div className="border-b border-[#E0E1DD] bg-white p-2">
-                                <div className="vd-input-group h-9">
-                                  <Search
-                                    size={14}
-                                    className="shrink-0 text-[#778DA9]"
-                                  />
-                                  <input
-                                    type="text"
-                                    autoFocus
-                                    value={categorySearch}
-                                    onChange={(e) =>
-                                      setCategorySearch(e.target.value)
-                                    }
-                                    placeholder="Search categories..."
-                                  />
-                                </div>
-                              </div>
-
-                              <ul
-                                role="listbox"
-                                aria-label="Primary Vendor Category"
-                                className="vd-category-list"
-                              >
-                                {filteredCategoryGroups.map((group) => (
-                                  <li key={group.label}>
-                                    <p className="vd-category-group-label">
-                                      {group.label}
-                                    </p>
-                                    <ul>
-                                      {group.options.map((option) => {
-                                        const selected =
-                                          option === account.category;
-                                        return (
-                                          <li key={option}>
-                                            <button
-                                              type="button"
-                                              role="option"
-                                              aria-selected={selected}
-                                              onClick={() => {
-                                                setAccount({
-                                                  ...account,
-                                                  category: option,
-                                                });
-                                                setCategoryMenuOpen(false);
-                                                setCategorySearch("");
-                                              }}
-                                              className={`vd-category-option ${
-                                                selected ? "is-selected" : ""
-                                              }`}
-                                            >
-                                              <span className="truncate">
-                                                {option}
-                                              </span>
-                                              {selected && (
-                                                <Check
-                                                  size={14}
-                                                  className="shrink-0"
-                                                />
-                                              )}
-                                            </button>
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
-                                  </li>
-                                ))}
-                                {filteredCategoryGroups.length === 0 && (
-                                  <li className="px-3 py-6 text-center text-[13px] text-[#778DA9]">
-                                    No categories match “{categorySearch}”.
-                                  </li>
-                                )}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
+                        <VendorDropdown
+                          value={account.category}
+                          onChange={(nextCategory) => {
+                            setAccount({ ...account, category: nextCategory });
+                            setAccountErrors((err) => ({
+                              ...err,
+                              category: "",
+                            }));
+                          }}
+                          options={PRIMARY_VENDOR_CATEGORIES}
+                          ariaLabel="Primary Vendor Category"
+                          error={Boolean(accountErrors.category)}
+                          className="mt-1.5"
+                        />
                       </div>
 
-                      {/* Typical Response Time — clean flex wrapper prevents clock icon overlap */}
-                      <label className="block">
+                      {/* Typical Response Time */}
+                      <div className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
                           Typical Response Time
                         </span>
-                        <div className="vd-input-group mt-1.5">
-                          <Clock
-                            size={15}
-                            className="shrink-0 text-[#778DA9]"
-                          />
-                          <select
-                            value={account.typicalResponseTime}
-                            onChange={(e) =>
-                              setAccount({
-                                ...account,
-                                typicalResponseTime: e.target.value,
-                              })
-                            }
-                          >
-                            <option>Within 1 hour</option>
-                            <option>Within 3 hours</option>
-                            <option>Within 6 hours</option>
-                            <option>Within 12 hours</option>
-                            <option>Within 24 hours</option>
-                            <option>Within 48 hours</option>
-                          </select>
-                        </div>
-                      </label>
+                        <VendorDropdown
+                          value={account.typicalResponseTime}
+                          onChange={(nextResponseTime) =>
+                            setAccount({
+                              ...account,
+                              typicalResponseTime: nextResponseTime,
+                            })
+                          }
+                          options={RESPONSE_TIME_OPTIONS}
+                          ariaLabel="Typical Response Time"
+                          className="mt-1.5"
+                        />
+                      </div>
 
                       <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
@@ -3351,32 +3018,27 @@ export default function VendorDashboard() {
                           )}
                         </label>
 
-                        <label className="block">
+                        <div className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
                             State <span className="text-[#dc2626]">*</span>
                           </span>
-                          <select
+                          <VendorDropdown
                             value={account.state}
-                            onChange={(e) => {
-                              setAccount({ ...account, state: e.target.value });
+                            onChange={(nextState) => {
+                              setAccount({ ...account, state: nextState });
                               setAccountErrors((err) => ({ ...err, state: "" }));
                             }}
-                            className={`vd-input mt-1.5 h-10 px-3 ${
-                              accountErrors.state ? "is-error" : ""
-                            }`}
-                          >
-                            {INDIAN_STATES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                            options={INDIAN_STATES}
+                            ariaLabel="State"
+                            error={Boolean(accountErrors.state)}
+                            className="mt-1.5"
+                          />
                           {accountErrors.state && (
                             <p className="vd-error-text">
                               {accountErrors.state}
                             </p>
                           )}
-                        </label>
+                        </div>
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
@@ -5179,20 +4841,18 @@ export default function VendorDashboard() {
                         adErrors.name ? "is-error" : ""
                       }`}
                     />
-                    <select
+                    <VendorDropdown
                       value={newAdForm.placement}
-                      onChange={(e) =>
+                      onChange={(nextPlacement) =>
                         setNewAdForm({
                           ...newAdForm,
-                          placement: e.target.value,
+                          placement: nextPlacement,
                         })
                       }
-                      className="vd-input h-10 px-3 xl:col-span-3"
-                    >
-                      <option>Category Top Slot</option>
-                      <option>City Search Banner</option>
-                      <option>Home Featured Vendor</option>
-                    </select>
+                      options={AD_PLACEMENT_OPTIONS}
+                      ariaLabel="Ad placement"
+                      className="xl:col-span-3"
+                    />
                     <input
                       type="text"
                       inputMode="numeric"
@@ -5209,17 +4869,15 @@ export default function VendorDashboard() {
                         adErrors.budget ? "is-error" : ""
                       }`}
                     />
-                    <select
+                    <VendorDropdown
                       value={newAdForm.days}
-                      onChange={(e) =>
-                        setNewAdForm({ ...newAdForm, days: e.target.value })
+                      onChange={(nextDays) =>
+                        setNewAdForm({ ...newAdForm, days: nextDays })
                       }
-                      className="vd-input h-10 px-3 xl:col-span-1"
-                    >
-                      <option value="7">7d</option>
-                      <option value="15">15d</option>
-                      <option value="30">30d</option>
-                    </select>
+                      options={AD_DURATION_OPTIONS}
+                      ariaLabel="Campaign duration"
+                      className="xl:col-span-1"
+                    />
                     <button
                       type="submit"
                       className="vd-btn-primary h-10 px-4 xl:col-span-2"
