@@ -1098,6 +1098,9 @@ export default function VendorDashboard() {
   // Validate ALL Account Details fields
   function handleSaveAccountDetails() {
     const nextErrors = {
+      profilePhoto: account.profilePhoto
+        ? ""
+        : "Upload a business profile photo",
       businessName: validateBusinessName(account.businessName),
       ownerName: validateName(account.ownerName, "Owner name"),
       startingPrice:
@@ -2709,7 +2712,11 @@ export default function VendorDashboard() {
                     </div>
 
                     {/* Profile Photo Row */}
-                    <div className="vd-card-soft mb-6 flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center">
+                    <div
+                      className={`vd-card-soft mb-6 flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center ${
+                        accountErrors.profilePhoto ? "is-error" : ""
+                      }`}
+                    >
                       <div className="flex items-center gap-4">
                         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#778DA9]/40 bg-[#1B263B]">
                           {account.profilePhoto ? (
@@ -2726,12 +2733,18 @@ export default function VendorDashboard() {
                         </div>
                         <div>
                           <p className="text-[15px] font-semibold text-[#0D1B2A]">
-                            Business Profile Photo
+                            Business Profile Photo{" "}
+                            <span className="text-[#dc2626]">*</span>
                           </p>
                           <p className="text-[13px] text-[#778DA9]">
                             Shown as your primary cover across customer
                             listings.
                           </p>
+                          {accountErrors.profilePhoto && (
+                            <p className="vd-error-text">
+                              {accountErrors.profilePhoto}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -2749,6 +2762,10 @@ export default function VendorDashboard() {
                               setAccount((prev) => ({
                                 ...prev,
                                 profilePhoto: URL.createObjectURL(file),
+                              }));
+                              setAccountErrors((err) => ({
+                                ...err,
+                                profilePhoto: "",
                               }));
                               setToast(`Profile photo updated: ${file.name}`);
                             }}
@@ -2928,67 +2945,33 @@ export default function VendorDashboard() {
                       </label>
                     </div>
 
-                    {/* Structured Business Address: Street, City, District, State, PIN Code */}
+                    {/* Structured Business Address: State, District, City, Street, PIN Code */}
                     <div className="mt-6 border-t border-[#E0E1DD] pt-5">
                       <h3 className="text-[16px] font-bold text-[#0D1B2A]">
                         Business Address
                       </h3>
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        <label className="block sm:col-span-2">
+                        <div className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            Street / Area / Landmark <span className="text-[#dc2626]">*</span>
+                            State <span className="text-[#dc2626]">*</span>
                           </span>
-                          <input
-                            type="text"
-                            value={account.addressLine}
-                            onChange={(e) => {
-                              setAccount({
-                                ...account,
-                                addressLine: e.target.value,
-                              });
-                              setAccountErrors((err) => ({
-                                ...err,
-                                addressLine: "",
-                              }));
+                          <VendorDropdown
+                            value={account.state}
+                            onChange={(nextState) => {
+                              setAccount({ ...account, state: nextState });
+                              setAccountErrors((err) => ({ ...err, state: "" }));
                             }}
-                            className={`vd-input mt-1.5 h-10 px-3 ${
-                              accountErrors.addressLine ? "is-error" : ""
-                            }`}
+                            options={INDIAN_STATES}
+                            ariaLabel="State"
+                            error={Boolean(accountErrors.state)}
+                            className="mt-1.5"
                           />
-                          {accountErrors.addressLine && (
+                          {accountErrors.state && (
                             <p className="vd-error-text">
-                              {accountErrors.addressLine}
+                              {accountErrors.state}
                             </p>
                           )}
-                        </label>
-
-                        <label className="block">
-                          <span className="text-[13px] font-semibold text-[#415A77]">
-                            City / Town <span className="text-[#dc2626]">*</span>
-                          </span>
-                          <input
-                            type="text"
-                            value={account.addressCity}
-                            onChange={(e) => {
-                              setAccount({
-                                ...account,
-                                addressCity: e.target.value,
-                              });
-                              setAccountErrors((err) => ({
-                                ...err,
-                                addressCity: "",
-                              }));
-                            }}
-                            className={`vd-input mt-1.5 h-10 px-3 ${
-                              accountErrors.addressCity ? "is-error" : ""
-                            }`}
-                          />
-                          {accountErrors.addressCity && (
-                            <p className="vd-error-text">
-                              {accountErrors.addressCity}
-                            </p>
-                          )}
-                        </label>
+                        </div>
 
                         <label className="block">
                           <span className="text-[13px] font-semibold text-[#415A77]">
@@ -3018,29 +3001,63 @@ export default function VendorDashboard() {
                           )}
                         </label>
 
-                        <div className="block">
+                        <label className="block sm:col-span-2 xl:col-span-1">
                           <span className="text-[13px] font-semibold text-[#415A77]">
-                            State <span className="text-[#dc2626]">*</span>
+                            City / Town <span className="text-[#dc2626]">*</span>
                           </span>
-                          <VendorDropdown
-                            value={account.state}
-                            onChange={(nextState) => {
-                              setAccount({ ...account, state: nextState });
-                              setAccountErrors((err) => ({ ...err, state: "" }));
+                          <input
+                            type="text"
+                            value={account.addressCity}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                addressCity: e.target.value,
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                addressCity: "",
+                              }));
                             }}
-                            options={INDIAN_STATES}
-                            ariaLabel="State"
-                            error={Boolean(accountErrors.state)}
-                            className="mt-1.5"
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.addressCity ? "is-error" : ""
+                            }`}
                           />
-                          {accountErrors.state && (
+                          {accountErrors.addressCity && (
                             <p className="vd-error-text">
-                              {accountErrors.state}
+                              {accountErrors.addressCity}
                             </p>
                           )}
-                        </div>
+                        </label>
 
-                        <label className="block">
+                        <label className="block sm:col-span-2">
+                          <span className="text-[13px] font-semibold text-[#415A77]">
+                            Street / Area / Landmark <span className="text-[#dc2626]">*</span>
+                          </span>
+                          <input
+                            type="text"
+                            value={account.addressLine}
+                            onChange={(e) => {
+                              setAccount({
+                                ...account,
+                                addressLine: e.target.value,
+                              });
+                              setAccountErrors((err) => ({
+                                ...err,
+                                addressLine: "",
+                              }));
+                            }}
+                            className={`vd-input mt-1.5 h-10 px-3 ${
+                              accountErrors.addressLine ? "is-error" : ""
+                            }`}
+                          />
+                          {accountErrors.addressLine && (
+                            <p className="vd-error-text">
+                              {accountErrors.addressLine}
+                            </p>
+                          )}
+                        </label>
+
+                        <label className="block sm:col-span-2 xl:col-span-1">
                           <span className="text-[13px] font-semibold text-[#415A77]">
                             PIN Code <span className="text-[#dc2626]">*</span>
                           </span>
@@ -4332,86 +4349,63 @@ export default function VendorDashboard() {
           {/* 4. MEMBERSHIP AND PLANS (BASIC, GOLD & PLATINUM PACKAGES)       */}
           {/* =============================================================== */}
           {activeNav === "plans" && (
-            <div className="space-y-5">
-              <div className="vd-card p-5">
-                <h2 className="text-[20px] font-bold text-[#0D1B2A]">
-                  Membership &amp; Plans
-                </h2>
-                <p className="mt-0.5 text-[14px] text-[#778DA9]">
-                  Compare Basic, Gold, and Platinum vendor packages on HarEvent.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {MEMBERSHIP_PLANS.map((plan) => {
+                const isCurrent = selectedPlanId === plan.id;
+                const planKey = plan.id.toLowerCase();
+                return (
+                  <div
+                    key={plan.id}
+                    className={`vd-card vd-plan-card vd-plan-card--${planKey} flex flex-col justify-between p-6 ${
+                      isCurrent ? "is-current" : ""
+                    }`}
+                  >
+                    <div>
+                      <span className="vd-plan-badge">
+                        {isCurrent ? "Active" : plan.badge}
+                      </span>
+                      <h3 className="vd-plan-name mt-3 text-[20px] font-bold">
+                        {plan.name}
+                      </h3>
+                      <p className="vd-plan-price mt-1 text-[17px] font-bold">
+                        {plan.price}
+                      </p>
+                      <p className="vd-plan-cadence mt-0.5 text-[13px]">
+                        {plan.cadence}
+                      </p>
+                      <p className="vd-plan-summary mt-3 text-[14px]">
+                        {plan.summary}
+                      </p>
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {MEMBERSHIP_PLANS.map((plan) => {
-                  const isCurrent = selectedPlanId === plan.id;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`vd-card flex flex-col justify-between p-6 ${
-                        isCurrent ? "ring-2 ring-[#1B263B]" : ""
+                      <ul className="vd-plan-features mt-4 space-y-2.5 pt-4 text-[13.5px] leading-relaxed">
+                        {plan.features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2">
+                            <Check
+                              size={15}
+                              className="vd-plan-check mt-0.5 shrink-0"
+                            />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlanId(plan.id);
+                        setToast(`Switched preview to ${plan.name}.`);
+                      }}
+                      disabled={isCurrent}
+                      className={`mt-6 h-10 w-full ${
+                        isCurrent ? "vd-plan-current" : "vd-btn-primary"
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[12px] font-bold uppercase tracking-wider text-[#415A77]">
-                            {plan.id} Tier
-                          </span>
-                          <span
-                            className={`rounded px-2.5 py-0.5 text-[11.5px] font-bold uppercase ${
-                              isCurrent
-                                ? "bg-[#0D1B2A] text-[#E0E1DD]"
-                                : "bg-[#E0E1DD]/70 text-[#415A77]"
-                            }`}
-                          >
-                            {isCurrent ? "Active" : plan.badge}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 text-[20px] font-bold text-[#0D1B2A]">
-                          {plan.name}
-                        </h3>
-                        <p className="mt-1 text-[17px] font-bold text-[#415A77]">
-                          {plan.price}
-                        </p>
-                        <p className="mt-0.5 text-[13px] text-[#778DA9]">
-                          {plan.cadence}
-                        </p>
-                        <p className="mt-3 text-[14px] text-[#415A77]">
-                          {plan.summary}
-                        </p>
-
-                        <ul className="mt-4 space-y-2.5 border-t border-[#E0E1DD] pt-4 text-[13.5px] leading-relaxed text-[#1B263B]">
-                          {plan.features.map((feat) => (
-                            <li key={feat} className="flex items-start gap-2">
-                              <Check
-                                size={15}
-                                className="mt-0.5 shrink-0 text-[#415A77]"
-                              />
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedPlanId(plan.id);
-                          setToast(`Switched preview to ${plan.name}.`);
-                        }}
-                        disabled={isCurrent}
-                        className={`mt-6 h-10 w-full ${
-                          isCurrent
-                            ? "rounded-lg border border-[#E0E1DD] bg-[#F4F5F3] text-[14px] font-medium text-[#778DA9]"
-                            : "vd-btn-primary"
-                        }`}
-                      >
-                        {isCurrent ? "Current Plan" : `Choose ${plan.name}`}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                      {isCurrent ? "Current Plan" : `Choose ${plan.name}`}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
