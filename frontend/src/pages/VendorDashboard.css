@@ -297,6 +297,7 @@
   border-color: #dc2626;
 }
 
+
 .vd-quick-card {
   display: flex;
   align-items: flex-start;
@@ -780,18 +781,6 @@
   color: #0d1b2a;
 }
 
-.vd-plan-price {
-  color: var(--plan-accent);
-}
-
-.vd-plan-cadence {
-  color: #778da9;
-}
-
-.vd-plan-summary {
-  color: #415a77;
-}
-
 .vd-plan-features {
   border-top: 1px solid #e0e1dd;
   color: #1b263b;
@@ -852,18 +841,6 @@
 
 .vd-plan-card--platinum .vd-plan-name {
   color: #ffffff;
-}
-
-.vd-plan-card--platinum .vd-plan-price {
-  color: #e0e1dd;
-}
-
-.vd-plan-card--platinum .vd-plan-cadence {
-  color: #9fb0c4;
-}
-
-.vd-plan-card--platinum .vd-plan-summary {
-  color: #c3cedb;
 }
 
 .vd-plan-card--platinum .vd-plan-features {

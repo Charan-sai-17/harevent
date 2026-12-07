@@ -18,6 +18,7 @@ import {
   Headphones,
   History,
   Image as ImageIcon,
+  Info,
   KeyRound,
   LayoutDashboard,
   Layers,
@@ -160,6 +161,184 @@ const PRIMARY_VENDOR_CATEGORIES = [
   "Entertainment",
   "Pandits",
 ];
+
+const CATEGORY_SERVICES = {
+  "Venues": [
+    "Banquet Hall",
+    "Wedding Lawn",
+    "Guest Rooms",
+    "AC Rooms",
+    "Bridal Room",
+    "Groom Room",
+    "Parking Available",
+    "Indoor Hall",
+    "Outdoor Lawn",
+    "Terrace / Rooftop",
+    "In-house Catering",
+    "Outside Catering Allowed",
+    "Rooftop Venue",
+    "Poolside Venue",
+  ],
+  "Decorators": [
+    "Wedding Decoration",
+    "Stage Decoration",
+    "Mandap Decoration",
+    "Floral Decoration",
+    "Entrance Decoration",
+    "Theme Decoration",
+  ],
+  "Caterers": [
+    "Veg Catering",
+    "Non-Veg Catering",
+    "Jain Catering",
+    "Live Counters",
+    "Buffet",
+    "Corporate Catering",
+  ],
+  "Makeup Artists": [
+    "Bridal Makeup",
+    "HD Makeup",
+    "Airbrush Makeup",
+    "Party Makeup",
+    "Engagement Makeup",
+    "Hairstyling",
+  ],
+  "Photographers": [
+    "Wedding Photography",
+    "Pre-Wedding Shoot",
+    "Candid Photography",
+    "Traditional Photography",
+    "Videography",
+    "Cinematic Films",
+  ],
+  "Mehndi Artists": [
+    "Bridal Mehndi",
+    "Arabic Mehndi",
+    "Rajasthani Mehndi",
+    "Portrait Mehndi",
+    "Guest Mehndi",
+  ],
+  "DJ'S": [
+    "Wedding DJ",
+    "Party DJ",
+    "Corporate DJ",
+    "Sound System",
+    "DJ with Lights",
+    "Live Music",
+  ],
+  "Jewellery on Rent": [
+    "Bridal Jewellery",
+    "Complete Bridal Sets",
+    "Haldi Jewellery",
+    "Gold-Plated Jewellery",
+  ],
+  "Invitation Cars / Designers": [
+    "Wedding Invitations",
+    "Digital Invitations",
+    "E-Cards",
+    "Luxury Invitations",
+    "Save the Date",
+    "Customized Invitations",
+  ],
+  "Choreographers": [
+    "Wedding Choreography",
+    "Sangeet Choreography",
+    "Couple Dance",
+    "Family Dance",
+    "Group Dance",
+  ],
+  "Groom Wear": [
+    "Wedding Sherwani",
+    "Indo-Western Outfits",
+    "Wedding Suits & Tuxedos",
+    "Groom Wear on Rent",
+    "Haldi & Mehndi Outfits",
+    "Designer Turbans & Safas",
+    "Custom-Tailored Groom Wear",
+    "Groom Accessories",
+  ],
+  "Bridal Wear": [
+    "Bridal Lehenga",
+    "Traditional Bridal Wear",
+    "Designer Lehenga",
+    "Royal Bridal Wear",
+    "Wedding Sarees",
+    "Maharashtrian Bridal Wear",
+    "Designer Sarees",
+    "Haldi Outfits",
+    "Mehndi Outfits",
+    "Sangeet Outfits",
+    "Cocktail Party Dresses",
+    "Pre-Wedding Outfit",
+  ],
+  "Honeymoon": [
+    "Domestic Honeymoon Packages",
+    "Anniversary Travel Packages",
+    "International Honeymoon Packages",
+    "Luxury Honeymoon Packages",
+    "Budget Honeymoon Packages",
+    "Weekend Getaway Packages",
+    "Romantic Honeymoon Packages",
+    "Cultural Honeymoon Tours",
+    "Adventure Honeymoon Packages",
+    "Wildlife & Nature Honeymoon",
+    "Beach Honeymoon Packages",
+    "Cruise Honeymoon Packages",
+    "Hill Station Honeymoon Packages",
+  ],
+  "Gifts": [
+    "Reception Gifts",
+    "Wedding Gifts",
+    "Anniversary Gifts",
+    "Bridal Gifts",
+    "Birthday Gifts",
+    "Groom Gifts",
+    "Flower & Bouquet Gifts",
+    "Couple Gifts",
+    "Return Gift Suppliers",
+    "Personalized Gifts",
+    "Wellness & Spa Hampers",
+    "Customized Gifts",
+    "Luxury Gifts",
+    "Engagement Gifts",
+  ],
+  "Entertainment": [
+    "Anchor",
+    "Singers & Dancers",
+    "Artist",
+    "Garba & Dandiya Groups",
+    "Special Shows & Attractions",
+    "Bhajan & Kirtan Groups",
+  ],
+  "Pandits": [
+    "Ganesh Puja Pandits",
+    "Griha Pravesh Pandits",
+    "Lakshmi Puja Pandits",
+    "Wedding Pandits",
+    "Navgraha Puja Pandits",
+    "Vastu Shanti Pandits",
+    "Havan & Yagya Specialists",
+    "Office Opening Puja Pandits",
+    "Pitra Dosh Puja Specialists",
+  ],
+};
+
+function slugifyService(value) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function createDefaultCategoryServices(category) {
+  const names = CATEGORY_SERVICES[category] || CATEGORY_SERVICES["Venues"];
+  return names.map((name) => ({
+    id: `srv-${slugifyService(category)}-${slugifyService(name)}`,
+    name,
+    showOnCustomerPage: false,
+    isCustom: false,
+  }));
+}
 
 const RESPONSE_TIME_OPTIONS = [
   "Within 1 hour",
@@ -371,38 +550,26 @@ const INITIAL_ENQUIRIES = [
   },
 ];
 
-const INITIAL_SERVICES = [
-  {
-    id: "srv-1",
-    name: "Mandap Styling & Floral Canopy",
-    showOnCustomerPage: true,
-    isCustom: false,
-  },
-  {
-    id: "srv-2",
-    name: "Reception Stage & Lighting Design",
-    showOnCustomerPage: true,
-    isCustom: false,
-  },
-  {
-    id: "srv-3",
-    name: "Haldi & Mehndi Courtyard Setup",
-    showOnCustomerPage: true,
-    isCustom: false,
-  },
-  {
-    id: "srv-4",
-    name: "Entrance Arch & Walkway Installations",
-    showOnCustomerPage: false,
-    isCustom: false,
-  },
-  {
-    id: "srv-5",
-    name: "Table Centrepieces & Dining Styling",
-    showOnCustomerPage: false,
-    isCustom: false,
-  },
-];
+const DEFAULT_VENDOR_CATEGORY = "Venues";
+
+function createInitialServicesByCategory(activeCategory) {
+  const defaults = createDefaultCategoryServices(activeCategory);
+  // Keep the dashboard feeling "set up" for the default venue profile.
+  if (activeCategory === "Venues") {
+    const preselected = new Set([
+      "Wedding Lawn",
+      "Indoor Hall",
+      "Parking Available",
+    ]);
+    return {
+      [activeCategory]: defaults.map((service) => ({
+        ...service,
+        showOnCustomerPage: preselected.has(service.name),
+      })),
+    };
+  }
+  return { [activeCategory]: defaults };
+}
 
 const INITIAL_PACKAGES = [
   {
@@ -524,10 +691,6 @@ const MEMBERSHIP_PLANS = [
     id: "Basic",
     name: "Basic Package",
     badge: "FREE",
-    price: "Essential Listing",
-    cadence: "Get discovered on HarEvent",
-    summary:
-      "Essential listing features to get your business live across your city and category.",
     features: [
       "Basic Business Listing – Get your business listed on HarEvent.",
       "Portfolio Photos – Upload up to 5 portfolio photos.",
@@ -542,10 +705,6 @@ const MEMBERSHIP_PLANS = [
     id: "Gold",
     name: "Gold Package",
     badge: "ENHANCED",
-    price: "Enhanced Visibility",
-    cadence: "Priority showcase & direct leads",
-    summary:
-      "Built for growing businesses seeking priority placement, brochures, and direct WhatsApp inquiries.",
     features: [
       "Personalized Company Webpage – Get a dedicated webpage for your business.",
       "Show Inquiry Form in Profile & WhatsApp – Let customers enquire directly.",
@@ -564,10 +723,6 @@ const MEMBERSHIP_PLANS = [
     id: "Platinum",
     name: "Platinum Package",
     badge: "PREMIUM",
-    price: "Premium Visibility",
-    cadence: "Maximum exposure across city & state",
-    summary:
-      "All-access flagship tier with unlimited inquiries, analytics, multi-channel visibility & Trust Brand Stamp.",
     features: [
       "Personalized Company Webpage – Get a dedicated webpage for your business.",
       "Show Inquiry Form, WhatsApp & Mobile Number in Profile.",
@@ -763,6 +918,7 @@ export default function VendorDashboard() {
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const notifMenuRef = useRef(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [verificationInfoOpen, setVerificationInfoOpen] = useState(false);
   const [toast, setToast] = useState("");
   const toastIsError = /please fix|mandatory/i.test(toast);
 
@@ -780,12 +936,16 @@ export default function VendorDashboard() {
     return d.length === 10 && /^[6-9]/.test(d) ? d : "9823044110";
   })();
 
-  const [account, setAccount] = useState(() => ({
+  const [account, setAccount] = useState(() => {
+    const initialCategory = PRIMARY_VENDOR_CATEGORIES.includes(
+      session?.serviceCategory,
+    )
+      ? session.serviceCategory
+      : DEFAULT_VENDOR_CATEGORY;
+    return {
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
-    category: PRIMARY_VENDOR_CATEGORIES.includes(session?.serviceCategory)
-      ? session.serviceCategory
-      : "Venues",
+    category: initialCategory,
     profilePhoto: "/Golden Mandap Wedding Ceremony.png",
     typicalResponseTime: "Within 6 hours",
     mobile: initialTenDigitPhone,
@@ -804,15 +964,25 @@ export default function VendorDashboard() {
     experienceYears: "6",
     description:
       "Architectural mandap design, bespoke fresh-floral installations, and intimate courtyard styling across Pune and Mumbai.",
-  }));
+  };
+  });
   const [accountErrors, setAccountErrors] = useState({});
   const [cityDraft, setCityDraft] = useState("");
   const [cityError, setCityError] = useState("");
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
 
   // Account Manage — Services (Service Name only, NO price / main-service label)
-  const [services, setServices] = useState(INITIAL_SERVICES);
+  const [servicesByCategory, setServicesByCategory] = useState(() =>
+    createInitialServicesByCategory(
+      PRIMARY_VENDOR_CATEGORIES.includes(session?.serviceCategory)
+        ? session.serviceCategory
+        : DEFAULT_VENDOR_CATEGORY,
+    ),
+  );
   const [customServiceName, setCustomServiceName] = useState("");
+  const services =
+    servicesByCategory[account.category] ||
+    createDefaultCategoryServices(account.category);
   const [serviceError, setServiceError] = useState("");
 
   // Account Manage — Packages (Package Name, Price, Inclusions, Edit, Delete, Publish)
@@ -1035,6 +1205,11 @@ export default function VendorDashboard() {
   }, [completionChecklist]);
 
   const kycVerified = mandatoryPanUploaded;
+  const vendorApproved = Boolean(
+    session?.adminApproved ||
+      session?.isApproved ||
+      session?.verificationStatus === "approved",
+  );
 
   const pendingEnquiryCount = useMemo(
     () => enquiries.filter((item) => item.status === "Pending").length,
@@ -1220,13 +1395,18 @@ export default function VendorDashboard() {
   }
 
   function handleToggleService(id) {
-    setServices((prev) =>
-      prev.map((srv) =>
-        srv.id === id
-          ? { ...srv, showOnCustomerPage: !srv.showOnCustomerPage }
-          : srv,
-      ),
-    );
+    setServicesByCategory((prev) => {
+      const current =
+        prev[account.category] || createDefaultCategoryServices(account.category);
+      return {
+        ...prev,
+        [account.category]: current.map((srv) =>
+          srv.id === id
+            ? { ...srv, showOnCustomerPage: !srv.showOnCustomerPage }
+            : srv,
+        ),
+      };
+    });
   }
 
   function handleAddCustomService(event) {
@@ -1240,15 +1420,22 @@ export default function VendorDashboard() {
       setServiceError("This service is already in your list.");
       return;
     }
-    setServices((prev) => [
-      ...prev,
-      {
-        id: `srv-${Date.now()}`,
-        name: cleaned,
-        showOnCustomerPage: true,
-        isCustom: true,
-      },
-    ]);
+    setServicesByCategory((prev) => {
+      const current =
+        prev[account.category] || createDefaultCategoryServices(account.category);
+      return {
+        ...prev,
+        [account.category]: [
+          ...current,
+          {
+            id: `srv-${Date.now()}`,
+            name: cleaned,
+            showOnCustomerPage: true,
+            isCustom: true,
+          },
+        ],
+      };
+    });
     setCustomServiceName("");
     setServiceError("");
     setToast("Service added and enabled for customer pages.");
@@ -1670,12 +1857,12 @@ export default function VendorDashboard() {
                     </span>
                     <span
                       className={`rounded border px-2.5 py-0.5 text-[12px] font-semibold ${
-                        kycVerified
+                        vendorApproved
                           ? "vd-badge-accepted"
                           : "vd-badge-pending"
                       }`}
                     >
-                      {kycVerified ? "Verified Vendor" : "KYC Pending"}
+                      {vendorApproved ? "Verified" : "Under Review"}
                     </span>
                   </div>
                   <h2 className="mt-1.5 text-[24px] font-bold text-[#0D1B2A]">
@@ -1868,6 +2055,13 @@ export default function VendorDashboard() {
                 <p className="truncate text-[12px] text-[#778DA9]">
                   {account.category}
                 </p>
+                <span
+                  className={`mt-1 inline-flex w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    vendorApproved ? "vd-badge-accepted" : "vd-badge-pending"
+                  }`}
+                >
+                  {vendorApproved ? "Verified" : "Under Review"}
+                </span>
               </div>
             </div>
             <button
@@ -2169,16 +2363,58 @@ export default function VendorDashboard() {
                         </div>
                       </div>
 
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
-                          kycVerified
-                            ? "vd-badge-accepted"
-                            : "vd-badge-pending"
-                        }`}
-                      >
-                        <ShieldCheck size={13} />
-                        {kycVerified ? "Verified Listing" : "KYC Pending"}
-                      </span>
+                      <div className="relative flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
+                            vendorApproved
+                              ? "vd-badge-accepted"
+                              : "vd-badge-pending"
+                          }`}
+                        >
+                          <ShieldCheck size={13} />
+                          {vendorApproved ? "Verified" : "Under Review"}
+                        </span>
+                        <div
+                          className="relative"
+                          onMouseEnter={() => setVerificationInfoOpen(true)}
+                          onMouseLeave={() => setVerificationInfoOpen(false)}
+                          onFocus={() => setVerificationInfoOpen(true)}
+                          onBlur={() => setVerificationInfoOpen(false)}
+                        >
+                          <button
+                            type="button"
+                            aria-label="About verification status"
+                            aria-expanded={verificationInfoOpen}
+                            aria-describedby="verification-status-tip"
+                            className="flex h-6 w-6 items-center justify-center rounded-full border border-[#D7DBE3] bg-white text-[#415A77] shadow-[0_1px_2px_rgba(13,27,42,0.06)] transition-colors duration-150 hover:border-[#415A77] hover:bg-[#F4F5F3] hover:text-[#0D1B2A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#415A77]/40"
+                          >
+                            <Info size={13} strokeWidth={2.25} />
+                          </button>
+                          <div
+                            id="verification-status-tip"
+                            className={`absolute right-0 top-full z-40 mt-2.5 w-64 origin-top-right rounded-xl border border-[#E0E1DD] bg-white p-3.5 text-left shadow-[0_16px_36px_rgba(13,27,42,0.16)] transition-all duration-150 ${
+                              verificationInfoOpen
+                                ? "visible translate-y-0 scale-100 opacity-100"
+                                : "invisible translate-y-1 scale-95 opacity-0"
+                            }`}
+                          >
+                            <span className="absolute -top-1 right-2.5 h-2.5 w-2.5 rotate-45 border-l border-t border-[#E0E1DD] bg-white" />
+                            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                              Verification status
+                            </p>
+                            <p className="mt-1 text-[13px] font-bold text-[#0D1B2A]">
+                              {vendorApproved
+                                ? "Profile verified"
+                                : "Profile under review"}
+                            </p>
+                            <p className="mt-1 text-[12px] leading-relaxed text-[#415A77]">
+                              {vendorApproved
+                                ? "The HarEvent admin team has approved your profile. It now shows as Verified to customers."
+                                : "The HarEvent admin team is reviewing your profile. Once approved, this status changes to Verified."}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     <p className="mt-3.5 text-[14px] leading-relaxed text-[#415A77]">
@@ -3540,9 +3776,19 @@ export default function VendorDashboard() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setServices((prev) =>
-                                    prev.filter((item) => item.id !== srv.id),
-                                  )
+                                  setServicesByCategory((prev) => {
+                                    const current =
+                                      prev[account.category] ||
+                                      createDefaultCategoryServices(
+                                        account.category,
+                                      );
+                                    return {
+                                      ...prev,
+                                      [account.category]: current.filter(
+                                        (item) => item.id !== srv.id,
+                                      ),
+                                    };
+                                  })
                                 }
                                 className="rounded p-1.5 text-red-600 hover:bg-red-50 hover:text-red-700"
                                 aria-label={`Remove ${srv.name}`}
@@ -4367,16 +4613,6 @@ export default function VendorDashboard() {
                       <h3 className="vd-plan-name mt-3 text-[20px] font-bold">
                         {plan.name}
                       </h3>
-                      <p className="vd-plan-price mt-1 text-[17px] font-bold">
-                        {plan.price}
-                      </p>
-                      <p className="vd-plan-cadence mt-0.5 text-[13px]">
-                        {plan.cadence}
-                      </p>
-                      <p className="vd-plan-summary mt-3 text-[14px]">
-                        {plan.summary}
-                      </p>
-
                       <ul className="vd-plan-features mt-4 space-y-2.5 pt-4 text-[13.5px] leading-relaxed">
                         {plan.features.map((feat) => (
                           <li key={feat} className="flex items-start gap-2">
