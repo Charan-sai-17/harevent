@@ -634,19 +634,6 @@ const INITIAL_BROCHURES = [
   },
 ];
 
-const INITIAL_REMINDERS = [
-  {
-    id: "rem-1",
-    title: "Follow up on Ananya Deshmukh's mandap enquiry",
-    dueDate: "Today, 6:00 PM",
-  },
-  {
-    id: "rem-2",
-    title: "Confirm floral mockups for Mumbai Anniversary",
-    dueDate: "Dec 06, 2026",
-  },
-];
-
 const INITIAL_BOOKING_HISTORY = [
   {
     id: "BK-108",
@@ -784,24 +771,40 @@ const INITIAL_CAMPAIGNS = [
 
 const PRO_TIPS = [
   {
-    title: "Keep your typical response time under 6 hours",
+    icon: Clock,
+    title: "Respond within 6 hours",
     detail:
-      "Couples and planners shortlist faster when they know they will receive a quote within a few hours.",
+      "Fast replies help couples and planners shortlist you sooner.",
+    action: "Set response time",
+    nav: "account",
+    subTab: "details",
   },
   {
-    title: "Publish at least 4 event photos & 1 PDF brochure",
+    icon: ImageIcon,
+    title: "Show real work and pricing",
     detail:
-      "Profiles with authentic work photos and transparent rate cards convert more browsing visitors into direct enquiries.",
+      "Add at least 4 event photos and 1 PDF brochure to build trust.",
+    action: "Add photos",
+    nav: "account",
+    subTab: "media",
   },
   {
-    title: "Highlight clear services for customer pages",
+    icon: Layers,
+    title: "List your core services clearly",
     detail:
-      "Select your core offerings under Account Manage → Services so hosts find exact matches quickly.",
+      "Select the right services so the right customers can find you.",
+    action: "Manage services",
+    nav: "account",
+    subTab: "services",
   },
   {
-    title: "Update booked & blocked dates across the next 3 months",
+    icon: CalendarIcon,
+    title: "Keep your calendar up to date",
     detail:
-      "An accurate availability calendar prevents date clashes and improves enquiry quality.",
+      "Block booked dates for the next 3 months to avoid date clashes.",
+    action: "Update calendar",
+    nav: "bookings",
+    subTab: null,
   },
 ];
 
@@ -922,13 +925,7 @@ export default function VendorDashboard() {
   const [toast, setToast] = useState("");
   const toastIsError = /please fix|mandatory/i.test(toast);
 
-  // Dashboard Reminders
-  const [reminders, setReminders] = useState(INITIAL_REMINDERS);
-  const [reminderDraft, setReminderDraft] = useState({
-    title: "",
-    dueDate: "",
-  });
-  const [reminderError, setReminderError] = useState("");
+
 
   // Account Manage — Details, Photo, Structured Address, Contact Channels & Documents
   const initialTenDigitPhone = (() => {
@@ -1618,24 +1615,6 @@ export default function VendorDashboard() {
     setToast("PDF brochure uploaded and published.");
   }
 
-  function handleAddReminder(event) {
-    event.preventDefault();
-    if (reminderDraft.title.trim().length < 3) {
-      setReminderError("Enter a reminder note (at least 3 characters).");
-      return;
-    }
-    setReminders((prev) => [
-      {
-        id: `rem-${Date.now()}`,
-        title: reminderDraft.title.trim(),
-        dueDate: reminderDraft.dueDate.trim() || "Upcoming",
-      },
-      ...prev,
-    ]);
-    setReminderDraft({ title: "", dueDate: "" });
-    setReminderError("");
-    setToast("Reminder added to Dashboard.");
-  }
 
   function handleCycleCalendarDay(monthKey, day) {
     if (!day) return;
@@ -2739,126 +2718,70 @@ export default function VendorDashboard() {
                 </section>
               </div>
 
-              {/* Reminders + Pro Tips */}
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                {/* Reminders Widget */}
-                <section className="vd-card p-5 sm:p-6 xl:col-span-5">
-                  <div className="mb-4">
-                    <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
-                      REMINDERS
-                    </p>
-                    <h3 className="mt-1 text-[18px] font-bold text-[#0D1B2A]">
-                      Follow-ups &amp; Event Notes
-                    </h3>
-                  </div>
-
-                  <form onSubmit={handleAddReminder} className="space-y-2.5">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <input
-                        type="text"
-                        placeholder="Add reminder (e.g. Call bride family)"
-                        value={reminderDraft.title}
-                        onChange={(e) => {
-                          setReminderDraft({
-                            ...reminderDraft,
-                            title: e.target.value,
-                          });
-                          setReminderError("");
-                        }}
-                        className={`vd-input h-10 min-w-0 flex-1 px-3 ${
-                          reminderError ? "is-error" : ""
-                        }`}
-                      />
-                      <input
-                        type="text"
-                        placeholder="When (e.g. Tomorrow)"
-                        value={reminderDraft.dueDate}
-                        onChange={(e) =>
-                          setReminderDraft({
-                            ...reminderDraft,
-                            dueDate: e.target.value,
-                          })
-                        }
-                        className="vd-input h-10 px-3 sm:w-36"
-                      />
-                      <button
-                        type="submit"
-                        className="vd-btn-primary h-10 shrink-0 px-4"
-                      >
-                        Add
-                      </button>
-                    </div>
-                    {reminderError && (
-                      <p className="vd-error-text">{reminderError}</p>
-                    )}
-                  </form>
-
-                  <div className="mt-4 space-y-2.5">
-                    {reminders.map((rem) => (
-                      <div
-                        key={rem.id}
-                        className="vd-card-soft flex items-center justify-between gap-2 p-3"
-                      >
-                        <div>
-                          <p className="text-[14px] font-medium text-[#0D1B2A]">
-                            {rem.title}
-                          </p>
-                          <p className="text-[12px] text-[#778DA9]">
-                            {rem.dueDate}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setReminders((prev) =>
-                              prev.filter((r) => r.id !== rem.id),
-                            )
-                          }
-                          className="rounded p-1.5 text-[#778DA9] hover:text-[#0D1B2A]"
-                          aria-label="Complete reminder"
-                        >
-                          <Check size={15} />
-                        </button>
+              {/* Pro Tips for Best Customer Inquiries */}
+              <div className="grid grid-cols-1 gap-6">
+                <section className="vd-card overflow-hidden p-0">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E0E1DD] bg-[linear-gradient(180deg,#F8F9FA_0%,#FFFFFF_100%)] px-5 py-5 sm:px-6">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0D1B2A] text-[#E0E1DD]">
+                        <Lightbulb size={18} />
+                      </span>
+                      <div>
+                        <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
+                          Pro tips
+                        </p>
+                        <h3 className="mt-1 text-[20px] font-bold tracking-tight text-[#0D1B2A]">
+                          How to get better customer inquiries
+                        </h3>
+                        <p className="mt-1 text-[14px] text-[#415A77]">
+                          Small profile updates that help the right customers find and trust you.
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </section>
-
-                {/* Pro Tips for Best Customer Inquiries */}
-                <section className="vd-card p-5 sm:p-6 xl:col-span-7">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[#778DA9]">
-                        <Lightbulb size={14} className="text-[#415A77]" />
-                        <span>PRO TIPS</span>
-                      </div>
-                      <h3 className="mt-1 text-[18px] font-bold tracking-tight text-[#0D1B2A]">
-                        How to get better customer inquiries
-                      </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => goToSection("account", "details")}
-                      className="text-[13px] font-semibold text-[#1B263B] hover:underline"
+                      className="vd-btn-secondary h-9 px-4 text-[13px]"
                     >
-                      Optimize Profile →
+                      Optimize profile
+                      <ArrowUpRight size={14} />
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    {PRO_TIPS.map((tip, idx) => (
-                      <div key={tip.title} className="vd-card-soft p-4">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#1B263B] text-[12px] font-bold tabular-nums text-[#E0E1DD]">
-                          0{idx + 1}
-                        </span>
-                        <h4 className="mt-2 text-[14px] font-semibold leading-snug text-[#0D1B2A]">
-                          {tip.title}
-                        </h4>
-                        <p className="mt-1 text-[13px] leading-relaxed text-[#415A77]">
-                          {tip.detail}
-                        </p>
-                      </div>
-                    ))}
+                  <div className="grid grid-cols-1 gap-4 p-5 sm:p-6 md:grid-cols-2 xl:grid-cols-4">
+                    {PRO_TIPS.map((tip, idx) => {
+                      const TipIcon = tip.icon;
+                      return (
+                        <button
+                          key={tip.title}
+                          type="button"
+                          onClick={() => goToSection(tip.nav, tip.subTab)}
+                          className="group flex h-full flex-col rounded-xl border border-[#E0E1DD] bg-white p-4 text-left transition duration-150 hover:-translate-y-0.5 hover:border-[#778DA9] hover:shadow-[0_10px_24px_rgba(13,27,42,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#415A77]/35"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F4F5F3] text-[#1B263B] ring-1 ring-[#E0E1DD]">
+                              <TipIcon size={18} />
+                            </span>
+                            <span className="text-[12px] font-bold tabular-nums text-[#778DA9]">
+                              0{idx + 1}
+                            </span>
+                          </div>
+                          <h4 className="mt-4 text-[15px] font-semibold leading-snug text-[#0D1B2A]">
+                            {tip.title}
+                          </h4>
+                          <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-[#415A77]">
+                            {tip.detail}
+                          </p>
+                          <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1B263B]">
+                            {tip.action}
+                            <ArrowUpRight
+                              size={14}
+                              className="transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </section>
               </div>
