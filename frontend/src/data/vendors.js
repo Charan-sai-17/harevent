@@ -57,7 +57,7 @@ export const vendors = [
       "/Joyful Indian Wedding Petal Shower.png",
       "/Golden-Hour Garden Wedding Ceremony.png",
       "/Golden Mandap Wedding Ceremony.png",
-      "/Golden-Hour Pre-Wedding Celebration.png",
+      "/Golden Hour Pre-Wedding Celebration.png",
     ],
   },
 
