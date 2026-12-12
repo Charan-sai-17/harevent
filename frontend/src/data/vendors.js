@@ -27,6 +27,9 @@ export const vendors = [
 
     location: "Pune",
 
+    fullAddress:
+      "Studio 4, Hermes Heritage, Bund Garden Road, Pune, Maharashtra 411001",
+
     priceFrom: "₹85,000",
     priceNote: "onwards",
     startingPrice: "₹85,000 Onwards",
@@ -47,6 +50,39 @@ export const vendors = [
       "Cinematic Wedding Films",
       "Pre-Wedding Shoots",
       "Traditional Photography",
+    ],
+
+    // Sample package pricing — replace with live data later
+    packages: [
+      {
+        name: "Essential",
+        price: "₹85,000",
+        inclusions: [
+          "1-day candid photography coverage",
+          "300+ edited photos",
+          "Online gallery delivery",
+        ],
+      },
+      {
+        name: "Signature",
+        price: "₹1,45,000",
+        inclusions: [
+          "2-day candid & traditional coverage",
+          "600+ edited photos",
+          "Cinematic highlight film",
+          "Premium photo album",
+        ],
+      },
+      {
+        name: "Premium",
+        price: "₹2,25,000",
+        inclusions: [
+          "3-day full event coverage",
+          "1000+ edited photos",
+          "Cinematic film with teaser",
+          "Two premium albums",
+        ],
+      },
     ],
 
     about:
@@ -78,6 +114,9 @@ export const vendors = [
 
     location: "Pune & Mumbai",
 
+    fullAddress:
+      "Survey 118, Baner-Pashan Link Road, Baner, Pune, Maharashtra 411045",
+
     priceFrom: "₹1.2 Lakh",
     priceNote: "onwards",
     startingPrice: "₹1.2 Lakh Onwards",
@@ -98,6 +137,39 @@ export const vendors = [
       "Floral Installations",
       "Stage & Entrance Decor",
       "Theme Wedding Decor",
+    ],
+
+    // Sample package pricing — replace with live data later
+    packages: [
+      {
+        name: "Essential",
+        price: "₹1.2 Lakh",
+        inclusions: [
+          "Mandap & entrance decor",
+          "Fresh floral arrangements",
+          "On-site setup & teardown",
+        ],
+      },
+      {
+        name: "Signature",
+        price: "₹2.4 Lakh",
+        inclusions: [
+          "Custom mandap design",
+          "Floral aisle & stage decor",
+          "Lighting coordination",
+          "On-site decor team",
+        ],
+      },
+      {
+        name: "Premium",
+        price: "₹4.5 Lakh",
+        inclusions: [
+          "Full venue styling",
+          "Premium floral installations",
+          "Sangeet & reception decor",
+          "Dedicated design team",
+        ],
+      },
     ],
 
     about:
@@ -129,6 +201,9 @@ export const vendors = [
 
     location: "Kharadi, Pune",
 
+    fullAddress:
+      "Kharadi Bypass Road, Kharadi, Pune, Maharashtra 411014",
+
     priceFrom: "₹3.5 Lakh",
     priceNote: "per event",
     startingPrice: "₹3.5 Lakh Per Event",
@@ -149,6 +224,39 @@ export const vendors = [
       "Wedding Catering",
       "Decoration Coordination",
       "Event Support",
+    ],
+
+    // Sample package pricing — replace with live data later
+    packages: [
+      {
+        name: "Essential",
+        price: "₹3.5 Lakh",
+        inclusions: [
+          "Banquet hall for up to 300 guests",
+          "Basic stage & seating setup",
+          "Event coordination",
+        ],
+      },
+      {
+        name: "Signature",
+        price: "₹5.5 Lakh",
+        inclusions: [
+          "Hall plus lawn access",
+          "Catering for 300 guests",
+          "Stage & entrance decor",
+          "Valet & parking support",
+        ],
+      },
+      {
+        name: "Premium",
+        price: "₹8 Lakh",
+        inclusions: [
+          "Full venue exclusivity",
+          "Catering for 500 guests",
+          "Premium decor & lighting",
+          "Dedicated event manager",
+        ],
+      },
     ],
 
     about:
@@ -180,6 +288,9 @@ export const vendors = [
 
     location: "Pune",
 
+    fullAddress:
+      "Unit 7, Hadapsar Industrial Estate, Hadapsar, Pune, Maharashtra 411013",
+
     priceFrom: "₹950",
     priceNote: "per plate",
     startingPrice: "₹950 Per Plate",
@@ -200,6 +311,39 @@ export const vendors = [
       "Live Food Counters",
       "Regional Specialities",
       "Dessert & Beverage Service",
+    ],
+
+    // Sample package pricing — replace with live data later
+    packages: [
+      {
+        name: "Essential",
+        price: "₹950 / plate",
+        inclusions: [
+          "Multi-cuisine buffet",
+          "2 live counters",
+          "Welcome drinks",
+        ],
+      },
+      {
+        name: "Signature",
+        price: "₹1,250 / plate",
+        inclusions: [
+          "Premium buffet menu",
+          "4 live counters",
+          "Dessert station",
+          "Service staff",
+        ],
+      },
+      {
+        name: "Premium",
+        price: "₹1,650 / plate",
+        inclusions: [
+          "Gourmet multi-cuisine menu",
+          "6 live counters",
+          "Dessert & beverage bar",
+          "Dedicated service team",
+        ],
+      },
     ],
 
     about:

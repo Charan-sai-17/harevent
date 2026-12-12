@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   Building2,
   CalendarDays,
   Camera,
@@ -13,15 +14,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Flower2,
+  FileText,
+  Images,
   MapPin,
-  Music,
   Phone,
   ShieldCheck,
   Sparkles,
   Star,
-  Utensils,
   Users,
+  Video,
   Wifi,
   X,
   Zap,
@@ -66,8 +67,24 @@ const tabs = [
   "Services",
   "Amenities",
   "Photos",
-  "Reviews",
 ];
+
+const mediaTabs = [
+  { key: "All", label: "All media", icon: Images },
+  { key: "Photos", label: "Photos", icon: Camera },
+  { key: "Videos", label: "Videos", icon: Video },
+  { key: "Documents", label: "Documents", icon: FileText },
+  { key: "Brochures", label: "Brochures", icon: BookOpen },
+];
+
+const mediaEmptyCopy = {
+  Videos:
+    "Video walkthroughs and event films will appear here once the vendor uploads them.",
+  Documents:
+    "Contracts, price sheets and event documents will appear here once uploaded.",
+  Brochures:
+    "Downloadable brochures and lookbooks will appear here once uploaded.",
+};
 
 const eventTypes = [
   "Wedding",
@@ -94,28 +111,6 @@ const verificationItems = [
   "Contact",
   "Photos",
   "Pricing",
-  "Reviews",
-];
-
-const reviews = [
-  {
-    name: "Priya & Rohit",
-    title: "Wedding",
-    text:
-      "The team was professional, creative and very easy to coordinate with. We loved the final result.",
-  },
-  {
-    name: "Ananya Sharma",
-    title: "Engagement",
-    text:
-      "Great communication and beautiful work. Everything was handled smoothly from start to finish.",
-  },
-  {
-    name: "Rahul Mehta",
-    title: "Reception",
-    text:
-      "Very good service and attention to detail. Would definitely recommend this vendor.",
-  },
 ];
 
 function QuoteForm({ vendor, onSubmit }) {
@@ -348,6 +343,7 @@ export default function VendorProfile() {
 
   const [activeTab, setActiveTab] = useState("Overview");
   const [activeImage, setActiveImage] = useState(0);
+  const [mediaFilter, setMediaFilter] = useState("All");
   const [notice, setNotice] = useState("");
   const [lightbox, setLightbox] = useState(false);
 
@@ -486,35 +482,14 @@ export default function VendorProfile() {
     );
   }
 
-  const numericRating = Number(vendor.rating);
-  const hasRating =
-    vendor.rating !== "" &&
-    vendor.rating != null &&
-    Number.isFinite(numericRating) &&
-    numericRating > 0;
-
-  const reviewLabel = vendor.reviewCount
-    ? `${vendor.reviewCount} reviews`
-    : "";
-
   const hasDistinctMarket =
     vendor.primaryMarket && vendor.primaryMarket !== vendor.location;
 
-  const priceRows =
-    vendor.filterCategory === "Photography"
-      ? [
-          ["Candid Photography", "Included"],
-          ["Cinematic Wedding Films", "Custom"],
-          ["Pre-Wedding Shoot", "Custom"],
-          ["Traditional Photography", "Custom"],
-          ["Full Event Package", vendor.startingPrice],
-        ]
-      : [
-          ["Basic Package", vendor.startingPrice],
-          ["Standard Package", "Custom"],
-          ["Premium Package", "Custom"],
-          ["Custom Package", "Contact Vendor"],
-        ];
+  const activeMediaTab =
+    mediaTabs.find((item) => item.key === mediaFilter) ||
+    mediaTabs[0];
+
+  const ActiveMediaIcon = activeMediaTab.icon;
 
   const amenityGroups = [
     {
@@ -615,18 +590,7 @@ export default function VendorProfile() {
 
           {/* RIGHT - VENDOR SUMMARY */}
           <div className="he-vendor-summary">
-            <div className="he-summary-head">
-              <span className="he-summary-verified">
-                <BadgeCheck size={15} />
-                HarEvent verified
-              </span>
-            </div>
-
             <div className="he-summary-title">
-              <span className="he-summary-kicker">
-                {vendor.category}
-              </span>
-
               <h1 title={vendor.fullName}>
                 {vendor.fullName}
               </h1>
@@ -636,33 +600,17 @@ export default function VendorProfile() {
                 aria-hidden="true"
               />
 
-              <div className="he-summary-meta">
-                {hasRating ? (
-                  <>
-                    <span className="he-summary-rating">
-                      <Star size={12} fill="currentColor" />
-                      {vendor.rating}
-                    </span>
-
-                    {reviewLabel && (
-                      <span className="he-summary-reviews">
-                        {reviewLabel}
-                      </span>
-                    )}
-
-                    <span
-                      className="he-summary-dot"
-                      aria-hidden="true"
-                    />
-                  </>
-                ) : (
-                  <span className="he-summary-new">New vendor</span>
-                )}
-
+              <div className="he-summary-address">
                 <span className="he-summary-location">
                   <MapPin size={14} />
                   {vendor.location}
                 </span>
+
+                {vendor.fullAddress && (
+                  <span className="he-summary-full-address">
+                    {vendor.fullAddress}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -678,7 +626,7 @@ export default function VendorProfile() {
                 className="he-summary-price-link"
                 onClick={() => openTab("Pricing & Packages")}
               >
-                View packages
+                View pricing
                 <ArrowRight size={15} />
               </button>
             </div>
@@ -779,13 +727,6 @@ export default function VendorProfile() {
                         <MapPin size={14} />
                         {vendor.location}
                       </span>
-
-                      <span>
-                        <Star size={14} />
-                        {hasRating
-                          ? `${vendor.rating} rated`
-                          : "New vendor"}
-                      </span>
                     </div>
 
                     <button
@@ -838,20 +779,11 @@ export default function VendorProfile() {
                       count and chosen package.
                     </p>
 
-                    <div className="he-price-spotlight-rows">
-                      {priceRows.slice(0, 3).map(([name, price]) => (
-                        <div key={name}>
-                          <span>{name}</span>
-                          <strong>{price}</strong>
-                        </div>
-                      ))}
-                    </div>
-
                     <button
                       className="he-spotlight-link"
                       onClick={() => openTab("Pricing & Packages")}
                     >
-                      See all packages
+                      See pricing
                       <ArrowRight size={15} />
                     </button>
                   </article>
@@ -939,111 +871,52 @@ export default function VendorProfile() {
               <section className="he-section-card he-pricing-tab">
                 <div className="he-section-heading">
                   <div>
-                    <span className="he-eyebrow">
-                      Pricing & packages
-                    </span>
-                    <h2>Pricing built around your event</h2>
+                    <span className="he-eyebrow">Packages</span>
+                    <h2>Pricing & packages</h2>
                     <p>
-                      Indicative starting points — request a
-                      quote for exact pricing.
+                      Choose a package below or request a custom
+                      quote for your event.
                     </p>
                   </div>
 
                   <span className="he-count-pill">
-                    {priceRows.length} packages
+                    {vendor.packages?.length || 0} packages
                   </span>
                 </div>
 
-                <div className="he-pricing-board">
-                  <aside className="he-pricing-summary">
-                    <span className="he-pricing-summary-label">
-                      Starting from
-                    </span>
-
-                    <strong>{vendor.startingPrice}</strong>
-
-                    <p>
-                      Final pricing depends on date, guest
-                      count and the services you choose.
-                    </p>
-
-                    <ul>
-                      <li>
-                        <ShieldCheck size={15} />
-                        No-obligation quote
-                      </li>
-                      <li>
-                        <Clock3 size={15} />
-                        Flexible packages
-                      </li>
-                      <li>
-                        <BadgeCheck size={15} />
-                        Verified vendor
-                      </li>
-                    </ul>
-
-                    <button
-                      className="he-main-gradient-button"
-                      onClick={scrollToQuote}
+                <div className="he-package-list">
+                  {(vendor.packages || []).map((pkg) => (
+                    <article
+                      className="he-package-card"
+                      key={pkg.name}
                     >
-                      Get exact pricing
-                      <ArrowRight size={16} />
-                    </button>
-                  </aside>
+                      <div className="he-package-head">
+                        <h3>{pkg.name}</h3>
 
-                  <div className="he-package-list">
-                    {priceRows.map(([name, price], index) => (
-                      <article
-                        className={`he-package-row ${
-                          index === 0 ? "is-featured" : ""
-                        }`}
-                        key={name}
-                      >
-                        <span className="he-package-number">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
+                        <strong className="he-package-price">
+                          {pkg.price}
+                        </strong>
+                      </div>
 
-                        <div className="he-package-body">
-                          <div className="he-package-title">
-                            <h3>{name}</h3>
-
-                            {index === 0 && (
-                              <span className="he-package-tag">
-                                Most booked
-                              </span>
-                            )}
-                          </div>
-
-                          <p>
-                            {index === 0
-                              ? "The essential package to get your event planning started."
-                              : "Customisable to your guest count, venue and event schedule."}
-                          </p>
-
-                          <div className="he-package-includes">
-                            {vendor.services
-                              .slice(0, 3)
-                              .map((service) => (
-                                <span key={service}>
-                                  <Check size={12} />
-                                  {service}
-                                </span>
-                              ))}
-                          </div>
-                        </div>
-
-                        <div className="he-package-side">
-                          <strong>{price}</strong>
-
-                          <button onClick={scrollToQuote}>
-                            Enquire
-                            <ArrowRight size={14} />
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                      {pkg.inclusions?.length > 0 && (
+                        <ul className="he-package-inclusions">
+                          {pkg.inclusions.map((item) => (
+                            <li key={item}>
+                              <Check size={14} />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))}
                 </div>
+
+                <p className="he-pricing-note">
+                  <ShieldCheck size={14} />
+                  Packages can be tailored to your celebration. Final
+                  pricing is confirmed after your enquiry.
+                </p>
               </section>
             )}
 
@@ -1066,65 +939,24 @@ export default function VendorProfile() {
                   </span>
                 </div>
 
-                <div className="he-services-mosaic">
-                  {vendor.services.map((service, index) => {
-                    const ServiceIcon = [
-                      Camera,
-                      Music,
-                      Flower2,
-                      Utensils,
-                    ][index % 4];
-
-                    return (
-                      <article
-                        className={`he-service-tile ${
-                          index === 0 ? "is-featured" : ""
-                        }`}
-                        key={service}
+                <div className="he-service-showcase">
+                  {vendor.services.map((service, index) => (
+                    <article
+                      className="he-service-card"
+                      key={service}
+                    >
+                      <span
+                        className="he-service-number"
+                        aria-hidden="true"
                       >
-                        <span className="he-service-tile-icon">
-                          <ServiceIcon size={22} />
-                        </span>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
 
-                        <div className="he-service-tile-copy">
-                          <span className="he-service-tile-index">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-
-                          <h3>{service}</h3>
-
-                          <p>
-                            Professional{" "}
-                            {service.toLowerCase()} tailored to
-                            your event, with flexible options to
-                            match your plans.
-                          </p>
-                        </div>
-
-                        <button
-                          onClick={scrollToQuote}
-                          aria-label={`Enquire about ${service}`}
-                        >
-                          <ArrowRight size={17} />
-                        </button>
-                      </article>
-                    );
-                  })}
-                </div>
-
-                <div className="he-inline-cta">
-                  <div>
-                    <strong>Not sure what you need?</strong>
-                    <span>
-                      Share your event brief and get a tailored
-                      recommendation.
-                    </span>
-                  </div>
-
-                  <button onClick={scrollToQuote}>
-                    Ask the vendor
-                    <ArrowRight size={15} />
-                  </button>
+                      <span className="he-service-card-name">
+                        {service}
+                      </span>
+                    </article>
+                  ))}
                 </div>
               </section>
             )}
@@ -1201,149 +1033,88 @@ export default function VendorProfile() {
                 <div className="he-section-heading">
                   <div>
                     <span className="he-eyebrow">Gallery</span>
-                    <h2>Portfolio gallery</h2>
+                    <h2>Photos & videos</h2>
                     <p>
-                      Selected work from {vendor.fullName}.
+                      Explore photos, videos, documents and brochures
+                      from {vendor.fullName}.
                     </p>
                   </div>
 
                   <span className="he-count-pill">
-                    {gallery.length} photos
+                    {gallery.length} media
                   </span>
                 </div>
 
-                <div className="he-photo-mosaic">
-                  {gallery.map((image, index) => (
+                <div
+                  className="he-media-tabs"
+                  role="tablist"
+                  aria-label="Media types"
+                >
+                  {mediaTabs.map(({ key, label, icon: Icon }) => (
                     <button
-                      key={image}
-                      className="he-photo-tile"
-                      onClick={() => {
-                        setActiveImage(index);
-                        setLightbox(true);
-                      }}
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={mediaFilter === key}
+                      className={
+                        mediaFilter === key ? "active" : ""
+                      }
+                      onClick={() => setMediaFilter(key)}
                     >
-                      <img
-                        src={image}
-                        alt={`${vendor.fullName} gallery ${
-                          index + 1
-                        }`}
-                        onError={(e) => {
-                          e.currentTarget.src = "/preview.png";
-                        }}
-                      />
-
-                      <span className="he-photo-overlay">
-                        <Camera size={16} />
-                        View photo
+                      <Icon size={15} />
+                      {label}
+                      <span className="he-media-count">
+                        {key === "All" || key === "Photos"
+                          ? gallery.length
+                          : 0}
                       </span>
                     </button>
                   ))}
                 </div>
-              </section>
-            )}
 
-            {/* REVIEWS */}
-            {activeTab === "Reviews" && (
-              <section className="he-section-card he-reviews-tab">
-                <div className="he-section-heading">
-                  <div>
-                    <span className="he-eyebrow">Feedback</span>
-                    <h2>Client reviews</h2>
-                    <p>
-                      What couples and hosts say about working
-                      with this vendor.
-                    </p>
-                  </div>
+                {mediaFilter === "All" ||
+                mediaFilter === "Photos" ? (
+                  <div className="he-photo-mosaic">
+                    {gallery.map((image, index) => (
+                      <button
+                        key={image}
+                        className="he-photo-tile"
+                        onClick={() => {
+                          setActiveImage(index);
+                          setLightbox(true);
+                        }}
+                      >
+                        <img
+                          src={image}
+                          alt={`${vendor.fullName} gallery ${
+                            index + 1
+                          }`}
+                          onError={(e) => {
+                            e.currentTarget.src = "/preview.png";
+                          }}
+                        />
 
-                  <span className="he-count-pill">
-                    {vendor.reviewCount} reviews
-                  </span>
-                </div>
-
-                <div className="he-review-banner">
-                  <div className="he-review-score">
-                    <span>Overall rating</span>
-                    <strong>{vendor.rating}</strong>
-                    <div className="he-review-stars">
-                      ★★★★★
-                    </div>
-                    <small>
-                      Based on {vendor.reviewCount} reviews
-                    </small>
-                  </div>
-
-                  <div className="he-review-bars">
-                    {[
-                      ["Quality", "95%"],
-                      ["Service", "92%"],
-                      ["Communication", "94%"],
-                      ["Value", "90%"],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <span>{label}</span>
-
-                        <div className="he-bar">
-                          <span style={{ width: value }} />
-                        </div>
-
-                        <strong>{value}</strong>
-                      </div>
+                        <span className="he-photo-overlay">
+                          <Camera size={16} />
+                          View media
+                        </span>
+                      </button>
                     ))}
                   </div>
-                </div>
-
-                <div className="he-review-wall">
-                  {reviews.map((review, index) => (
-                    <article
-                      className={`he-review-quote ${
-                        index === 0 ? "is-featured" : ""
-                      }`}
-                      key={review.name}
-                    >
-                      <span
-                        className="he-review-mark"
-                        aria-hidden="true"
-                      >
-                        “
-                      </span>
-
-                      <p>{review.text}</p>
-
-                      <footer>
-                        <span className="he-review-avatar">
-                          {review.name.charAt(0)}
-                        </span>
-
-                        <div>
-                          <strong>{review.name}</strong>
-                          <small>
-                            {review.title} · ★★★★★
-                          </small>
-                        </div>
-
-                        <BadgeCheck size={16} />
-                      </footer>
-                    </article>
-                  ))}
-                </div>
-
-                <div className="he-review-cta">
-                  <div>
-                    <strong>
-                      Booked {vendor.fullName}?
-                    </strong>
-                    <span>
-                      Share your experience to help other hosts.
+                ) : (
+                  <div className="he-media-empty">
+                    <span className="he-media-empty-icon">
+                      <ActiveMediaIcon size={26} />
                     </span>
-                  </div>
 
-                  <button
-                    onClick={() => requireLogin("Writing a review")}
-                  >
-                    Write a review
-                    <ArrowRight size={15} />
-                  </button>
-                </div>
+                    <h3>No {mediaFilter.toLowerCase()} yet</h3>
+
+                    <p>
+                      {mediaEmptyCopy[mediaFilter] ||
+                        "This media will appear here once the vendor uploads it."}
+                    </p>
+                  </div>
+                )}
               </section>
             )}
           </div>

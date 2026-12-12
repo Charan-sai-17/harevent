@@ -15,6 +15,7 @@ import {
   FileCheck2,
   FileText,
   Globe,
+  Hash,
   Headphones,
   History,
   Image as ImageIcon,
@@ -23,6 +24,7 @@ import {
   LayoutDashboard,
   Layers,
   Lightbulb,
+  Lock,
   LogOut,
   Mail,
   MapPin,
@@ -942,7 +944,13 @@ export default function VendorDashboard() {
     return {
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
+    vendorId: session?.vendorId || "HE-VN-2026-0148",
     category: initialCategory,
+    subcategories: [
+      "Mandap Decoration",
+      "Floral Installations",
+      "Stage & Entrance Decor",
+    ],
     profilePhoto: "/Golden Mandap Wedding Ceremony.png",
     typicalResponseTime: "Within 6 hours",
     mobile: initialTenDigitPhone,
@@ -966,6 +974,8 @@ export default function VendorDashboard() {
   const [accountErrors, setAccountErrors] = useState({});
   const [cityDraft, setCityDraft] = useState("");
   const [cityError, setCityError] = useState("");
+  const [subcategoryDraft, setSubcategoryDraft] = useState("");
+  const [subcategoryError, setSubcategoryError] = useState("");
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
 
   // Account Manage — Services (Service Name only, NO price / main-service label)
@@ -1338,6 +1348,33 @@ export default function VendorDashboard() {
     }));
     setCityDraft("");
     setCityError("");
+  }
+
+  function handleAddSubcategory(event) {
+    event.preventDefault();
+    const trimmed = subcategoryDraft.trim();
+    if (!trimmed) {
+      setSubcategoryError("Enter a subcategory");
+      return;
+    }
+    if (!/^[a-zA-Z\s&.,'/-]{2,50}$/.test(trimmed)) {
+      setSubcategoryError("Subcategory can only contain letters");
+      return;
+    }
+    if (
+      account.subcategories.some(
+        (item) => item.toLowerCase() === trimmed.toLowerCase(),
+      )
+    ) {
+      setSubcategoryError("Subcategory already added");
+      return;
+    }
+    setAccount((prev) => ({
+      ...prev,
+      subcategories: [...prev.subcategories, trimmed],
+    }));
+    setSubcategoryDraft("");
+    setSubcategoryError("");
   }
 
   function handleSelectLead(item) {
@@ -2034,6 +2071,9 @@ export default function VendorDashboard() {
                 <p className="truncate text-[12px] text-[#778DA9]">
                   {account.category}
                 </p>
+                <p className="truncate text-[11px] font-medium text-[#778DA9]/80">
+                  {account.vendorId}
+                </p>
                 <span
                   className={`mt-1 inline-flex w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     vendorApproved ? "vd-badge-accepted" : "vd-badge-pending"
@@ -2339,6 +2379,10 @@ export default function VendorDashboard() {
                           <h2 className="mt-0.5 text-[24px] font-bold leading-snug tracking-tight text-[#0D1B2A] sm:text-[26px]">
                             {account.businessName}
                           </h2>
+                          <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-[#778DA9]">
+                            <Hash size={12} />
+                            Vendor ID: {account.vendorId}
+                          </p>
                         </div>
                       </div>
 
@@ -3005,25 +3049,35 @@ export default function VendorDashboard() {
                         )}
                       </label>
 
-                      <div className="block">
+                      <label className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Primary Vendor Category
+                          Years of Experience <span className="text-[#dc2626]">*</span>
                         </span>
-                        <VendorDropdown
-                          value={account.category}
-                          onChange={(nextCategory) => {
-                            setAccount({ ...account, category: nextCategory });
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={account.experienceYears}
+                          onChange={(e) => {
+                            setAccount({
+                              ...account,
+                              experienceYears: digitsOnly(e.target.value),
+                            });
                             setAccountErrors((err) => ({
                               ...err,
-                              category: "",
+                              experienceYears: "",
                             }));
                           }}
-                          options={PRIMARY_VENDOR_CATEGORIES}
-                          ariaLabel="Primary Vendor Category"
-                          error={Boolean(accountErrors.category)}
-                          className="mt-1.5"
+                          className={`vd-input mt-1.5 h-10 px-3 tabular-nums ${
+                            accountErrors.experienceYears ? "is-error" : ""
+                          }`}
                         />
-                      </div>
+                        {accountErrors.experienceYears && (
+                          <p className="vd-error-text">
+                            {accountErrors.experienceYears}
+                          </p>
+                        )}
+                      </label>
 
                       {/* Typical Response Time */}
                       <div className="block">
@@ -3073,35 +3127,87 @@ export default function VendorDashboard() {
                         )}
                       </label>
 
-                      <label className="block">
+                      <div className="block">
                         <span className="text-[13px] font-semibold text-[#415A77]">
-                          Years of Experience <span className="text-[#dc2626]">*</span>
+                          Primary Vendor Category
                         </span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={2}
-                          value={account.experienceYears}
-                          onChange={(e) => {
-                            setAccount({
-                              ...account,
-                              experienceYears: digitsOnly(e.target.value),
-                            });
-                            setAccountErrors((err) => ({
-                              ...err,
-                              experienceYears: "",
-                            }));
-                          }}
-                          className={`vd-input mt-1.5 h-10 px-3 tabular-nums ${
-                            accountErrors.experienceYears ? "is-error" : ""
-                          }`}
-                        />
-                        {accountErrors.experienceYears && (
-                          <p className="vd-error-text">
-                            {accountErrors.experienceYears}
-                          </p>
-                        )}
-                      </label>
+                        <div
+                          className="mt-1.5 flex h-10 select-none items-center justify-between gap-2 rounded-[10px] border border-[#E0E1DD] bg-[#F4F5F3] px-3 text-[14px] text-[#415A77]"
+                          aria-label="Primary Vendor Category (fixed at registration)"
+                        >
+                          <span className="truncate">
+                            {account.category}
+                          </span>
+                          <Lock size={14} className="shrink-0 text-[#778DA9]" />
+                        </div>
+                        <p className="mt-1 text-[12px] text-[#778DA9]">
+                          Set during registration and cannot be changed.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Subcategories */}
+                    <div className="mt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-[#415A77]">
+                          Subcategories
+                        </span>
+                        <span className="text-[12px] text-[#778DA9]">
+                          Multiple selections allowed
+                        </span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        {account.subcategories.map((subcategory) => (
+                          <span
+                            key={subcategory}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-medium text-[#0D1B2A]"
+                          >
+                            <Layers size={13} className="text-[#415A77]" />
+                            {subcategory}
+                            {account.subcategories.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAccount((prev) => ({
+                                    ...prev,
+                                    subcategories: prev.subcategories.filter(
+                                      (item) => item !== subcategory,
+                                    ),
+                                  }))
+                                }
+                                className="text-[#778DA9] hover:text-[#0D1B2A]"
+                                aria-label={`Remove ${subcategory}`}
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </span>
+                        ))}
+                        <form
+                          onSubmit={handleAddSubcategory}
+                          className="flex gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            value={subcategoryDraft}
+                            onChange={(e) => {
+                              setSubcategoryDraft(e.target.value);
+                              setSubcategoryError("");
+                            }}
+                            placeholder="+ Add subcategory"
+                            className="vd-input h-8.5 w-40 px-2.5 text-[13px]"
+                          />
+                          <button
+                            type="submit"
+                            className="vd-btn-secondary h-8.5 px-3 text-[13px]"
+                          >
+                            Add
+                          </button>
+                        </form>
+                      </div>
+                      {subcategoryError && (
+                        <p className="vd-error-text">{subcategoryError}</p>
+                      )}
                     </div>
 
                     {/* Structured Business Address: State, District, City, Street, PIN Code */}
