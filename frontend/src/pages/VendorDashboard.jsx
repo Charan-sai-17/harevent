@@ -24,7 +24,6 @@ import {
   LayoutDashboard,
   Layers,
   Lightbulb,
-  Lock,
   LogOut,
   Mail,
   MapPin,
@@ -675,6 +674,150 @@ const INITIAL_BOOKING_HISTORY = [
   },
 ];
 
+function localDateKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatViewDate(key) {
+  return new Date(`${key}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+const INITIAL_PROFILE_VIEWS = [
+  {
+    id: "pv-1",
+    name: "Ananya Deshmukh",
+    phone: "9820451230",
+    city: "Pune",
+    source: "Search results",
+    date: localDateKey(0),
+    time: "10:42 AM",
+  },
+  {
+    id: "pv-2",
+    name: "Rohan Kulkarni",
+    phone: "9765088412",
+    city: "Pune",
+    source: "Category listing",
+    date: localDateKey(0),
+    time: "11:18 AM",
+  },
+  {
+    id: "pv-3",
+    name: "Sneha Patil",
+    phone: "9890214455",
+    city: "Mumbai",
+    source: "Direct profile link",
+    date: localDateKey(0),
+    time: "1:05 PM",
+  },
+  {
+    id: "pv-4",
+    name: "Arjun Mehta",
+    phone: "9920147788",
+    city: "Pune",
+    source: "Search results",
+    date: localDateKey(0),
+    time: "4:36 PM",
+  },
+  {
+    id: "pv-5",
+    name: "Kavita Sharma",
+    phone: "9845567712",
+    city: "Mumbai",
+    source: "Category listing",
+    date: localDateKey(1),
+    time: "9:24 AM",
+  },
+  {
+    id: "pv-6",
+    name: "Devika Rao",
+    phone: "9701223344",
+    city: "Pune",
+    source: "Search results",
+    date: localDateKey(1),
+    time: "2:10 PM",
+  },
+  {
+    id: "pv-7",
+    name: "Nikhil Joshi",
+    phone: "9822334455",
+    city: "Pune",
+    source: "Direct profile link",
+    date: localDateKey(1),
+    time: "6:48 PM",
+  },
+  {
+    id: "pv-8",
+    name: "Meera Iyer",
+    phone: "9966778899",
+    city: "Mumbai",
+    source: "Search results",
+    date: localDateKey(2),
+    time: "12:32 PM",
+  },
+  {
+    id: "pv-9",
+    name: "Aditya Rane",
+    phone: "9933445566",
+    city: "Pune",
+    source: "Category listing",
+    date: localDateKey(2),
+    time: "3:55 PM",
+  },
+  {
+    id: "pv-10",
+    name: "Priya Nair",
+    phone: "9877665544",
+    city: "Mumbai",
+    source: "Search results",
+    date: localDateKey(3),
+    time: "11:02 AM",
+  },
+  {
+    id: "pv-11",
+    name: "Sameer Gokhale",
+    phone: "9766112233",
+    city: "Pune",
+    source: "Direct profile link",
+    date: localDateKey(5),
+    time: "5:20 PM",
+  },
+  {
+    id: "pv-12",
+    name: "Tanvi Deshpande",
+    phone: "9822001133",
+    city: "Pune",
+    source: "Category listing",
+    date: localDateKey(6),
+    time: "1:44 PM",
+  },
+  {
+    id: "pv-13",
+    name: "Harsh Vora",
+    phone: "9900112244",
+    city: "Mumbai",
+    source: "Search results",
+    date: localDateKey(8),
+    time: "10:15 AM",
+  },
+  {
+    id: "pv-14",
+    name: "Isha Kulkarni",
+    phone: "9867004455",
+    city: "Pune",
+    source: "Direct profile link",
+    date: localDateKey(12),
+    time: "7:05 PM",
+  },
+];
+
 const MEMBERSHIP_PLANS = [
   {
     id: "Basic",
@@ -974,8 +1117,6 @@ export default function VendorDashboard() {
   const [accountErrors, setAccountErrors] = useState({});
   const [cityDraft, setCityDraft] = useState("");
   const [cityError, setCityError] = useState("");
-  const [subcategoryDraft, setSubcategoryDraft] = useState("");
-  const [subcategoryError, setSubcategoryError] = useState("");
   const [documents, setDocuments] = useState(INITIAL_DOCUMENTS);
 
   // Account Manage — Services (Service Name only, NO price / main-service label)
@@ -1017,6 +1158,12 @@ export default function VendorDashboard() {
   const [selectedLeadId, setSelectedLeadId] = useState(INITIAL_ENQUIRIES[0].id);
   const [replyDraft, setReplyDraft] = useState("");
   const [replyError, setReplyError] = useState("");
+
+  // Leads & Inquiry — View Count sub-tab
+  const [leadTab, setLeadTab] = useState("leads");
+  const [viewRange, setViewRange] = useState("today");
+  const [viewFrom, setViewFrom] = useState(() => localDateKey(6));
+  const [viewTo, setViewTo] = useState(() => localDateKey(0));
 
   // Membership Plans (Basic, Gold, Platinum)
   const [selectedPlanId, setSelectedPlanId] = useState("Basic");
@@ -1268,6 +1415,38 @@ export default function VendorDashboard() {
     );
   }, [bookingHistoryFilter]);
 
+  const filteredProfileViews = useMemo(() => {
+    const today = localDateKey(0);
+    let from = today;
+    let to = today;
+    if (viewRange === "yesterday") {
+      from = localDateKey(1);
+      to = from;
+    } else if (viewRange === "last7") {
+      from = localDateKey(6);
+      to = today;
+    } else if (viewRange === "custom") {
+      from = viewFrom || today;
+      to = viewTo || today;
+    }
+    return INITIAL_PROFILE_VIEWS.filter(
+      (view) => view.date >= from && view.date <= to,
+    ).sort((a, b) => b.date.localeCompare(a.date));
+  }, [viewRange, viewFrom, viewTo]);
+
+  const viewGroups = useMemo(() => {
+    const groups = [];
+    filteredProfileViews.forEach((view) => {
+      const last = groups[groups.length - 1];
+      if (last && last.date === view.date) {
+        last.items.push(view);
+      } else {
+        groups.push({ date: view.date, items: [view] });
+      }
+    });
+    return groups;
+  }, [filteredProfileViews]);
+
   function goToSection(navId, subTab) {
     setActiveNav(navId);
     if (navId === "account") {
@@ -1348,33 +1527,6 @@ export default function VendorDashboard() {
     }));
     setCityDraft("");
     setCityError("");
-  }
-
-  function handleAddSubcategory(event) {
-    event.preventDefault();
-    const trimmed = subcategoryDraft.trim();
-    if (!trimmed) {
-      setSubcategoryError("Enter a subcategory");
-      return;
-    }
-    if (!/^[a-zA-Z\s&.,'/-]{2,50}$/.test(trimmed)) {
-      setSubcategoryError("Subcategory can only contain letters");
-      return;
-    }
-    if (
-      account.subcategories.some(
-        (item) => item.toLowerCase() === trimmed.toLowerCase(),
-      )
-    ) {
-      setSubcategoryError("Subcategory already added");
-      return;
-    }
-    setAccount((prev) => ({
-      ...prev,
-      subcategories: [...prev.subcategories, trimmed],
-    }));
-    setSubcategoryDraft("");
-    setSubcategoryError("");
   }
 
   function handleSelectLead(item) {
@@ -1627,7 +1779,6 @@ export default function VendorDashboard() {
     event.preventDefault();
     if (!brochureFile) {
       brochurePdfInputRef.current?.click();
-      setBrochureError("Please select a PDF brochure file to upload.");
       return;
     }
     const title = brochureTitle.trim() || brochureFile.name;
@@ -2379,9 +2530,11 @@ export default function VendorDashboard() {
                           <h2 className="mt-0.5 text-[24px] font-bold leading-snug tracking-tight text-[#0D1B2A] sm:text-[26px]">
                             {account.businessName}
                           </h2>
-                          <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-[#778DA9]">
-                            <Hash size={12} />
-                            Vendor ID: {account.vendorId}
+                          <p className="mt-1.5">
+                            <span className="vd-badge-pending inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold tracking-wide">
+                              <Hash size={11} />
+                              Vendor ID: {account.vendorId}
+                            </span>
                           </p>
                         </div>
                       </div>
@@ -3132,82 +3285,32 @@ export default function VendorDashboard() {
                           Primary Vendor Category
                         </span>
                         <div
-                          className="mt-1.5 flex h-10 select-none items-center justify-between gap-2 rounded-[10px] border border-[#E0E1DD] bg-[#F4F5F3] px-3 text-[14px] text-[#415A77]"
+                          className="mt-1.5 flex h-10 select-none items-center gap-2 rounded-[10px] border border-[#D5D8D4] bg-white px-3 text-[14px] text-[#0D1B2A]"
                           aria-label="Primary Vendor Category (fixed at registration)"
                         >
                           <span className="truncate">
                             {account.category}
                           </span>
-                          <Lock size={14} className="shrink-0 text-[#778DA9]" />
                         </div>
-                        <p className="mt-1 text-[12px] text-[#778DA9]">
-                          Set during registration and cannot be changed.
-                        </p>
                       </div>
                     </div>
 
                     {/* Subcategories */}
                     <div className="mt-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-[#415A77]">
-                          Subcategories
-                        </span>
-                        <span className="text-[12px] text-[#778DA9]">
-                          Multiple selections allowed
-                        </span>
-                      </div>
+                      <span className="text-[13px] font-semibold text-[#415A77]">
+                        Subcategories
+                      </span>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {account.subcategories.map((subcategory) => (
                           <span
                             key={subcategory}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E1DD] bg-[#F4F5F3] px-3 py-1 text-[13px] font-medium text-[#0D1B2A]"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D5D8D4] bg-white px-3 py-1 text-[13px] font-medium text-[#0D1B2A]"
                           >
                             <Layers size={13} className="text-[#415A77]" />
                             {subcategory}
-                            {account.subcategories.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setAccount((prev) => ({
-                                    ...prev,
-                                    subcategories: prev.subcategories.filter(
-                                      (item) => item !== subcategory,
-                                    ),
-                                  }))
-                                }
-                                className="text-[#778DA9] hover:text-[#0D1B2A]"
-                                aria-label={`Remove ${subcategory}`}
-                              >
-                                <X size={13} />
-                              </button>
-                            )}
                           </span>
                         ))}
-                        <form
-                          onSubmit={handleAddSubcategory}
-                          className="flex gap-1.5"
-                        >
-                          <input
-                            type="text"
-                            value={subcategoryDraft}
-                            onChange={(e) => {
-                              setSubcategoryDraft(e.target.value);
-                              setSubcategoryError("");
-                            }}
-                            placeholder="+ Add subcategory"
-                            className="vd-input h-8.5 w-40 px-2.5 text-[13px]"
-                          />
-                          <button
-                            type="submit"
-                            className="vd-btn-secondary h-8.5 px-3 text-[13px]"
-                          >
-                            Add
-                          </button>
-                        </form>
                       </div>
-                      {subcategoryError && (
-                        <p className="vd-error-text">{subcategoryError}</p>
-                      )}
                     </div>
 
                     {/* Structured Business Address: State, District, City, Street, PIN Code */}
@@ -4267,12 +4370,6 @@ export default function VendorDashboard() {
                     <h2 className="text-[19px] font-bold text-[#0D1B2A]">
                       Digital Brochures &amp; Price Lists
                     </h2>
-                    <p className="text-[14px] text-[#778DA9]">
-                      Upload PDF brochures and rate cards for prospective
-                      clients ({brochures.length} /{" "}
-                      {selectedPlanId === "Basic" ? "0 (Gold/Platinum)" : "5"}{" "}
-                      uploaded).
-                    </p>
                   </div>
 
                   <form
@@ -4293,23 +4390,17 @@ export default function VendorDashboard() {
                         }`}
                       />
 
-                      <label className="vd-btn-secondary h-10 cursor-pointer px-3 md:col-span-3">
-                        <Upload size={14} className="shrink-0" />
-                        <span className="truncate">
-                          {brochureFile ? brochureFile.name : "Choose PDF"}
-                        </span>
-                        <input
-                          ref={brochurePdfInputRef}
-                          type="file"
-                          accept=".pdf,application/pdf"
-                          className="hidden"
-                          onChange={handleSelectBrochurePdf}
-                        />
-                      </label>
+                      <input
+                        ref={brochurePdfInputRef}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        className="hidden"
+                        onChange={handleSelectBrochurePdf}
+                      />
 
                       <button
                         type="submit"
-                        className="vd-btn-primary h-10 px-4 md:col-span-3"
+                        className="vd-btn-primary h-10 px-4 md:col-span-6"
                       >
                         <Upload size={14} className="shrink-0" /> Upload PDF
                       </button>
@@ -4384,6 +4475,37 @@ export default function VendorDashboard() {
           {/* =============================================================== */}
           {activeNav === "leads" && (
             <div className="space-y-4">
+              {/* Sub-tab Strip */}
+              <div className="flex flex-wrap gap-2 border-b border-[#E0E1DD] pb-3">
+                {[
+                  {
+                    id: "leads",
+                    label: "Leads & Inquiry",
+                    icon: MessageSquare,
+                  },
+                  { id: "views", label: "View Count", icon: Eye },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = leadTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setLeadTab(tab.id)}
+                      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[14px] font-medium transition ${
+                        active
+                          ? "bg-[#1B263B] text-white"
+                          : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9] hover:text-[#0D1B2A]"
+                      }`}
+                    >
+                      <Icon size={15} />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {leadTab === "leads" && (
               <div className="vd-card grid min-h-[580px] grid-cols-1 overflow-hidden xl:grid-cols-12">
                 <div className="flex flex-col border-b border-[#E0E1DD] xl:col-span-5 xl:border-b-0 xl:border-r">
                   <div className="space-y-3 border-b border-[#E0E1DD] p-4">
@@ -4617,6 +4739,151 @@ export default function VendorDashboard() {
                   ) : null}
                 </div>
               </div>
+              )}
+
+              {leadTab === "views" && (
+                <div className="vd-card p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E0E1DD] pb-4">
+                    <div>
+                      <h2 className="text-[19px] font-bold text-[#0D1B2A]">
+                        Profile View Count
+                      </h2>
+                      <p className="text-[13px] text-[#778DA9]">
+                        Day-wise record of customers who viewed your
+                        profile.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "today", label: "Today" },
+                        { id: "yesterday", label: "Yesterday" },
+                        { id: "last7", label: "Last 7 Days" },
+                        { id: "custom", label: "Custom Range" },
+                      ].map((range) => (
+                        <button
+                          key={range.id}
+                          type="button"
+                          onClick={() => setViewRange(range.id)}
+                          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition ${
+                            viewRange === range.id
+                              ? "bg-[#1B263B] text-white"
+                              : "border border-[#E0E1DD] bg-white text-[#415A77] hover:border-[#778DA9]"
+                          }`}
+                        >
+                          {range.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {viewRange === "custom" && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-[#415A77]">
+                      <input
+                        type="date"
+                        value={viewFrom}
+                        max={viewTo}
+                        onChange={(e) => setViewFrom(e.target.value)}
+                        className="vd-input h-9 w-auto px-2.5"
+                        aria-label="View count from date"
+                      />
+                      <span>to</span>
+                      <input
+                        type="date"
+                        value={viewTo}
+                        min={viewFrom}
+                        onChange={(e) => setViewTo(e.target.value)}
+                        className="vd-input h-9 w-auto px-2.5"
+                        aria-label="View count to date"
+                      />
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-sm">
+                    <div className="rounded-lg border border-[#E0E1DD] bg-white p-3">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                        Total Views
+                      </p>
+                      <p className="mt-1 text-[22px] font-bold tabular-nums text-[#0D1B2A]">
+                        {filteredProfileViews.length}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#E0E1DD] bg-white p-3">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9]">
+                        Unique Customers
+                      </p>
+                      <p className="mt-1 text-[22px] font-bold tabular-nums text-[#0D1B2A]">
+                        {
+                          new Set(
+                            filteredProfileViews.map((view) => view.phone),
+                          ).size
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 space-y-4">
+                    {viewGroups.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-[#D5D8D4] p-6 text-center">
+                        <p className="text-[14px] font-semibold text-[#0D1B2A]">
+                          No profile views in this range
+                        </p>
+                        <p className="mt-1 text-[13px] text-[#778DA9]">
+                          Try a different filter or date range.
+                        </p>
+                      </div>
+                    ) : (
+                      viewGroups.map((group) => {
+                        const today = localDateKey(0);
+                        const yesterday = localDateKey(1);
+                        const dayLabel =
+                          group.date === today
+                            ? "Today"
+                            : group.date === yesterday
+                              ? "Yesterday"
+                              : formatViewDate(group.date);
+                        return (
+                          <section key={group.date}>
+                            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F5F3] px-3 py-2">
+                              <p className="text-[13px] font-bold text-[#0D1B2A]">
+                                {dayLabel}
+                                <span className="ml-2 text-[12px] font-medium text-[#778DA9]">
+                                  {formatViewDate(group.date)}
+                                </span>
+                              </p>
+                              <span className="text-[12px] font-semibold text-[#415A77]">
+                                {group.items.length}{" "}
+                                {group.items.length === 1 ? "view" : "views"}
+                              </span>
+                            </div>
+                            <div className="mt-2 divide-y divide-[#E0E1DD] rounded-lg border border-[#E0E1DD]">
+                              {group.items.map((view) => (
+                                <div
+                                  key={view.id}
+                                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate text-[14px] font-semibold text-[#0D1B2A]">
+                                      {view.name}
+                                    </p>
+                                    <p className="text-[12.5px] text-[#415A77]">
+                                      +91 {view.phone} · {view.city} ·{" "}
+                                      {view.source}
+                                    </p>
+                                  </div>
+                                  <span className="text-[12px] tabular-nums text-[#778DA9]">
+                                    {view.time}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -4847,8 +5114,7 @@ export default function VendorDashboard() {
                         Booking History
                       </h2>
                       <p className="text-[13px] text-[#778DA9]">
-                        Complete record of confirmed, past completed, and
-                        cancelled bookings.
+                        Confirmed, completed, and cancelled bookings.
                       </p>
                     </div>
                   </div>
@@ -4873,36 +5139,64 @@ export default function VendorDashboard() {
                   </div>
                 </div>
 
+                <div className="hidden grid-cols-[190px_150px_minmax(0,1fr)] gap-4 border-b border-[#E0E1DD] bg-[#F8F9F8] px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#778DA9] sm:grid">
+                  <span>Date</span>
+                  <span>Status</span>
+                  <span>Reason</span>
+                </div>
+
                 <div className="divide-y divide-[#E0E1DD]">
-                  {filteredBookingHistory.map((bk) => (
-                    <div
-                      key={bk.id}
-                      className="flex flex-col justify-between gap-3 px-5 py-4 hover:bg-[#F8F9F8] sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
-                            {bk.id}
+                  {filteredBookingHistory.length === 0 ? (
+                    <div className="px-5 py-8 text-center">
+                      <p className="text-[14px] font-semibold text-[#0D1B2A]">
+                        No bookings in this filter
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#778DA9]">
+                        Try a different status filter.
+                      </p>
+                    </div>
+                  ) : (
+                    filteredBookingHistory.map((bk) => (
+                      <div
+                        key={bk.id}
+                        className="grid grid-cols-1 gap-2 px-5 py-4 transition hover:bg-[#F8F9F8] sm:grid-cols-[190px_150px_minmax(0,1fr)] sm:items-start sm:gap-4"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E0E1DD] bg-white text-[#415A77]">
+                            <CalendarIcon size={14} />
                           </span>
-                          <span className="text-[15px] font-bold text-[#0D1B2A]">
-                            {bk.clientName}
-                          </span>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#778DA9] sm:hidden">
+                              Date
+                            </p>
+                            <p className="text-[14px] font-semibold tabular-nums text-[#0D1B2A]">
+                              {bk.eventDate}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#778DA9] sm:hidden">
+                            Status
+                          </p>
                           <span
-                            className={`rounded px-2.5 py-0.5 text-[12px] font-semibold ${BOOKING_HISTORY_BADGE[bk.status]}`}
+                            className={`inline-flex rounded-md px-2.5 py-1 text-[12px] font-semibold ${BOOKING_HISTORY_BADGE[bk.status]}`}
                           >
                             {bk.status}
                           </span>
                         </div>
-                        <p className="text-[14px] text-[#415A77]">
-                          {bk.eventType} · {bk.city} ·{" "}
-                          <span className="font-medium tabular-nums text-[#0D1B2A]">
-                            {bk.eventDate}
-                          </span>
-                        </p>
-                        <p className="text-[13px] text-[#778DA9]">{bk.notes}</p>
+
+                        <div>
+                          <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[#778DA9] sm:hidden">
+                            Reason
+                          </p>
+                          <p className="text-[13px] leading-relaxed text-[#415A77]">
+                            {bk.notes}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </section>
             </div>
