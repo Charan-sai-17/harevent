@@ -1098,7 +1098,7 @@ export default function VendorDashboard() {
     return {
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
-    vendorId: session?.vendorId || "HE-VN-2026-0148",
+    vendorId: session?.vendorId || "HEV-01",
     category: initialCategory,
     subcategories: [
       "Mandap Decoration",

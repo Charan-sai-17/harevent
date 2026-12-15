@@ -8,7 +8,6 @@ import {
   Building2,
   CalendarDays,
   Camera,
-  Car,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -21,11 +20,8 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Users,
   Video,
-  Wifi,
   X,
-  Zap,
 } from "lucide-react";
 
 import Navbar from "../components/Navbar";
@@ -64,8 +60,7 @@ function toVendorProfile(listing) {
 const tabs = [
   "Overview",
   "Pricing & Packages",
-  "Services",
-  "Amenities",
+  "Service & Facilities",
   "Photos",
 ];
 
@@ -93,17 +88,6 @@ const eventTypes = [
   "Birthday",
   "Corporate",
   "Other",
-];
-
-const defaultAmenities = [
-  { label: "Professional Service", icon: CheckCircle2 },
-  { label: "Verified Vendor", icon: ShieldCheck },
-  { label: "Flexible Packages", icon: Sparkles },
-  { label: "Event Support", icon: Users },
-  { label: "Parking Available", icon: Car },
-  { label: "Wi-Fi", icon: Wifi },
-  { label: "On-site Assistance", icon: Building2 },
-  { label: "Power Backup", icon: Zap },
 ];
 
 const verificationItems = [
@@ -491,19 +475,6 @@ export default function VendorProfile() {
 
   const ActiveMediaIcon = activeMediaTab.icon;
 
-  const amenityGroups = [
-    {
-      title: "Included with every booking",
-      note: "Standard with this vendor",
-      items: defaultAmenities.slice(0, 4),
-    },
-    {
-      title: "Available on request",
-      note: "Subject to your package",
-      items: defaultAmenities.slice(4),
-    },
-  ];
-
   return (
     <div className="he-profile-page">
       <Navbar />
@@ -815,7 +786,7 @@ export default function VendorProfile() {
 
                     <button
                       className="he-spotlight-link"
-                      onClick={() => openTab("Services")}
+                      onClick={() => openTab("Service & Facilities")}
                     >
                       Explore services
                       <ArrowRight size={15} />
@@ -920,15 +891,15 @@ export default function VendorProfile() {
               </section>
             )}
 
-            {/* SERVICES */}
-            {activeTab === "Services" && (
+            {/* SERVICES & FACILITIES */}
+            {activeTab === "Service & Facilities" && (
               <section className="he-section-card he-services-tab">
                 <div className="he-section-heading">
                   <div>
                     <span className="he-eyebrow">
                       What's included
                     </span>
-                    <h2>Services offered</h2>
+                    <h2>Services & facilities</h2>
                     <p>
                       Everything you can book with this vendor.
                     </p>
@@ -961,71 +932,7 @@ export default function VendorProfile() {
               </section>
             )}
 
-            {/* AMENITIES */}
-            {activeTab === "Amenities" && (
-              <section className="he-section-card he-amenities-tab">
-                <div className="he-section-heading">
-                  <div>
-                    <span className="he-eyebrow">Facilities</span>
-                    <h2>Amenities & facilities</h2>
-                    <p>
-                      Available with every booking, subject to
-                      package.
-                    </p>
-                  </div>
 
-                  <span className="he-count-pill">
-                    {defaultAmenities.length} amenities
-                  </span>
-                </div>
-
-                <div className="he-amenity-board">
-                  {amenityGroups.map((group, groupIndex) => (
-                    <div
-                      className="he-amenity-group"
-                      key={group.title}
-                    >
-                      <div className="he-amenity-group-head">
-                        <span className="he-amenity-group-icon">
-                          {groupIndex === 0 ? (
-                            <CheckCircle2 size={18} />
-                          ) : (
-                            <Clock3 size={18} />
-                          )}
-                        </span>
-
-                        <div>
-                          <h3>{group.title}</h3>
-                          <p>{group.note}</p>
-                        </div>
-                      </div>
-
-                      <ul>
-                        {group.items.map(
-                          ({ label, icon: Icon }) => (
-                            <li key={label}>
-                              <span className="he-amenity-row-icon">
-                                <Icon size={17} />
-                              </span>
-
-                              <span>{label}</span>
-
-                              <Check size={15} />
-                            </li>
-                          )
-                        )}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="he-amenity-footnote">
-                  <ShieldCheck size={14} />
-                  Amenities are confirmed by the vendor and may
-                  vary by package.
-                </p>
-              </section>
-            )}
 
             {/* PHOTOS */}
             {activeTab === "Photos" && (
