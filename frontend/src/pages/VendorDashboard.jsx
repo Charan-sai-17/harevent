@@ -74,6 +74,11 @@ const ACCOUNT_SUB_ITEMS = [
   { id: "brochures", label: "Brochures", icon: FileText },
 ];
 
+const LEADS_SUB_ITEMS = [
+  { id: "leads", label: "Leads & Inquiry", icon: MessageSquare },
+  { id: "views", label: "View Count", icon: Eye },
+];
+
 const NAV_GROUPS = [
   {
     title: "WORKSPACE",
@@ -88,7 +93,12 @@ const NAV_GROUPS = [
         icon: Store,
         hasSubmenu: true,
       },
-      { id: "leads", label: "Leads and Inquiry", icon: MessageSquare },
+      {
+        id: "leads",
+        label: "Leads and Inquiry",
+        icon: MessageSquare,
+        hasSubmenu: true,
+      },
       { id: "bookings", label: "Bookings and Calendar", icon: CalendarIcon },
       { id: "plans", label: "Membership and Plans", icon: Crown },
     ],
@@ -1062,6 +1072,7 @@ export default function VendorDashboard() {
   const [activeNav, setActiveNav] = useState("dashboard");
   const [accountTab, setAccountTab] = useState("details");
   const [accountMenuOpen, setAccountMenuOpen] = useState(true);
+  const [leadsMenuOpen, setLeadsMenuOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const notifMenuRef = useRef(null);
@@ -1452,6 +1463,10 @@ export default function VendorDashboard() {
     if (navId === "account") {
       setAccountMenuOpen(true);
       if (subTab) setAccountTab(subTab);
+    }
+    if (navId === "leads") {
+      setLeadsMenuOpen(true);
+      if (subTab) setLeadTab(subTab);
     }
     setMobileMenuOpen(false);
   }
@@ -2255,13 +2270,22 @@ export default function VendorDashboard() {
                   const isActive = activeNav === item.id;
 
                   if (item.hasSubmenu) {
+                    const isAccount = item.id === "account";
+                    const menuOpen = isAccount ? accountMenuOpen : leadsMenuOpen;
+                    const toggleMenu = () =>
+                      isAccount
+                        ? setAccountMenuOpen((o) => !o)
+                        : setLeadsMenuOpen((o) => !o);
+                    const subItems = isAccount ? ACCOUNT_SUB_ITEMS : LEADS_SUB_ITEMS;
+                    const activeSubId = isAccount ? accountTab : leadTab;
+
                     return (
                       <div key={item.id} className="space-y-0.5">
                         <button
                           type="button"
                           onClick={() => {
-                            setAccountMenuOpen((o) => !o);
-                            setActiveNav("account");
+                            toggleMenu();
+                            setActiveNav(item.id);
                           }}
                           className={`vd-nav-item ${isActive ? "is-active" : ""}`}
                         >
@@ -2269,26 +2293,32 @@ export default function VendorDashboard() {
                             <Icon size={16} className="shrink-0" />
                             <span className="truncate">{item.label}</span>
                           </span>
-                          <ChevronDown
-                            size={15}
-                            className={`shrink-0 transition-transform ${
-                              accountMenuOpen ? "rotate-180" : ""
-                            }`}
-                          />
+                          <span className="flex items-center gap-2">
+                            {item.id === "leads" && pendingEnquiryCount > 0 && (
+                              <span className="rounded-full bg-[#dc2626] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-white">
+                                {pendingEnquiryCount}
+                              </span>
+                            )}
+                            <ChevronDown
+                              size={15}
+                              className={`shrink-0 transition-transform ${
+                                menuOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </span>
                         </button>
 
-                        {accountMenuOpen && (
+                        {menuOpen && (
                           <div className="ml-3 space-y-0.5 border-l border-[#1B263B] pl-2.5 pt-0.5">
-                            {ACCOUNT_SUB_ITEMS.map((sub) => {
+                            {subItems.map((sub) => {
                               const SubIcon = sub.icon;
                               const subActive =
-                                activeNav === "account" &&
-                                accountTab === sub.id;
+                                activeNav === item.id && activeSubId === sub.id;
                               return (
                                 <button
                                   key={sub.id}
                                   type="button"
-                                  onClick={() => goToSection("account", sub.id)}
+                                  onClick={() => goToSection(item.id, sub.id)}
                                   className={`vd-subnav-item ${
                                     subActive ? "is-active" : ""
                                   }`}
