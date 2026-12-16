@@ -12,11 +12,11 @@ import NotificationManagement from "./admin/NotificationManagement";
 import ReportsAnalytics from "./admin/ReportsAnalytics";
 import AdminRoles from "./admin/AdminRoles";
 import AdminPlaceholder from "./admin/AdminPlaceholder";
-import { INITIAL_ADMIN_VENDORS, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
+import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
 import "./AdminDashboard.css";
 
 const NAV = [
-  { id: "vendors", label: "Vendor Management", icon: Store, items: ["Vendor Dashboard", "All Vendors", "Vendor Profile Details", "Vendor Approval & Rejection", "Account Management", "Location-wise Vendor Data", "City-wise Performance", "KYC & Document Verification", "Vendor Complaints & Reports", "Vendor ID Management"] },
+  { id: "vendors", label: "Vendor Management", icon: Store, items: ["Approval Center", "All Vendors", "Location Wise Data"] },
   { id: "customers", label: "Customer Management", icon: Users, items: ["Customer Dashboard", "All Customers", "Customer Profile Details", "Location-wise Customer Details", "Customer Account Management", "Search & Filter", "Export Customer List"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Event Category Management", "Vendor Category Management", "Subcategory Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
@@ -33,11 +33,12 @@ function formatDate(date) { return date.toLocaleDateString("en-IN", { weekday: "
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeModule, setActiveModule] = useState("vendors");
-  const [activeSub, setActiveSub] = useState("Vendor Dashboard");
+  const [activeSub, setActiveSub] = useState("Approval Center");
   const [openModules, setOpenModules] = useState(() => new Set());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [vendors, setVendors] = useState(INITIAL_ADMIN_VENDORS);
+  const [profileChanges, setProfileChanges] = useState(INITIAL_PROFILE_CHANGES);
   const [customers, setCustomers] = useState(INITIAL_ADMIN_CUSTOMERS);
   const [eventCategories, setEventCategories] = useState(INITIAL_EVENT_CATEGORIES);
   const [vendorCategories, setVendorCategories] = useState(INITIAL_VENDOR_CATEGORIES);
@@ -50,7 +51,7 @@ export default function AdminDashboard() {
     if (!authed) navigate("/admin/login", { replace: true });
   }, [navigate]);
 
-  const pendingCount = useMemo(() => vendors.filter((v) => v.status === "Pending" || v.approval === "Pending").length, [vendors]);
+  const pendingCount = useMemo(() => vendors.filter((v) => ["pending", "under_review", "request_changes", "resubmitted"].includes(v.workflowStage)).length + profileChanges.filter((change) => change.status === "pending").length, [vendors, profileChanges]);
   const activeModuleLabel = NAV.find((n) => n.id === activeModule)?.label || "";
 
   function toggleModule(id) { setOpenModules((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }
@@ -58,7 +59,7 @@ export default function AdminDashboard() {
 
   function renderContent() {
     const key = `${activeModule}-${activeSub}`;
-    if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} vendors={vendors} setVendors={setVendors} />;
+    if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
     if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} customers={customers} setCustomers={setCustomers} />;
     if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
