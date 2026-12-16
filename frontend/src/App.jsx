@@ -22,6 +22,8 @@ import NotFound from "./pages/NotFound";
 import Search from "./pages/Search";
 import VendorCategoryLanding from "./pages/VendorCategoryLanding";
 import VendorCategories from "./pages/VendorCategories";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminLogin from "./pages/AdminLogin";
 import VendorDashboard from "./pages/VendorDashboard";
 import VendorProfile from "./pages/VendorProfile";
 import VerifyOTP from "./pages/VerifyOTP";
@@ -173,6 +175,8 @@ function App() {
               path="/vendor"
               element={<Navigate to="/vendor-dashboard" replace />}
             />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/search" element={<Search />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
@@ -190,7 +194,8 @@ function App() {
 
 function ChatbotLauncher({ isChecklistOpen, isChatbotOpen, setIsChatbotOpen }) {
   const { pathname } = useLocation();
-  const isVendorStudio = pathname.startsWith("/vendor-dashboard");
+  const isVendorStudio =
+    pathname.startsWith("/vendor-dashboard") || pathname.startsWith("/admin");
 
   if (isVendorStudio || isChecklistOpen) return null;
 

@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { BadgeCheck, BarChart3, Bell, Calendar, ChevronDown, FileCheck2, Layers, Megaphone, Menu, Shield, Store, Users, Wallet, X } from "lucide-react";
+import VendorManagement from "./admin/VendorManagement";
+import CustomerManagement from "./admin/CustomerManagement";
+import CategoryManagement from "./admin/CategoryManagement";
+import LeadManagement from "./admin/LeadManagement";
+import SubscriptionPackages from "./admin/SubscriptionPackages";
+import PaymentFinance from "./admin/PaymentFinance";
+import AdvertiseManagement from "./admin/AdvertiseManagement";
+import NotificationManagement from "./admin/NotificationManagement";
+import ReportsAnalytics from "./admin/ReportsAnalytics";
+import AdminRoles from "./admin/AdminRoles";
+import AdminPlaceholder from "./admin/AdminPlaceholder";
+import { INITIAL_ADMIN_VENDORS, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
+import "./AdminDashboard.css";
+
+const NAV = [
+  { id: "vendors", label: "Vendor Management", icon: Store, items: ["Vendor Dashboard", "All Vendors", "Vendor Profile Details", "Vendor Approval & Rejection", "Account Management", "Location-wise Vendor Data", "City-wise Performance", "KYC & Document Verification", "Vendor Complaints & Reports", "Vendor ID Management"] },
+  { id: "customers", label: "Customer Management", icon: Users, items: ["Customer Dashboard", "All Customers", "Customer Profile Details", "Location-wise Customer Details", "Customer Account Management", "Search & Filter", "Export Customer List"] },
+  { id: "categories", label: "Category Management", icon: Layers, items: ["Event Category Management", "Vendor Category Management", "Subcategory Management"] },
+  { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
+  { id: "subscriptions", label: "Subscription & Packages", icon: BadgeCheck, items: ["Subscription Dashboard", "Package Management", "Vendor Subscriptions", "Subscription Management", "Subscription Reports", "Dynamic Pricing", "Category-wise Pricing"] },
+  { id: "payments", label: "Payment & Finance", icon: Wallet, items: ["Payment Dashboard", "Transaction Management", "Subscription Payments", "Reports & Tax"] },
+  { id: "advertise", label: "Advertise Management", icon: Megaphone, items: ["Advertise Management"] },
+  { id: "notifications", label: "Notification Management", icon: Bell, items: ["New Registration Alerts", "Customer & Enquiry Alerts", "Payment & Finance Alerts", "Subscription Alerts", "Admin Notification Settings"] },
+  { id: "reports", label: "Reports & Analytics", icon: BarChart3, items: ["Vendor Reports", "Customer Reports", "Booking Reports", "Financial Reports"] },
+  { id: "roles", label: "Admin Roles", icon: Shield, items: ["Admin Roles"] },
+];
+
+function formatDate(date) { return date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+
+export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const [activeModule, setActiveModule] = useState("vendors");
+  const [activeSub, setActiveSub] = useState("Vendor Dashboard");
+  const [openModules, setOpenModules] = useState(() => new Set());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [vendors, setVendors] = useState(INITIAL_ADMIN_VENDORS);
+  const [customers, setCustomers] = useState(INITIAL_ADMIN_CUSTOMERS);
+  const [eventCategories, setEventCategories] = useState(INITIAL_EVENT_CATEGORIES);
+  const [vendorCategories, setVendorCategories] = useState(INITIAL_VENDOR_CATEGORIES);
+  const [subcategories, setSubcategories] = useState(INITIAL_SUBCATEGORIES);
+  const [leads, setLeads] = useState(INITIAL_LEADS);
+  const [leadAssignments, setLeadAssignments] = useState(INITIAL_LEAD_ASSIGNMENTS);
+
+  useEffect(() => {
+    const authed = localStorage.getItem("harevent_admin_auth") === "1";
+    if (!authed) navigate("/admin/login", { replace: true });
+  }, [navigate]);
+
+  const pendingCount = useMemo(() => vendors.filter((v) => v.status === "Pending" || v.approval === "Pending").length, [vendors]);
+  const activeModuleLabel = NAV.find((n) => n.id === activeModule)?.label || "";
+
+  function toggleModule(id) { setOpenModules((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }
+  function openSub(moduleId, sub) { setActiveModule(moduleId); setActiveSub(sub); setOpenModules((prev) => new Set(prev).add(moduleId)); setMobileMenuOpen(false); }
+
+  function renderContent() {
+    const key = `${activeModule}-${activeSub}`;
+    if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} vendors={vendors} setVendors={setVendors} />;
+    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} customers={customers} setCustomers={setCustomers} />;
+    if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} />;
+    if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
+    if (activeModule === "subscriptions") return <SubscriptionPackages key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "payments") return <PaymentFinance key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "advertise") return <AdvertiseManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "notifications") return <NotificationManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "reports") return <ReportsAnalytics key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "roles") return <AdminRoles key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    return <AdminPlaceholder key={key} title={activeSub} moduleLabel={activeModuleLabel} />;
+  }
+
+  return (
+    <div className="ad-shell">
+      {mobileMenuOpen && <div className="ad-overlay ad-mobile-only" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
+      <aside className={`ad-sidebar ${mobileMenuOpen ? "is-open" : ""}`}>
+        <div className="ad-sidebar-head">
+          <Link to="/" className="ad-brand-mark" aria-label="HarEvent home" onClick={() => setMobileMenuOpen(false)}><span className="ad-brand-icon">H</span><span><span className="ad-brand-name">HarEvent</span><span className="ad-brand-sub">Admin Console</span></span></Link>
+          <button type="button" className="ad-icon-btn ad-mobile-only" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
+        </div>
+        <nav className="ad-nav" aria-label="Admin navigation">
+          <p className="ad-nav-label">Main Navigation</p>
+          {NAV.map((group) => {
+            const Icon = group.icon;
+            const isOpen = openModules.has(group.id);
+            const isActiveModule = activeModule === group.id;
+            const badge = group.id === "vendors" ? pendingCount : 0;
+            return (
+              <div key={group.id} className="ad-nav-group">
+                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} onClick={() => { toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); }}>
+                  <Icon size={18} className="ad-nav-icon" />
+                  <span className="ad-nav-text">{group.label}</span>
+                  {badge > 0 && <span className="ad-nav-count">{badge}</span>}
+                  <ChevronDown size={15} className={`ad-nav-caret ${isOpen ? "is-open" : ""}`} />
+                </button>
+                {isOpen && <div className="ad-subnav">{group.items.map((sub) => { const active = activeModule === group.id && activeSub === sub; return <button key={sub} type="button" className={`ad-subnav-item ${active ? "is-active" : ""}`} onClick={() => openSub(group.id, sub)}>{sub}</button>; })}</div>}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="ad-sidebar-foot">
+          <div className="ad-admin-card"><div className="ad-admin-avatar">AD</div><div style={{ minWidth: 0 }}><p className="ad-admin-name">Admin</p><p className="ad-admin-role">HarEvent Team</p></div></div>
+          <button type="button" className="ad-logout-btn" onClick={() => { localStorage.removeItem("harevent_admin_auth"); localStorage.removeItem("harevent_admin_user"); navigate("/admin/login", { replace: true }); }}>Logout</button>
+        </div>
+      </aside>
+      <div className="ad-main">
+        <header className="ad-topbar">
+          <div className="ad-topbar-left">
+            <button type="button" className="ad-menu-btn ad-mobile-only" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
+            <div className="ad-topbar-titles"><p className="ad-page-eyebrow">Admin Panel / {activeModuleLabel}</p><h1 className="ad-page-title">{activeSub}</h1></div>
+          </div>
+          <div className="ad-topbar-right"><span className="ad-date-pill"><Calendar size={15} />{formatDate(new Date())}</span></div>
+        </header>
+        <main className="ad-content">{renderContent()}</main>
+      </div>
+    </div>
+  );
+}
