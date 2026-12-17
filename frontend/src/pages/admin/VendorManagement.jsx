@@ -25,15 +25,6 @@ const DOC_COLORS = {
   businessLicense: ["#5f7268", "#f1f5f2"],
 };
 
-function initials(name) {
-  return String(name || "")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
-}
-
 const fmtMoney = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 const fmtDate = (value) => {
   if (!value) return "—";
@@ -420,7 +411,7 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
   }
 
   function exportVendors() {
-    const header = ["Reference ID", "Public Vendor ID", "Business Name", "Owner", "Category", "City", "Phone", "Email", "Approval", "Account Status", "KYC"];
+    const header = ["Vendor ID", "Public Vendor ID", "Business Name", "Owner", "Category", "City", "Phone", "Email", "Approval", "Account Status", "KYC"];
     const rows = filteredVendors.map((vendor) => [reference(vendor), vendor.publicVendorId || "Not assigned", vendor.businessName, vendor.owner, vendor.category, vendor.city, vendor.phone, vendor.email, STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage, vendor.status, vendor.kycStatus]);
     const csv = [header, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -463,13 +454,13 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
         <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Changes requested", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => setQueueFilter(filter)}>{filter}</button>)}</div></div>
         <div className="ad-table-wrap">
           <table className="ad-table">
-            <thead><tr><th>Case</th><th>Reference</th><th>Vendor</th><th>Category / City</th><th>Submitted</th><th>Completeness</th><th>KYC</th><th>Stage</th><th>Action</th></tr></thead>
+            <thead><tr><th>Case</th><th>Vendor ID</th><th>Business / Owner</th><th>Category / City</th><th>Submitted</th><th>Completeness</th><th>KYC</th><th>Stage</th><th>Action</th></tr></thead>
             <tbody>
               {filteredQueue.length === 0 ? <tr><td colSpan={9}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
                 <tr key={item.key}>
                   <td><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-approved"}`}>{item.type}</span></td>
-                  <td><button type="button" className="vm-ref" onClick={() => copyReference(item.reference)}>{item.reference}<Copy size={12} /></button></td>
-                  <td><div className="ad-vendor-cell"><span className="ad-vendor-avatar">{initials(item.businessName)}</span><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.owner}</p></div></div></td>
+                  <td><button type="button" className="vm-ref" onClick={() => copyReference(reference(item.vendor) || item.reference)}>{reference(item.vendor) || item.reference}<Copy size={12} /></button></td>
+                  <td><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.owner}</p></div></td>
                   <td>{item.category}<p className="ad-vendor-meta">{item.city}</p></td>
                   <td>{fmtDate(item.submittedAt)}</td>
                   <td><span className={`ad-badge ${item.completeness >= 80 ? "is-approved" : "is-pending"}`}>{item.completeness}%</span></td>
@@ -509,8 +500,8 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
             <tbody>
               {filteredVendors.length === 0 ? <tr><td colSpan={10}><div className="ad-empty">No vendors found.</div></td></tr> : filteredVendors.map((vendor) => (
                 <tr key={vendor.vendorId}>
-                  <td><button type="button" className="vm-ref" onClick={() => copyReference(reference(vendor))}>{reference(vendor)}<Copy size={12} /></button><p className="ad-vendor-meta">{vendor.publicVendorId ? "Public ID" : "Application ID"}</p></td>
-                  <td><div className="ad-vendor-cell"><span className="ad-vendor-avatar">{initials(vendor.businessName)}</span><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{vendor.owner}</p></div></div></td>
+                  <td><button type="button" className="vm-ref" onClick={() => copyReference(reference(vendor))}>{reference(vendor)}<Copy size={12} /></button></td>
+                  <td><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{vendor.owner}</p></div></td>
                   <td>{vendor.category}</td>
                   <td>{vendor.city}</td>
                   <td><p style={{ margin: 0 }}>+91 {vendor.phone}</p><p className="ad-vendor-meta">{vendor.email}</p></td>
@@ -720,7 +711,7 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
     return (
       <>
         <div className="vm-drawer-head">
-          <div className="vm-drawer-title"><span className="ad-vendor-avatar">{initials(change.businessName)}</span><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
+          <div className="vm-drawer-title"><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
           <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
         </div>
         {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
@@ -729,7 +720,7 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
             <div className="vm-section-head"><div><h3>Approved value vs proposed value</h3><p>Approve applies only the fields shown below.</p></div><span className={`ad-badge ${stageTone(change.status)}`}>{STAGE_LABELS[change.status] || change.status}</span></div>
             <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Field</th><th>Current</th><th>Proposed</th></tr></thead><tbody>{Object.entries(change.changes || {}).map(([field, value]) => <tr key={field}><td><strong>{getChangeLabel(field)}</strong></td><td>{String(getCurrentValue(vendor || {}, field))}</td><td><strong style={{ color: "#621421" }}>{field === "startingPrice" ? fmtMoney(value) : String(value ?? "—")}</strong></td></tr>)}</tbody></table></div>
           </div>
-          {vendor && renderKeyValue("Linked vendor", [["Reference ID", reference(vendor)], ["Public Vendor ID", vendor.publicVendorId || "Not assigned"], ["Category", vendor.category], ["City", vendor.city], ["KYC", vendor.kycStatus]])}
+          {vendor && renderKeyValue("Linked vendor", [["Vendor ID", reference(vendor)], ["Category", vendor.category], ["City", vendor.city], ["KYC", vendor.kycStatus]])}
           {change.rejectionReason && <div className="vm-request-note"><AlertTriangle size={16} /><div><strong>Last decision note</strong><p>{change.rejectionReason}</p></div></div>}
         </div>
         <div className="vm-drawer-foot">
@@ -750,15 +741,15 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
           {selectedChange ? renderChangeDrawer(selectedChange) : selectedVendor ? (
             <>
               <div className="vm-drawer-head">
-                <div className="vm-drawer-title"><span className="ad-vendor-avatar">{initials(selectedVendor.businessName)}</span><div><p className="ad-page-eyebrow">Vendor review · {selectedVendor.applicationId}</p><h2>{selectedVendor.businessName}</h2><p>{selectedVendor.owner} · {selectedVendor.category} · {selectedVendor.city}</p></div></div>
+                <div className="vm-drawer-title"><div><p className="ad-page-eyebrow">Vendor review · {reference(selectedVendor)}</p><h2>{selectedVendor.businessName}</h2><p>{selectedVendor.owner} · {selectedVendor.category} · {selectedVendor.city}</p></div></div>
                 <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
               </div>
               <div className="vm-id-strip">
-                <div><span>Public Vendor ID</span><button type="button" onClick={() => copyReference(selectedVendor.publicVendorId)}>{selectedVendor.publicVendorId || "Not assigned yet"}{selectedVendor.publicVendorId && <Copy size={12} />}</button></div>
-                <div><span>Application ID</span><button type="button" onClick={() => copyReference(selectedVendor.applicationId)}>{selectedVendor.applicationId}<Copy size={12} /></button></div>
+                <div><span>Vendor ID</span><button type="button" onClick={() => copyReference(reference(selectedVendor))}>{reference(selectedVendor)}<Copy size={12} /></button></div>
                 <div><span>Approval</span><span className={`ad-badge ${stageTone(selectedVendor.workflowStage)}`}>{STAGE_LABELS[selectedVendor.workflowStage] || selectedVendor.workflowStage}</span></div>
                 <div><span>Account</span><span className={`ad-badge ${selectedVendor.status === "Active" ? "is-approved" : selectedVendor.status === "Suspended" ? "is-rejected" : "is-pending"}`}>{selectedVendor.status}</span></div>
                 <div><span>Plan</span><span className="ad-badge is-pending">{selectedVendor.plan}</span></div>
+                <div><span>KYC</span><span className={`ad-badge ${docTone(selectedVendor.documents?.pan?.status)}`}>{docLabel(selectedVendor.documents?.pan?.status)}</span></div>
               </div>
               {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
               <div className="vm-tabs">
@@ -837,9 +828,115 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
     );
   }
 
+  function renderOverview() {
+    const totalRevenue = vendors.reduce((sum, v) => sum + Number(v.revenue || 0), 0);
+    const totalLeads = vendors.reduce((sum, v) => sum + Number(v.leadsReceived || 0), 0);
+    const converted = vendors.reduce((sum, v) => sum + Number(v.convertedLeads || 0), 0);
+    const kycPending = vendors.filter((v) => v.documents?.pan?.status === "uploaded").length;
+    const kycMissing = vendors.filter((v) => !v.documents?.pan?.status || v.documents?.pan?.status === "not_submitted").length;
+    const paidVendors = vendors.filter((v) => v.planType === "Paid").length;
+    const needsAction = vendors
+      .filter((v) => ["pending", "resubmitted", "request_changes", "under_review"].includes(v.workflowStage))
+      .map((v) => ({ vendor: v, missing: getCompletion(v).missing.slice(0, 2), reason: v.requestNotes || (v.documents?.pan?.status === "uploaded" ? "PAN uploaded, needs verification" : "Application waiting for review") }))
+      .slice(0, 6);
+    const categoryRows = Object.values(vendors.reduce((acc, v) => {
+      const key = v.category || "Other";
+      acc[key] = acc[key] || { category: key, total: 0, active: 0, pending: 0 };
+      acc[key].total += 1;
+      if (v.status === "Active") acc[key].active += 1;
+      if (["pending", "resubmitted", "under_review"].includes(v.workflowStage)) acc[key].pending += 1;
+      return acc;
+    }, {})).sort((a, b) => b.total - a.total).slice(0, 6);
+    const kycRows = [
+      ["PAN verified", vendors.filter((v) => v.documents?.pan?.status === "verified").length, "is-approved"],
+      ["PAN uploaded (review needed)", kycPending, "is-pending"],
+      ["PAN missing", kycMissing, "is-rejected"],
+      ["GST verified", vendors.filter((v) => v.documents?.gst?.status === "verified").length, "is-approved"],
+      ["Business proof verified", vendors.filter((v) => v.documents?.businessLicense?.status === "verified").length, "is-approved"],
+    ];
+    return (
+      <>
+        <section className="ad-kpi-grid">
+          {[
+            ["Total vendors", counts.total, Store, "is-plum", "All vendor records"],
+            ["Needs review", counts.newApplications + counts.resubmitted + counts.profileChanges, Clipboard, "is-maroon", "Applications + profile changes"],
+            ["Active / live", counts.active, BadgeCheck, "is-sage", "Currently active accounts"],
+            ["KYC pending verify", kycPending, FileText, "is-maroon", "Documents uploaded, not verified"],
+            ["Leads received", totalLeads, MessageSquare, "is-stone", `${converted} converted leads`],
+            ["Revenue tracked", fmtMoney(totalRevenue), ShieldCheck, "is-sage", `${paidVendors} paid plan vendors`],
+          ].map(([label, value, Icon, tone, note]) => (
+            <article className="ad-kpi" key={label}>
+              <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>
+              <p className="ad-kpi-value" style={typeof value === "string" && value.startsWith("₹") ? { fontSize: 28 } : undefined}>{value}</p>
+              <p className="ad-kpi-note">{note}</p>
+            </article>
+          ))}
+        </section>
+
+        <div className="ad-grid-2">
+          <section className="ad-panel">
+            <div className="ad-panel-head"><div><h2 className="ad-panel-title">Needs admin action</h2><p className="ad-panel-sub">Vendors waiting for review, verification, or requested changes.</p></div><span className="ad-badge is-pending">{needsAction.length} items</span></div>
+            <div className="ad-table-wrap">
+              <table className="ad-table">
+                <thead><tr><th>Vendor ID</th><th>Business / Owner</th><th>Stage</th><th>Reason / Missing</th><th>Action</th></tr></thead>
+                <tbody>
+                  {needsAction.length === 0 ? <tr><td colSpan={5}><div className="ad-empty">No pending actions.</div></td></tr> : needsAction.map(({ vendor, missing, reason }) => (
+                    <tr key={vendor.vendorId}>
+                      <td><button type="button" className="vm-ref" onClick={() => copyReference(reference(vendor))}>{reference(vendor)}</button></td>
+                      <td><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{vendor.owner}</p></td>
+                      <td><span className={`ad-badge ${stageTone(vendor.workflowStage)}`}>{STAGE_LABELS[vendor.workflowStage]}</span></td>
+                      <td><p style={{ margin: 0, color: "#3f3a39", fontSize: 13 }}>{reason}</p>{missing.length > 0 && <p className="ad-vendor-meta">Missing: {missing.join(", ")}</p>}</td>
+                      <td><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}><Eye size={14} /> Review</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="ad-panel">
+            <div className="ad-panel-head"><div><h2 className="ad-panel-title">KYC document status</h2><p className="ad-panel-sub">Document verification overview across vendors.</p></div></div>
+            <div style={{ padding: "14px 20px", display: "grid", gap: 10 }}>
+              {kycRows.map(([label, value, tone]) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #ececea" }}>
+                  <span style={{ fontSize: 13, color: "#3f3a39" }}>{label}</span>
+                  <span className={`ad-badge ${tone}`}>{value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="ad-panel-head" style={{ borderTop: "1px solid #e6e6e2", borderBottom: 0, paddingTop: 14, paddingBottom: 14 }}>
+              <div><p className="ad-vendor-name" style={{ fontSize: 13 }}>Profile changes pending</p><p className="ad-panel-sub">Vendor requested edits waiting for admin decision.</p></div>
+              <span className={`ad-badge ${counts.profileChanges ? "is-pending" : "is-approved"}`}>{counts.profileChanges}</span>
+            </div>
+          </section>
+        </div>
+
+        <section className="ad-panel">
+          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Category-wise vendor summary</h2><p className="ad-panel-sub">Where vendors are registered and how many are active/pending.</p></div></div>
+          <div className="ad-table-wrap">
+            <table className="ad-table">
+              <thead><tr><th>Category</th><th>Total vendors</th><th>Active</th><th>Pending review</th><th>Action</th></tr></thead>
+              <tbody>
+                {categoryRows.map((row) => (
+                  <tr key={row.category}>
+                    <td style={{ fontWeight: 600, color: "#2c0b1e" }}>{row.category}</td>
+                    <td>{row.total}</td>
+                    <td><span className="ad-badge is-approved">{row.active}</span></td>
+                    <td><span className={`ad-badge ${row.pending ? "is-pending" : "is-approved"}`}>{row.pending}</span></td>
+                    <td style={{ color: "#615555", fontSize: 13 }}>{row.pending ? "Needs review" : "All clear"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
-      {activeSub === "All Vendors" ? renderAllVendors() : activeSub === "Location Wise Data" ? renderLocationWise() : (
+      {activeSub === "Overview" ? renderOverview() : activeSub === "All Vendors" ? renderAllVendors() : activeSub === "Location Wise Data" ? renderLocationWise() : (
         <>
           {renderKpi()}
           {renderQueueTable()}

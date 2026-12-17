@@ -10,7 +10,7 @@ const profileByName = {
 
 const BASE_ADMIN_VENDORS = [
   {
-    vendorId: "HEV-01",
+    vendorId: "HEV01",
     businessName: "Royal Moments Photography",
     owner: "Aarav Kulkarni",
     category: "Photographers",
@@ -37,7 +37,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: false,
   },
   {
-    vendorId: "HEV-02",
+    vendorId: "HEV02",
     businessName: "Mayur Mandap & Floral",
     owner: "Mayur Joshi",
     category: "Decorators",
@@ -64,7 +64,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: true,
   },
   {
-    vendorId: "HEV-03",
+    vendorId: "HEV03",
     businessName: "Imperial Palace & Banquets",
     owner: "Rohit Malhotra",
     category: "Venues",
@@ -91,7 +91,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: false,
   },
   {
-    vendorId: "HEV-04",
+    vendorId: "HEV04",
     businessName: "Saffron Spice Gourmet",
     owner: "Neha Kapoor",
     category: "Caterers",
@@ -118,7 +118,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: false,
   },
   {
-    vendorId: "HEV-05",
+    vendorId: "HEV05",
     businessName: "Glow by Riya",
     owner: "Riya Sharma",
     category: "Makeup Artists",
@@ -145,7 +145,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: false,
   },
   {
-    vendorId: "HEV-06",
+    vendorId: "HEV06",
     businessName: "BeatDrop DJs",
     owner: "Karan Mehta",
     category: "DJ'S",
@@ -173,7 +173,7 @@ const BASE_ADMIN_VENDORS = [
     rejectionReason: "Incomplete KYC documents",
   },
   {
-    vendorId: "HEV-07",
+    vendorId: "HEV07",
     businessName: "FrameCraft Studios",
     owner: "Nikhil Patil",
     category: "Photographers",
@@ -201,7 +201,7 @@ const BASE_ADMIN_VENDORS = [
     suspensionReason: "Multiple customer complaints under review",
   },
   {
-    vendorId: "HEV-08",
+    vendorId: "HEV08",
     businessName: "Velvet Vows Planners",
     owner: "Sana Qureshi",
     category: "Planners & Decorators",
@@ -228,7 +228,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: false,
   },
   {
-    vendorId: "APP-1042",
+    vendorId: "HEV09",
     businessName: "Oceanic Events Co.",
     owner: "Aditya Rao",
     category: "Planners & Decorators",
@@ -255,7 +255,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: true,
   },
   {
-    vendorId: "APP-1043",
+    vendorId: "HEV10",
     businessName: "The Purple Curtain",
     owner: "Ishita Menon",
     category: "Decorators",
@@ -282,7 +282,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: true,
   },
   {
-    vendorId: "APP-1044",
+    vendorId: "HEV11",
     businessName: "Sparkle Sound Studio",
     owner: "Farhan Sheikh",
     category: "DJ'S",
@@ -309,7 +309,7 @@ const BASE_ADMIN_VENDORS = [
     isNew: true,
   },
   {
-    vendorId: "APP-1045",
+    vendorId: "HEV12",
     businessName: "Lavish Look Salon",
     owner: "Priya Deshmukh",
     category: "Makeup Artists",
@@ -338,18 +338,18 @@ const BASE_ADMIN_VENDORS = [
 ];
 
 const VENDOR_WORKFLOW = {
-  "HEV-01": { publicVendorId: "HEV01", applicationId: "APP-0981", workflowStage: "approved", submittedAt: "2026-11-20", updatedAt: "2026-12-14", whatsapp: "9011223344", website: "https://royalmoments.in", instagram: "@royalmoments", facebook: "", addressLine: "Bund Garden Road", district: "Pune", state: "Maharashtra", pincode: "411001", serviceAreas: ["Pune", "Mumbai", "Nashik"], typicalResponseTime: "Within 6 hours", experienceYears: "12", startingPrice: 45000, about: profileByName["Royal Moments Photography"]?.description || "Wedding and event photography studio.", profilePhoto: true, mediaCount: 8, brochureCount: 2, services: ["Candid Photography", "Cinematic Wedding Films", "Pre-Wedding Shoots", "Traditional Photography"], packages: [{ name: "Classic Wedding", price: 45000, status: "Published" }, { name: "Premium Film", price: 85000, status: "Draft" }], brochures: ["Wedding Packages 2026"], documents: { pan: { status: "verified", file: "pan-aarav.pdf", uploadedAt: "2026-11-20" }, gst: { status: "verified", file: "gst-royal.pdf", uploadedAt: "2026-11-20" }, businessLicense: { status: "verified", file: "license-royal.pdf", uploadedAt: "2026-11-20" } }, timeline: [{ label: "Application submitted", at: "2026-11-20", tone: "plum" }, { label: "Documents verified by Admin", at: "2026-11-22", tone: "sage" }, { label: "Vendor approved", at: "2026-11-23", tone: "sage" }] },
-  "HEV-02": { publicVendorId: "HEV02", applicationId: "APP-1029", workflowStage: "pending", submittedAt: "2026-12-12", updatedAt: "2026-12-15", whatsapp: "9823044110", website: "", instagram: "@mayurmandap", facebook: "", addressLine: "Baner Road", district: "Pune", state: "Maharashtra", pincode: "411045", serviceAreas: ["Pune", "Mumbai"], typicalResponseTime: "Within 12 hours", experienceYears: "8", startingPrice: 35000, about: "Mandap and floral decoration for weddings and receptions.", profilePhoto: true, mediaCount: 6, brochureCount: 1, services: ["Mandap Decoration", "Floral Installations", "Stage & Entrance Decor", "Theme Wedding Decor"], packages: [{ name: "Classic Mandap", price: 35000, status: "Draft" }], brochures: ["Decor Portfolio"], documents: { pan: { status: "uploaded", file: "pan-mayur.pdf", uploadedAt: "2026-12-12" }, gst: { status: "uploaded", file: "gst-mayur.pdf", uploadedAt: "2026-12-12" }, businessLicense: { status: "uploaded", file: "license-mayur.pdf", uploadedAt: "2026-12-12" } }, timeline: [{ label: "Application submitted", at: "2026-12-12", tone: "plum" }, { label: "Awaiting admin review", at: "2026-12-15", tone: "maroon" }] },
-  "HEV-03": { publicVendorId: "HEV03", applicationId: "APP-0975", workflowStage: "approved", submittedAt: "2026-12-10", updatedAt: "2026-12-14", whatsapp: "9811002233", website: "https://imperialpalace.in", instagram: "@imperialpalace", facebook: "", addressLine: "Kharadi Road", district: "Pune", state: "Maharashtra", pincode: "411014", serviceAreas: ["Pune"], typicalResponseTime: "Within 6 hours", experienceYears: "15", startingPrice: 85000, about: "Luxury banquet and event venue with full support.", profilePhoto: true, mediaCount: 12, brochureCount: 2, services: ["Banquet Hall", "Wedding Catering", "Decoration Coordination", "Event Support"], packages: [{ name: "Grand Wedding", price: 180000, status: "Published" }], brochures: ["Venue Brochure"], documents: { pan: { status: "verified", file: "pan-imperial.pdf", uploadedAt: "2026-12-10" }, gst: { status: "verified", file: "gst-imperial.pdf", uploadedAt: "2026-12-10" }, businessLicense: { status: "verified", file: "license-imperial.pdf", uploadedAt: "2026-12-10" } }, timeline: [{ label: "Application submitted", at: "2026-12-10", tone: "plum" }, { label: "Documents verified by Admin", at: "2026-12-12", tone: "sage" }, { label: "Vendor approved", at: "2026-12-13", tone: "sage" }] },
-  "HEV-04": { publicVendorId: "HEV04", applicationId: "APP-0968", workflowStage: "approved", submittedAt: "2026-12-10", updatedAt: "2026-12-13", whatsapp: "9890011223", website: "", instagram: "@saffronspice", facebook: "", addressLine: "Linking Road", district: "Mumbai", state: "Maharashtra", pincode: "400058", serviceAreas: ["Mumbai", "Navi Mumbai"], typicalResponseTime: "Within 8 hours", experienceYears: "10", startingPrice: 1200, about: "Gourmet wedding catering with live counters.", profilePhoto: true, mediaCount: 7, brochureCount: 1, services: ["Buffet Service", "Live Counters", "Dessert Stations"], packages: [{ name: "Wedding Feast", price: 1200, status: "Published" }], brochures: ["Catering Menu"], documents: { pan: { status: "verified", file: "pan-saffron.pdf", uploadedAt: "2026-12-10" }, gst: { status: "verified", file: "gst-saffron.pdf", uploadedAt: "2026-12-10" }, businessLicense: { status: "verified", file: "license-saffron.pdf", uploadedAt: "2026-12-10" } }, timeline: [{ label: "Application submitted", at: "2026-12-10", tone: "plum" }, { label: "Vendor approved", at: "2026-12-11", tone: "sage" }] },
-  "HEV-05": { publicVendorId: "HEV05", applicationId: "APP-0954", workflowStage: "approved", submittedAt: "2026-12-09", updatedAt: "2026-12-12", whatsapp: "9876543210", website: "", instagram: "@glowbyriya", facebook: "", addressLine: "C-Scheme", district: "Jaipur", state: "Rajasthan", pincode: "302001", serviceAreas: ["Jaipur"], typicalResponseTime: "Within 24 hours", experienceYears: "6", startingPrice: 15000, about: "Bridal and party makeup artist.", profilePhoto: true, mediaCount: 5, brochureCount: 1, services: ["Bridal Makeup", "Party Makeup", "Hairstyling"], packages: [{ name: "Bridal Package", price: 25000, status: "Published" }], brochures: ["Makeup Portfolio"], documents: { pan: { status: "verified", file: "pan-riya.pdf", uploadedAt: "2026-12-09" }, gst: { status: "uploaded", file: "gst-riya.pdf", uploadedAt: "2026-12-09" }, businessLicense: { status: "verified", file: "license-riya.pdf", uploadedAt: "2026-12-09" } }, timeline: [{ label: "Application submitted", at: "2026-12-09", tone: "plum" }, { label: "Vendor approved", at: "2026-12-10", tone: "sage" }] },
-  "HEV-06": { publicVendorId: "HEV06", applicationId: "APP-0948", workflowStage: "rejected", submittedAt: "2026-12-08", updatedAt: "2026-12-11", whatsapp: "", website: "", instagram: "", facebook: "", addressLine: "Bandra West", district: "Mumbai", state: "Maharashtra", pincode: "400050", serviceAreas: ["Mumbai"], typicalResponseTime: "", experienceYears: "3", startingPrice: 18000, about: "", profilePhoto: false, mediaCount: 2, brochureCount: 0, services: ["Wedding DJ", "Sound Setup"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-karan.pdf", uploadedAt: "2026-12-08" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, rejectionReason: "Incomplete KYC documents", timeline: [{ label: "Application submitted", at: "2026-12-08", tone: "plum" }, { label: "Application rejected — incomplete KYC", at: "2026-12-11", tone: "maroon" }] },
-  "HEV-07": { publicVendorId: "HEV07", applicationId: "APP-0932", workflowStage: "approved", submittedAt: "2026-12-05", updatedAt: "2026-12-15", whatsapp: "9811223344", website: "", instagram: "@framecraft", facebook: "", addressLine: "Dwarka Sector 10", district: "Delhi", state: "Delhi", pincode: "110045", serviceAreas: ["Delhi", "Noida"], typicalResponseTime: "Within 12 hours", experienceYears: "9", startingPrice: 40000, about: "Candid and traditional event photography.", profilePhoto: true, mediaCount: 9, brochureCount: 1, services: ["Candid Photography", "Traditional Photography"], packages: [{ name: "Event Coverage", price: 40000, status: "Published" }], brochures: ["Photography Portfolio"], documents: { pan: { status: "verified", file: "pan-nikhil.pdf", uploadedAt: "2026-12-05" }, gst: { status: "verified", file: "gst-frame.pdf", uploadedAt: "2026-12-05" }, businessLicense: { status: "verified", file: "license-frame.pdf", uploadedAt: "2026-12-05" } }, timeline: [{ label: "Application submitted", at: "2026-12-05", tone: "plum" }, { label: "Vendor approved", at: "2026-12-07", tone: "sage" }, { label: "Account suspended — complaints under review", at: "2026-12-15", tone: "maroon" }] },
-  "HEV-08": { publicVendorId: "HEV08", applicationId: "APP-0911", workflowStage: "approved", submittedAt: "2026-11-28", updatedAt: "2026-12-12", whatsapp: "9900112233", website: "", instagram: "@velvetvows", facebook: "", addressLine: "Juhu Road", district: "Mumbai", state: "Maharashtra", pincode: "400049", serviceAreas: ["Mumbai", "Pune"], typicalResponseTime: "Within 24 hours", experienceYears: "7", startingPrice: 75000, about: "End-to-end wedding planning and coordination.", profilePhoto: true, mediaCount: 6, brochureCount: 1, services: ["Full Planning", "Decor", "Vendor Coordination"], packages: [{ name: "Full Planning", price: 150000, status: "Draft" }], brochures: ["Planning Portfolio"], documents: { pan: { status: "verified", file: "pan-sana.pdf", uploadedAt: "2026-11-28" }, gst: { status: "uploaded", file: "gst-velvet.pdf", uploadedAt: "2026-11-28" }, businessLicense: { status: "verified", file: "license-velvet.pdf", uploadedAt: "2026-11-28" } }, timeline: [{ label: "Application submitted", at: "2026-11-28", tone: "plum" }, { label: "Vendor approved", at: "2026-11-30", tone: "sage" }, { label: "Account deactivated by admin", at: "2026-12-12", tone: "maroon" }] },
-  "APP-1042": { publicVendorId: "", applicationId: "APP-1042", workflowStage: "pending", submittedAt: "2026-12-16", updatedAt: "2026-12-16", whatsapp: "9840012345", website: "", instagram: "", facebook: "", addressLine: "", district: "Chennai", state: "Tamil Nadu", pincode: "", serviceAreas: ["Chennai"], typicalResponseTime: "Within 24 hours", experienceYears: "4", startingPrice: 60000, about: "Corporate and private event planning.", profilePhoto: false, mediaCount: 1, brochureCount: 0, services: ["Corporate Events", "Vendor Coordination"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-aditya.pdf", uploadedAt: "2026-12-16" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-16", tone: "plum" }] },
-  "APP-1043": { publicVendorId: "", applicationId: "APP-1043", workflowStage: "pending", submittedAt: "2026-12-15", updatedAt: "2026-12-15", whatsapp: "9930011224", website: "", instagram: "", facebook: "", addressLine: "Panampilly Nagar", district: "Kochi", state: "Kerala", pincode: "682036", serviceAreas: ["Kochi"], typicalResponseTime: "Within 12 hours", experienceYears: "5", startingPrice: 42000, about: "Floral and stage decoration for intimate weddings.", profilePhoto: true, mediaCount: 3, brochureCount: 0, services: ["Floral Installations", "Stage & Entrance Decor"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-ishita.pdf", uploadedAt: "2026-12-15" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "uploaded", file: "license-purple.pdf", uploadedAt: "2026-12-15" } }, timeline: [{ label: "Application submitted", at: "2026-12-15", tone: "plum" }] },
-  "APP-1044": { publicVendorId: "", applicationId: "APP-1044", workflowStage: "request_changes", submittedAt: "2026-12-13", updatedAt: "2026-12-15", whatsapp: "9020011225", website: "", instagram: "", facebook: "", addressLine: "Civil Lines", district: "Nagpur", state: "Maharashtra", pincode: "440001", serviceAreas: ["Nagpur"], typicalResponseTime: "Within 6 hours", experienceYears: "6", startingPrice: 25000, about: "Wedding DJ, sound and lighting setup.", profilePhoto: true, mediaCount: 4, brochureCount: 0, services: ["Wedding DJ", "Sound Setup", "Lighting"], packages: [], brochures: [], requestNotes: "Please upload GST certificate and add at least one brochure.", requestedFields: ["GST certificate", "Brochure"], documents: { pan: { status: "uploaded", file: "pan-farhan.pdf", uploadedAt: "2026-12-13" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-13", tone: "plum" }, { label: "Changes requested by Admin", at: "2026-12-15", tone: "maroon" }] },
-  "APP-1045": { publicVendorId: "", applicationId: "APP-1045", workflowStage: "resubmitted", submittedAt: "2026-12-14", updatedAt: "2026-12-16", whatsapp: "9980011226", website: "", instagram: "", facebook: "", addressLine: "Palasia", district: "Indore", state: "Madhya Pradesh", pincode: "452001", serviceAreas: ["Indore"], typicalResponseTime: "Within 12 hours", experienceYears: "3", startingPrice: 18000, about: "Bridal makeup and hairstyling.", profilePhoto: true, mediaCount: 4, brochureCount: 1, services: ["Bridal Makeup", "Hairstyling"], packages: [], brochures: ["Makeup Rates"], requestNotes: "Previous review asked for clearer service photos.", requestedFields: ["Portfolio photos"], documents: { pan: { status: "uploaded", file: "pan-priya.pdf", uploadedAt: "2026-12-14" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-12", tone: "plum" }, { label: "Changes requested by Admin", at: "2026-12-14", tone: "maroon" }, { label: "Vendor resubmitted", at: "2026-12-16", tone: "plum" }] },
+  "HEV01": { publicVendorId: "HEV01", applicationId: "APP-0981", workflowStage: "approved", submittedAt: "2026-11-20", updatedAt: "2026-12-14", whatsapp: "9011223344", website: "https://royalmoments.in", instagram: "@royalmoments", facebook: "", addressLine: "Bund Garden Road", district: "Pune", state: "Maharashtra", pincode: "411001", serviceAreas: ["Pune", "Mumbai", "Nashik"], typicalResponseTime: "Within 6 hours", experienceYears: "12", startingPrice: 45000, about: profileByName["Royal Moments Photography"]?.description || "Wedding and event photography studio.", profilePhoto: true, mediaCount: 8, brochureCount: 2, services: ["Candid Photography", "Cinematic Wedding Films", "Pre-Wedding Shoots", "Traditional Photography"], packages: [{ name: "Classic Wedding", price: 45000, status: "Published" }, { name: "Premium Film", price: 85000, status: "Draft" }], brochures: ["Wedding Packages 2026"], documents: { pan: { status: "verified", file: "pan-aarav.pdf", uploadedAt: "2026-11-20" }, gst: { status: "verified", file: "gst-royal.pdf", uploadedAt: "2026-11-20" }, businessLicense: { status: "verified", file: "license-royal.pdf", uploadedAt: "2026-11-20" } }, timeline: [{ label: "Application submitted", at: "2026-11-20", tone: "plum" }, { label: "Documents verified by Admin", at: "2026-11-22", tone: "sage" }, { label: "Vendor approved", at: "2026-11-23", tone: "sage" }] },
+  "HEV02": { publicVendorId: "HEV02", applicationId: "APP-1029", workflowStage: "pending", submittedAt: "2026-12-12", updatedAt: "2026-12-15", whatsapp: "9823044110", website: "", instagram: "@mayurmandap", facebook: "", addressLine: "Baner Road", district: "Pune", state: "Maharashtra", pincode: "411045", serviceAreas: ["Pune", "Mumbai"], typicalResponseTime: "Within 12 hours", experienceYears: "8", startingPrice: 35000, about: "Mandap and floral decoration for weddings and receptions.", profilePhoto: true, mediaCount: 6, brochureCount: 1, services: ["Mandap Decoration", "Floral Installations", "Stage & Entrance Decor", "Theme Wedding Decor"], packages: [{ name: "Classic Mandap", price: 35000, status: "Draft" }], brochures: ["Decor Portfolio"], documents: { pan: { status: "uploaded", file: "pan-mayur.pdf", uploadedAt: "2026-12-12" }, gst: { status: "uploaded", file: "gst-mayur.pdf", uploadedAt: "2026-12-12" }, businessLicense: { status: "uploaded", file: "license-mayur.pdf", uploadedAt: "2026-12-12" } }, timeline: [{ label: "Application submitted", at: "2026-12-12", tone: "plum" }, { label: "Awaiting admin review", at: "2026-12-15", tone: "maroon" }] },
+  "HEV03": { publicVendorId: "HEV03", applicationId: "APP-0975", workflowStage: "approved", submittedAt: "2026-12-10", updatedAt: "2026-12-14", whatsapp: "9811002233", website: "https://imperialpalace.in", instagram: "@imperialpalace", facebook: "", addressLine: "Kharadi Road", district: "Pune", state: "Maharashtra", pincode: "411014", serviceAreas: ["Pune"], typicalResponseTime: "Within 6 hours", experienceYears: "15", startingPrice: 85000, about: "Luxury banquet and event venue with full support.", profilePhoto: true, mediaCount: 12, brochureCount: 2, services: ["Banquet Hall", "Wedding Catering", "Decoration Coordination", "Event Support"], packages: [{ name: "Grand Wedding", price: 180000, status: "Published" }], brochures: ["Venue Brochure"], documents: { pan: { status: "verified", file: "pan-imperial.pdf", uploadedAt: "2026-12-10" }, gst: { status: "verified", file: "gst-imperial.pdf", uploadedAt: "2026-12-10" }, businessLicense: { status: "verified", file: "license-imperial.pdf", uploadedAt: "2026-12-10" } }, timeline: [{ label: "Application submitted", at: "2026-12-10", tone: "plum" }, { label: "Documents verified by Admin", at: "2026-12-12", tone: "sage" }, { label: "Vendor approved", at: "2026-12-13", tone: "sage" }] },
+  "HEV04": { publicVendorId: "HEV04", applicationId: "APP-0968", workflowStage: "approved", submittedAt: "2026-12-10", updatedAt: "2026-12-13", whatsapp: "9890011223", website: "", instagram: "@saffronspice", facebook: "", addressLine: "Linking Road", district: "Mumbai", state: "Maharashtra", pincode: "400058", serviceAreas: ["Mumbai", "Navi Mumbai"], typicalResponseTime: "Within 8 hours", experienceYears: "10", startingPrice: 1200, about: "Gourmet wedding catering with live counters.", profilePhoto: true, mediaCount: 7, brochureCount: 1, services: ["Buffet Service", "Live Counters", "Dessert Stations"], packages: [{ name: "Wedding Feast", price: 1200, status: "Published" }], brochures: ["Catering Menu"], documents: { pan: { status: "verified", file: "pan-saffron.pdf", uploadedAt: "2026-12-10" }, gst: { status: "verified", file: "gst-saffron.pdf", uploadedAt: "2026-12-10" }, businessLicense: { status: "verified", file: "license-saffron.pdf", uploadedAt: "2026-12-10" } }, timeline: [{ label: "Application submitted", at: "2026-12-10", tone: "plum" }, { label: "Vendor approved", at: "2026-12-11", tone: "sage" }] },
+  "HEV05": { publicVendorId: "HEV05", applicationId: "APP-0954", workflowStage: "approved", submittedAt: "2026-12-09", updatedAt: "2026-12-12", whatsapp: "9876543210", website: "", instagram: "@glowbyriya", facebook: "", addressLine: "C-Scheme", district: "Jaipur", state: "Rajasthan", pincode: "302001", serviceAreas: ["Jaipur"], typicalResponseTime: "Within 24 hours", experienceYears: "6", startingPrice: 15000, about: "Bridal and party makeup artist.", profilePhoto: true, mediaCount: 5, brochureCount: 1, services: ["Bridal Makeup", "Party Makeup", "Hairstyling"], packages: [{ name: "Bridal Package", price: 25000, status: "Published" }], brochures: ["Makeup Portfolio"], documents: { pan: { status: "verified", file: "pan-riya.pdf", uploadedAt: "2026-12-09" }, gst: { status: "uploaded", file: "gst-riya.pdf", uploadedAt: "2026-12-09" }, businessLicense: { status: "verified", file: "license-riya.pdf", uploadedAt: "2026-12-09" } }, timeline: [{ label: "Application submitted", at: "2026-12-09", tone: "plum" }, { label: "Vendor approved", at: "2026-12-10", tone: "sage" }] },
+  "HEV06": { publicVendorId: "HEV06", applicationId: "APP-0948", workflowStage: "rejected", submittedAt: "2026-12-08", updatedAt: "2026-12-11", whatsapp: "", website: "", instagram: "", facebook: "", addressLine: "Bandra West", district: "Mumbai", state: "Maharashtra", pincode: "400050", serviceAreas: ["Mumbai"], typicalResponseTime: "", experienceYears: "3", startingPrice: 18000, about: "", profilePhoto: false, mediaCount: 2, brochureCount: 0, services: ["Wedding DJ", "Sound Setup"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-karan.pdf", uploadedAt: "2026-12-08" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, rejectionReason: "Incomplete KYC documents", timeline: [{ label: "Application submitted", at: "2026-12-08", tone: "plum" }, { label: "Application rejected — incomplete KYC", at: "2026-12-11", tone: "maroon" }] },
+  "HEV07": { publicVendorId: "HEV07", applicationId: "APP-0932", workflowStage: "approved", submittedAt: "2026-12-05", updatedAt: "2026-12-15", whatsapp: "9811223344", website: "", instagram: "@framecraft", facebook: "", addressLine: "Dwarka Sector 10", district: "Delhi", state: "Delhi", pincode: "110045", serviceAreas: ["Delhi", "Noida"], typicalResponseTime: "Within 12 hours", experienceYears: "9", startingPrice: 40000, about: "Candid and traditional event photography.", profilePhoto: true, mediaCount: 9, brochureCount: 1, services: ["Candid Photography", "Traditional Photography"], packages: [{ name: "Event Coverage", price: 40000, status: "Published" }], brochures: ["Photography Portfolio"], documents: { pan: { status: "verified", file: "pan-nikhil.pdf", uploadedAt: "2026-12-05" }, gst: { status: "verified", file: "gst-frame.pdf", uploadedAt: "2026-12-05" }, businessLicense: { status: "verified", file: "license-frame.pdf", uploadedAt: "2026-12-05" } }, timeline: [{ label: "Application submitted", at: "2026-12-05", tone: "plum" }, { label: "Vendor approved", at: "2026-12-07", tone: "sage" }, { label: "Account suspended — complaints under review", at: "2026-12-15", tone: "maroon" }] },
+  "HEV08": { publicVendorId: "HEV08", applicationId: "APP-0911", workflowStage: "approved", submittedAt: "2026-11-28", updatedAt: "2026-12-12", whatsapp: "9900112233", website: "", instagram: "@velvetvows", facebook: "", addressLine: "Juhu Road", district: "Mumbai", state: "Maharashtra", pincode: "400049", serviceAreas: ["Mumbai", "Pune"], typicalResponseTime: "Within 24 hours", experienceYears: "7", startingPrice: 75000, about: "End-to-end wedding planning and coordination.", profilePhoto: true, mediaCount: 6, brochureCount: 1, services: ["Full Planning", "Decor", "Vendor Coordination"], packages: [{ name: "Full Planning", price: 150000, status: "Draft" }], brochures: ["Planning Portfolio"], documents: { pan: { status: "verified", file: "pan-sana.pdf", uploadedAt: "2026-11-28" }, gst: { status: "uploaded", file: "gst-velvet.pdf", uploadedAt: "2026-11-28" }, businessLicense: { status: "verified", file: "license-velvet.pdf", uploadedAt: "2026-11-28" } }, timeline: [{ label: "Application submitted", at: "2026-11-28", tone: "plum" }, { label: "Vendor approved", at: "2026-11-30", tone: "sage" }, { label: "Account deactivated by admin", at: "2026-12-12", tone: "maroon" }] },
+  "HEV09": { publicVendorId: "HEV09", applicationId: "APP-1042", workflowStage: "pending", submittedAt: "2026-12-16", updatedAt: "2026-12-16", whatsapp: "9840012345", website: "", instagram: "", facebook: "", addressLine: "", district: "Chennai", state: "Tamil Nadu", pincode: "", serviceAreas: ["Chennai"], typicalResponseTime: "Within 24 hours", experienceYears: "4", startingPrice: 60000, about: "Corporate and private event planning.", profilePhoto: false, mediaCount: 1, brochureCount: 0, services: ["Corporate Events", "Vendor Coordination"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-aditya.pdf", uploadedAt: "2026-12-16" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-16", tone: "plum" }] },
+  "HEV10": { publicVendorId: "HEV10", applicationId: "APP-1043", workflowStage: "pending", submittedAt: "2026-12-15", updatedAt: "2026-12-15", whatsapp: "9930011224", website: "", instagram: "", facebook: "", addressLine: "Panampilly Nagar", district: "Kochi", state: "Kerala", pincode: "682036", serviceAreas: ["Kochi"], typicalResponseTime: "Within 12 hours", experienceYears: "5", startingPrice: 42000, about: "Floral and stage decoration for intimate weddings.", profilePhoto: true, mediaCount: 3, brochureCount: 0, services: ["Floral Installations", "Stage & Entrance Decor"], packages: [], brochures: [], documents: { pan: { status: "uploaded", file: "pan-ishita.pdf", uploadedAt: "2026-12-15" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "uploaded", file: "license-purple.pdf", uploadedAt: "2026-12-15" } }, timeline: [{ label: "Application submitted", at: "2026-12-15", tone: "plum" }] },
+  "HEV11": { publicVendorId: "HEV11", applicationId: "APP-1044", workflowStage: "request_changes", submittedAt: "2026-12-13", updatedAt: "2026-12-15", whatsapp: "9020011225", website: "", instagram: "", facebook: "", addressLine: "Civil Lines", district: "Nagpur", state: "Maharashtra", pincode: "440001", serviceAreas: ["Nagpur"], typicalResponseTime: "Within 6 hours", experienceYears: "6", startingPrice: 25000, about: "Wedding DJ, sound and lighting setup.", profilePhoto: true, mediaCount: 4, brochureCount: 0, services: ["Wedding DJ", "Sound Setup", "Lighting"], packages: [], brochures: [], requestNotes: "Please upload GST certificate and add at least one brochure.", requestedFields: ["GST certificate", "Brochure"], documents: { pan: { status: "uploaded", file: "pan-farhan.pdf", uploadedAt: "2026-12-13" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-13", tone: "plum" }, { label: "Changes requested by Admin", at: "2026-12-15", tone: "maroon" }] },
+  "HEV12": { publicVendorId: "HEV12", applicationId: "APP-1045", workflowStage: "resubmitted", submittedAt: "2026-12-14", updatedAt: "2026-12-16", whatsapp: "9980011226", website: "", instagram: "", facebook: "", addressLine: "Palasia", district: "Indore", state: "Madhya Pradesh", pincode: "452001", serviceAreas: ["Indore"], typicalResponseTime: "Within 12 hours", experienceYears: "3", startingPrice: 18000, about: "Bridal makeup and hairstyling.", profilePhoto: true, mediaCount: 4, brochureCount: 1, services: ["Bridal Makeup", "Hairstyling"], packages: [], brochures: ["Makeup Rates"], requestNotes: "Previous review asked for clearer service photos.", requestedFields: ["Portfolio photos"], documents: { pan: { status: "uploaded", file: "pan-priya.pdf", uploadedAt: "2026-12-14" }, gst: { status: "not_submitted", file: "", uploadedAt: "" }, businessLicense: { status: "not_submitted", file: "", uploadedAt: "" } }, timeline: [{ label: "Application submitted", at: "2026-12-12", tone: "plum" }, { label: "Changes requested by Admin", at: "2026-12-14", tone: "maroon" }, { label: "Vendor resubmitted", at: "2026-12-16", tone: "plum" }] },
 };
 
 export const INITIAL_ADMIN_VENDORS = BASE_ADMIN_VENDORS.map((vendor) => ({
@@ -361,7 +361,7 @@ export const INITIAL_ADMIN_VENDORS = BASE_ADMIN_VENDORS.map((vendor) => ({
 export const INITIAL_PROFILE_CHANGES = [
   {
     id: "PC-301",
-    vendorId: "HEV-02",
+    vendorId: "HEV02",
     businessName: "Mayur Mandap & Floral",
     owner: "Mayur Joshi",
     status: "pending",
@@ -377,7 +377,7 @@ export const INITIAL_PROFILE_CHANGES = [
   },
   {
     id: "PC-302",
-    vendorId: "HEV-05",
+    vendorId: "HEV05",
     businessName: "Glow by Riya",
     owner: "Riya Sharma",
     status: "pending",
@@ -470,8 +470,8 @@ export const INITIAL_LEADS = [
     preferredVendor: "Mayur Mandap & Floral",
     message: "Looking for an ivory & marigold outdoor mandap setup at Koregaon Park lawn along with entrance floral arch and evening varmala lighting.",
     status: "Assigned",
-    assignedVendors: ["HEV-02 Mayur Mandap & Floral", "HEV-03 Imperial Palace & Banquets"],
-    vendorResponses: [{ vendor: "HEV-02 Mayur Mandap & Floral", response: "Shared quotation and availability.", at: "2026-12-15" }],
+    assignedVendors: ["HEV02 Mayur Mandap & Floral", "HEV03 Imperial Palace & Banquets"],
+    vendorResponses: [{ vendor: "HEV02 Mayur Mandap & Floral", response: "Shared quotation and availability.", at: "2026-12-15" }],
     receivedAt: "2026-12-14",
     priority: "High",
   },
@@ -490,8 +490,8 @@ export const INITIAL_LEADS = [
     preferredVendor: "Royal Moments Photography",
     message: "Need full wedding coverage with cinematic film and candid photography.",
     status: "Contacted",
-    assignedVendors: ["HEV-01 Royal Moments Photography"],
-    vendorResponses: [{ vendor: "HEV-01 Royal Moments Photography", response: "Called customer and scheduled meeting.", at: "2026-12-13" }],
+    assignedVendors: ["HEV01 Royal Moments Photography"],
+    vendorResponses: [{ vendor: "HEV01 Royal Moments Photography", response: "Called customer and scheduled meeting.", at: "2026-12-13" }],
     receivedAt: "2026-12-13",
     priority: "Medium",
   },
@@ -510,8 +510,8 @@ export const INITIAL_LEADS = [
     preferredVendor: "",
     message: "Corporate annual meet with stage, seating and catering support.",
     status: "Converted",
-    assignedVendors: ["HEV-07 FrameCraft Studios"],
-    vendorResponses: [{ vendor: "HEV-07 FrameCraft Studios", response: "Booking confirmed.", at: "2026-12-12" }],
+    assignedVendors: ["HEV07 FrameCraft Studios"],
+    vendorResponses: [{ vendor: "HEV07 FrameCraft Studios", response: "Booking confirmed.", at: "2026-12-12" }],
     receivedAt: "2026-12-11",
     priority: "Low",
   },
@@ -530,8 +530,8 @@ export const INITIAL_LEADS = [
     preferredVendor: "",
     message: "Parents' 25th anniversary terrace dinner. Candlelight canopy, fresh jasmine runners, and acoustic stage backdrop confirmed.",
     status: "Accepted",
-    assignedVendors: ["HEV-08 Velvet Vows Planners"],
-    vendorResponses: [{ vendor: "HEV-08 Velvet Vows Planners", response: "Accepted and shared plan.", at: "2026-12-10" }],
+    assignedVendors: ["HEV08 Velvet Vows Planners"],
+    vendorResponses: [{ vendor: "HEV08 Velvet Vows Planners", response: "Accepted and shared plan.", at: "2026-12-10" }],
     receivedAt: "2026-12-09",
     priority: "Medium",
   },
@@ -550,8 +550,8 @@ export const INITIAL_LEADS = [
     preferredVendor: "",
     message: "Birthday party catering with live counters.",
     status: "Lost",
-    assignedVendors: ["HEV-04 Saffron Spice Gourmet"],
-    vendorResponses: [{ vendor: "HEV-04 Saffron Spice Gourmet", response: "Customer chose another vendor.", at: "2026-12-11" }],
+    assignedVendors: ["HEV04 Saffron Spice Gourmet"],
+    vendorResponses: [{ vendor: "HEV04 Saffron Spice Gourmet", response: "Customer chose another vendor.", at: "2026-12-11" }],
     receivedAt: "2026-12-08",
     priority: "Low",
   },
@@ -590,7 +590,7 @@ export const INITIAL_LEADS = [
     preferredVendor: "Imperial Palace & Banquets",
     message: "Looking for premium venue and decor support for wedding.",
     status: "Pending",
-    assignedVendors: ["HEV-03 Imperial Palace & Banquets"],
+    assignedVendors: ["HEV03 Imperial Palace & Banquets"],
     vendorResponses: [],
     receivedAt: "2026-12-15",
     priority: "High",
@@ -598,8 +598,8 @@ export const INITIAL_LEADS = [
 ];
 
 export const INITIAL_LEAD_ASSIGNMENTS = [
-  { id: "la-1", leadId: "INQ-202", leadName: "Wedding Reception - Aarav Mehta", vendorId: "HEV-02", vendorName: "Mayur Mandap & Floral", assignedBy: "Admin", assignedAt: "2026-12-15 10:30 AM", mode: "Manual" },
-  { id: "la-2", leadId: "INQ-202", leadName: "Wedding Reception - Aarav Mehta", vendorId: "HEV-03", vendorName: "Imperial Palace & Banquets", assignedBy: "Admin", assignedAt: "2026-12-15 10:30 AM", mode: "Multiple Vendors" },
-  { id: "la-3", leadId: "INQ-201", leadName: "Wedding - Sneha Patil", vendorId: "HEV-01", vendorName: "Royal Moments Photography", assignedBy: "Admin", assignedAt: "2026-12-13 02:15 PM", mode: "Manual" },
-  { id: "la-4", leadId: "INQ-200", leadName: "Corporate Event - Kunal Shah", vendorId: "HEV-07", vendorName: "FrameCraft Studios", assignedBy: "Admin", assignedAt: "2026-12-11 11:00 AM", mode: "Manual" },
+  { id: "la-1", leadId: "INQ-202", leadName: "Wedding Reception - Aarav Mehta", vendorId: "HEV02", vendorName: "Mayur Mandap & Floral", assignedBy: "Admin", assignedAt: "2026-12-15 10:30 AM", mode: "Manual" },
+  { id: "la-2", leadId: "INQ-202", leadName: "Wedding Reception - Aarav Mehta", vendorId: "HEV03", vendorName: "Imperial Palace & Banquets", assignedBy: "Admin", assignedAt: "2026-12-15 10:30 AM", mode: "Multiple Vendors" },
+  { id: "la-3", leadId: "INQ-201", leadName: "Wedding - Sneha Patil", vendorId: "HEV01", vendorName: "Royal Moments Photography", assignedBy: "Admin", assignedAt: "2026-12-13 02:15 PM", mode: "Manual" },
+  { id: "la-4", leadId: "INQ-200", leadName: "Corporate Event - Kunal Shah", vendorId: "HEV07", vendorName: "FrameCraft Studios", assignedBy: "Admin", assignedAt: "2026-12-11 11:00 AM", mode: "Manual" },
 ];

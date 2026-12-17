@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BadgeCheck, BarChart3, Bell, Calendar, ChevronDown, FileCheck2, Layers, Megaphone, Menu, Shield, Store, Users, Wallet, X } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Calendar, ChevronDown, FileCheck2, Layers, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Shield, Store, Users, Wallet, X } from "lucide-react";
 import VendorManagement from "./admin/VendorManagement";
 import CustomerManagement from "./admin/CustomerManagement";
 import CategoryManagement from "./admin/CategoryManagement";
@@ -16,7 +16,7 @@ import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS
 import "./AdminDashboard.css";
 
 const NAV = [
-  { id: "vendors", label: "Vendor Management", icon: Store, items: ["Approval Center", "All Vendors", "Location Wise Data"] },
+  { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
   { id: "customers", label: "Customer Management", icon: Users, items: ["Customer Dashboard", "All Customers", "Customer Profile Details", "Location-wise Customer Details", "Customer Account Management", "Search & Filter", "Export Customer List"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Event Category Management", "Vendor Category Management", "Subcategory Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
@@ -33,9 +33,10 @@ function formatDate(date) { return date.toLocaleDateString("en-IN", { weekday: "
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeModule, setActiveModule] = useState("vendors");
-  const [activeSub, setActiveSub] = useState("Approval Center");
+  const [activeSub, setActiveSub] = useState("Overview");
   const [openModules, setOpenModules] = useState(() => new Set());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [vendors, setVendors] = useState(INITIAL_ADMIN_VENDORS);
   const [profileChanges, setProfileChanges] = useState(INITIAL_PROFILE_CHANGES);
@@ -54,8 +55,15 @@ export default function AdminDashboard() {
   const pendingCount = useMemo(() => vendors.filter((v) => ["pending", "under_review", "request_changes", "resubmitted"].includes(v.workflowStage)).length + profileChanges.filter((change) => change.status === "pending").length, [vendors, profileChanges]);
   const activeModuleLabel = NAV.find((n) => n.id === activeModule)?.label || "";
 
-  function toggleModule(id) { setOpenModules((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }
-  function openSub(moduleId, sub) { setActiveModule(moduleId); setActiveSub(sub); setOpenModules((prev) => new Set(prev).add(moduleId)); setMobileMenuOpen(false); }
+  function toggleModule(id) {
+    setOpenModules((prev) => (prev.has(id) ? new Set() : new Set([id])));
+  }
+  function openSub(moduleId, sub) {
+    setActiveModule(moduleId);
+    setActiveSub(sub);
+    setOpenModules(new Set([moduleId]));
+    setMobileMenuOpen(false);
+  }
 
   function renderContent() {
     const key = `${activeModule}-${activeSub}`;
@@ -73,12 +81,15 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="ad-shell">
+    <div className={`ad-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       {mobileMenuOpen && <div className="ad-overlay ad-mobile-only" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
       <aside className={`ad-sidebar ${mobileMenuOpen ? "is-open" : ""}`}>
         <div className="ad-sidebar-head">
-          <Link to="/" className="ad-brand-mark" aria-label="HarEvent home" onClick={() => setMobileMenuOpen(false)}><span className="ad-brand-icon">H</span><span><span className="ad-brand-name">HarEvent</span><span className="ad-brand-sub">Admin Console</span></span></Link>
-          <button type="button" className="ad-icon-btn ad-mobile-only" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
+          <Link to="/" className="ad-brand-mark" aria-label="HarEvent home" onClick={() => setMobileMenuOpen(false)}><span className="ad-brand-icon">H</span><span className="ad-brand-copy"><span className="ad-brand-name">HarEvent</span><span className="ad-brand-sub">Admin Console</span></span></Link>
+          <div className="ad-sidebar-head-actions">
+            <button type="button" className="ad-icon-btn ad-desktop-only" onClick={() => setSidebarCollapsed((v) => !v)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
+            <button type="button" className="ad-icon-btn ad-mobile-only" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
+          </div>
         </div>
         <nav className="ad-nav" aria-label="Admin navigation">
           <p className="ad-nav-label">Main Navigation</p>
@@ -89,7 +100,7 @@ export default function AdminDashboard() {
             const badge = group.id === "vendors" ? pendingCount : 0;
             return (
               <div key={group.id} className="ad-nav-group">
-                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} onClick={() => { toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); }}>
+                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} onClick={() => { if (sidebarCollapsed) setSidebarCollapsed(false); toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); }} title={sidebarCollapsed ? group.label : undefined}>
                   <Icon size={18} className="ad-nav-icon" />
                   <span className="ad-nav-text">{group.label}</span>
                   {badge > 0 && <span className="ad-nav-count">{badge}</span>}
