@@ -370,6 +370,17 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
+.ad-kpi-grid.vm-kpi-row {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.ad-kpi-grid.vm-kpi-row .ad-kpi { padding: 16px 14px; }
+.ad-kpi-grid.vm-kpi-row .ad-kpi-top { margin-bottom: 10px; }
+.ad-kpi-grid.vm-kpi-row .ad-kpi-label { font-size: 11px; line-height: 1.35; }
+.ad-kpi-grid.vm-kpi-row .ad-kpi-value { font-size: 28px; margin-bottom: 4px; }
+.ad-kpi-grid.vm-kpi-row .ad-kpi-note { font-size: 11px; line-height: 1.45; }
+.ad-kpi-grid.vm-kpi-row .ad-kpi-icon { width: 34px; height: 34px; }
 .ad-kpi {
   background: var(--ad-white);
   border: 1px solid var(--ad-line);
@@ -505,6 +516,14 @@
 .vm-media-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .vm-media-grid > div { display: grid; gap: 4px; justify-items: center; padding: 14px 10px; border: 1px solid var(--ad-line-soft); border-radius: 10px; background: #fcfcfa; color: var(--ad-stone); font-size: 11px; }
 .vm-media-grid strong { color: var(--ad-plum); font-size: 20px; }
+.vm-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 14px; }
+.vm-photo-card { padding: 0; border: 1px solid var(--ad-line-soft); border-radius: 12px; background: #fff; overflow: hidden; cursor: pointer; text-align: left; }
+.vm-photo-card:hover { border-color: #c9bfc4; box-shadow: 0 8px 18px rgba(44, 11, 30, 0.08); }
+.vm-photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f3f2ef; }
+.vm-photo-card span { display: block; padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--ad-plum); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vm-doc-preview { max-width: 920px; }
+.vm-doc-preview-frame { padding: 16px 22px; background: #f6f5f2; }
+.vm-doc-preview-frame img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; border: 1px solid var(--ad-line); background: #fff; }
 .vm-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .vm-timeline li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; }
 .vm-timeline li + li { border-top: 1px solid #efeeee; }
@@ -525,6 +544,7 @@
 /* ---------- Responsive (match vendor dashboard behavior) ---------- */
 @media (max-width: 1200px) {
   .ad-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-kpi-grid.vm-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ad-grid-2 { grid-template-columns: 1fr; }
 }
 
