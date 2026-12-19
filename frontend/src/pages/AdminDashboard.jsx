@@ -17,7 +17,7 @@ import "./AdminDashboard.css";
 
 const NAV = [
   { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
-  { id: "customers", label: "Customer Management", icon: Users, items: ["Customer Dashboard", "All Customers", "Customer Profile Details", "Location-wise Customer Details", "Customer Account Management", "Search & Filter", "Export Customer List"] },
+  { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers", "Demand Insights"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Event Category Management", "Vendor Category Management", "Subcategory Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
   { id: "subscriptions", label: "Subscription & Packages", icon: BadgeCheck, items: ["Subscription Dashboard", "Package Management", "Vendor Subscriptions", "Subscription Management", "Subscription Reports", "Dynamic Pricing", "Category-wise Pricing"] },
@@ -68,7 +68,7 @@ export default function AdminDashboard() {
   function renderContent() {
     const key = `${activeModule}-${activeSub}`;
     if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
-    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} customers={customers} setCustomers={setCustomers} />;
+    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} customers={customers} setCustomers={setCustomers} leads={leads} />;
     if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
     if (activeModule === "subscriptions") return <SubscriptionPackages key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;

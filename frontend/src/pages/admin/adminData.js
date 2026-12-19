@@ -392,14 +392,14 @@ export const INITIAL_PROFILE_CHANGES = [
 ];
 
 export const INITIAL_ADMIN_CUSTOMERS = [
-  { customerId: "HEC-01", name: "Ananya Deshmukh", phone: "9820451230", email: "ananya.d@example.com", city: "Pune", registrationDate: "2026-12-12", accountStatus: "Active", mobileVerified: true },
-  { customerId: "HEC-02", name: "Rohan Kulkarni", phone: "9765088412", email: "rohan.k@example.com", city: "Pune", registrationDate: "2026-12-11", accountStatus: "Active", mobileVerified: true },
-  { customerId: "HEC-03", name: "Sneha Patil", phone: "9890214455", email: "sneha.p@example.com", city: "Mumbai", registrationDate: "2026-12-10", accountStatus: "Inactive", mobileVerified: false },
-  { customerId: "HEC-04", name: "Arjun Mehta", phone: "9920147788", email: "arjun.m@example.com", city: "Pune", registrationDate: "2026-12-09", accountStatus: "Active", mobileVerified: true },
-  { customerId: "HEC-05", name: "Priya Nair", phone: "9819001122", email: "priya.nair@example.com", city: "Delhi", registrationDate: "2026-12-08", accountStatus: "Blocked", mobileVerified: true },
-  { customerId: "HEC-06", name: "Vikram Singh", phone: "9877003344", email: "vikram.singh@example.com", city: "Jaipur", registrationDate: "2026-12-07", accountStatus: "Active", mobileVerified: false },
-  { customerId: "HEC-07", name: "Meera Iyer", phone: "9845012345", email: "meera.iyer@example.com", city: "Mumbai", registrationDate: "2026-12-06", accountStatus: "Active", mobileVerified: true },
-  { customerId: "HEC-08", name: "Kunal Shah", phone: "9730011223", email: "kunal.shah@example.com", city: "Pune", registrationDate: "2026-12-15", accountStatus: "Active", mobileVerified: true },
+  { customerId: "HEC01", name: "Ananya Deshmukh", phone: "9820451230", email: "ananya.d@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-12", lastLoginAt: "2026-12-16", accountStatus: "Active", mobileVerified: true, enquiries: 2, lastEnquiryAt: "2026-12-15" },
+  { customerId: "HEC02", name: "Rohan Kulkarni", phone: "9765088412", email: "rohan.k@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-11", lastLoginAt: "2026-12-15", accountStatus: "Active", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-15" },
+  { customerId: "HEC03", name: "Sneha Patil", phone: "9890214455", email: "sneha.p@example.com", city: "Mumbai", district: "Mumbai", state: "Maharashtra", registrationDate: "2026-12-10", lastLoginAt: "2026-12-10", accountStatus: "Inactive", mobileVerified: false, enquiries: 0, lastEnquiryAt: "" },
+  { customerId: "HEC04", name: "Arjun Mehta", phone: "9920147788", email: "arjun.m@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-09", lastLoginAt: "2026-12-14", accountStatus: "Active", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-14" },
+  { customerId: "HEC05", name: "Priya Nair", phone: "9819001122", email: "priya.nair@example.com", city: "Delhi", district: "New Delhi", state: "Delhi", registrationDate: "2026-12-08", lastLoginAt: "2026-12-09", accountStatus: "Blocked", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-13" },
+  { customerId: "HEC06", name: "Vikram Singh", phone: "9877003344", email: "vikram.singh@example.com", city: "Jaipur", district: "Jaipur", state: "Rajasthan", registrationDate: "2026-12-07", lastLoginAt: "2026-12-08", accountStatus: "Active", mobileVerified: false, enquiries: 0, lastEnquiryAt: "" },
+  { customerId: "HEC07", name: "Meera Iyer", phone: "9845012345", email: "meera.iyer@example.com", city: "Mumbai", district: "Mumbai", state: "Maharashtra", registrationDate: "2026-12-06", lastLoginAt: "2026-12-12", accountStatus: "Active", mobileVerified: true, enquiries: 2, lastEnquiryAt: "2026-12-12" },
+  { customerId: "HEC08", name: "Kunal Shah", phone: "9730011223", email: "kunal.shah@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-15", lastLoginAt: "2026-12-16", accountStatus: "Active", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-16" },
 ];
 
 export const INITIAL_EVENT_CATEGORIES = siteEventCategories.map((c, i) => ({

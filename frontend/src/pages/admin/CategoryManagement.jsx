@@ -44,18 +44,70 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
 
   function renderForm() {
     if (!draft) return null;
+    const title = `${editingId ? "Edit" : "Add"} ${formType === "event" ? "Event Category" : formType === "vendor" ? "Vendor Category" : "Subcategory"}`;
+    const field = { display: "grid", gap: 6, minWidth: 0 };
+    const label = { fontSize: 12, fontWeight: 600, color: "#615555" };
+    const control = { height: 44, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit", width: "100%", minWidth: 0, boxSizing: "border-box", background: "#fff", color: "#2c0b1e" };
+    const isCat = formType === "event" || formType === "vendor";
     return (
-    <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">{editingId ? "Edit" : "Add"} {formType === "event" ? "Event Category" : formType === "vendor" ? "Vendor Category" : "Subcategory"}</h2><p className="ad-panel-sub">Fill details and save.</p></div><button type="button" className="ad-btn ad-btn-ghost" onClick={closeForm}><X size={14} /> Close</button></div>
-      <div style={{ padding: 22, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-        <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Name</span><input value={draft.name} onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} /></label>
-        {(formType === "event" || formType === "vendor") && <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Image / Icon URL</span><input value={draft.image || ""} onChange={(e) => setDraft((p) => ({ ...p, image: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} /></label>}
-        {(formType === "event" || formType === "vendor") && <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Display Order</span><input type="number" min="1" value={draft.displayOrder} onChange={(e) => setDraft((p) => ({ ...p, displayOrder: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} /></label>}
-        {formType === "sub" && <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Assign to Vendor Category</span><select value={draft.vendorCategoryId} onChange={(e) => setDraft((p) => ({ ...p, vendorCategoryId: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit", background: "#fff" }}><option value="">Select category</option>{vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
-        <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Status</span><select value={draft.active ? "active" : "inactive"} onChange={(e) => setDraft((p) => ({ ...p, active: e.target.value === "active" }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit", background: "#fff" }}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-        {(formType === "event" || formType === "vendor") && <label style={{ display: "grid", gap: 6, gridColumn: "1 / -1" }}><span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>Description</span><textarea value={draft.description || ""} onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))} rows={3} style={{ border: "1px solid #d8d9d4", borderRadius: 10, padding: "10px 12px", font: "inherit", resize: "vertical" }} /></label>}
+      <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label={title}>
+        <button type="button" className="vm-modal-backdrop" aria-label="Close form" onClick={closeForm} />
+        <div className="vm-modal" style={{ width: "min(720px, 100%)" }}>
+          <div className="vm-modal-head">
+            <div><h3>{title}</h3><p>Fill details and save. Changes apply in this admin view (frontend-only).</p></div>
+            <button type="button" className="ad-icon-btn" onClick={closeForm} aria-label="Close"><X size={18} /></button>
+          </div>
+          <div className="ad-form-grid-2">
+            <label style={{ ...field, gridColumn: isCat ? "span 1" : "span 2" }}>
+              <span style={label}>Name <span style={{ color: "#b4424f" }}>*</span></span>
+              <input value={draft.name} onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))} placeholder={formType === "sub" ? "e.g. Candid Photography" : "Category name"} style={control} />
+            </label>
+
+            {isCat && (
+              <label style={field}>
+                <span style={label}>Display order</span>
+                <input type="number" min="1" value={draft.displayOrder} onChange={(e) => setDraft((p) => ({ ...p, displayOrder: e.target.value }))} style={control} />
+              </label>
+            )}
+
+            {isCat && (
+              <label style={{ ...field, gridColumn: "1 / -1" }}>
+                <span style={label}>Image / Icon URL</span>
+                <input value={draft.image || ""} onChange={(e) => setDraft((p) => ({ ...p, image: e.target.value }))} placeholder="https://... or /images/categories/..." style={control} />
+              </label>
+            )}
+
+            {formType === "sub" && (
+              <label style={field}>
+                <span style={label}>Assign to vendor category</span>
+                <select value={draft.vendorCategoryId} onChange={(e) => setDraft((p) => ({ ...p, vendorCategoryId: e.target.value }))} style={control}>
+                  <option value="">Select category</option>
+                  {vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                </select>
+              </label>
+            )}
+
+            <label style={field}>
+              <span style={label}>Status</span>
+              <select value={draft.active ? "active" : "inactive"} onChange={(e) => setDraft((p) => ({ ...p, active: e.target.value === "active" }))} style={control}>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
+
+            {isCat && (
+              <label style={{ ...field, gridColumn: "1 / -1" }}>
+                <span style={label}>Description</span>
+                <textarea value={draft.description || ""} onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))} rows={3} placeholder="Short description shown in admin/reference" style={{ ...control, height: "auto", minHeight: 88, padding: "10px 12px", resize: "vertical" }} />
+              </label>
+            )}
+          </div>
+          <div className="vm-modal-actions">
+            <button type="button" className="ad-btn ad-btn-ghost" onClick={closeForm}>Cancel</button>
+            <button type="button" className="ad-btn ad-btn-primary" onClick={save}>Save</button>
+          </div>
+        </div>
       </div>
-      <div style={{ padding: "0 22px 22px", display: "flex", gap: 8 }}><button type="button" className="ad-btn ad-btn-primary" onClick={save}>Save</button><button type="button" className="ad-btn ad-btn-ghost" onClick={closeForm}>Cancel</button></div>
-    </section>
     );
   }
 
