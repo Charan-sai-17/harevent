@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Trash2, X, Search, Layers, Image as ImageIcon } from "lucide-react";
 
 function emptyEvent() { return { id: "", name: "", image: "", description: "", displayOrder: 1, active: true }; }
 function emptyVendor() { return { id: "", name: "", image: "", description: "", displayOrder: 1, active: true }; }
 function emptySub() { return { id: "", name: "", vendorCategoryId: "", vendorCategoryName: "", active: true }; }
 
 export default function CategoryManagement({ activeSub, eventCategories, setEventCategories, vendorCategories, setVendorCategories, subcategories, setSubcategories }) {
+  const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(9);
+  const [status, setStatus] = useState("all");
+  const [parent, setParent] = useState("all");
   const [formType, setFormType] = useState(null); // event|vendor|sub
   const [draft, setDraft] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -22,10 +26,11 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
   function closeForm() { setFormType(null); setDraft(null); setEditingId(null); }
 
   function save() {
-    if (!draft?.name?.trim()) return;
+    if (!draft?.name?.trim() || (formType === "sub" && !draft.vendorCategoryId)) return;
     if (formType === "event") {
       setEventCategories((prev) => editingId ? prev.map((x) => x.id === editingId ? { ...draft, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || 1 } : x) : [...prev, { ...draft, id: `evt-${Date.now()}`, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || prev.length + 1 }]);
     } else if (formType === "vendor") {
+      if (editingId) setSubcategories((prev) => prev.map((sub) => sub.vendorCategoryId === editingId ? { ...sub, vendorCategoryName: draft.name.trim() } : sub));
       setVendorCategories((prev) => editingId ? prev.map((x) => x.id === editingId ? { ...draft, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || 1 } : x) : [...prev, { ...draft, id: `vc-${Date.now()}`, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || prev.length + 1 }]);
     } else if (formType === "sub") {
       const vc = vendorCategories.find((v) => v.id === draft.vendorCategoryId);
@@ -54,7 +59,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
         <button type="button" className="vm-modal-backdrop" aria-label="Close form" onClick={closeForm} />
         <div className="vm-modal" style={{ width: "min(720px, 100%)" }}>
           <div className="vm-modal-head">
-            <div><h3>{title}</h3><p>Fill details and save. Changes apply in this admin view (frontend-only).</p></div>
+            <div><h3>{title}</h3><p>Update the details for this category.</p></div>
             <button type="button" className="ad-icon-btn" onClick={closeForm} aria-label="Close"><X size={18} /></button>
           </div>
           <div className="ad-form-grid-2">
@@ -104,33 +109,61 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
           </div>
           <div className="vm-modal-actions">
             <button type="button" className="ad-btn ad-btn-ghost" onClick={closeForm}>Cancel</button>
-            <button type="button" className="ad-btn ad-btn-primary" onClick={save}>Save</button>
+            <button type="button" className="ad-btn ad-btn-primary" onClick={save} disabled={!draft.name.trim() || (formType === "sub" && !draft.vendorCategoryId)}>Save changes</button>
           </div>
         </div>
       </div>
     );
   }
 
-  if (activeSub === "Event Category Management") {
-    return (<div style={{ display: "grid", gap: 20 }}>
-      <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Event Category Management</h2><p className="ad-panel-sub">Manage event categories shown to customers (add, edit, delete, order, active/inactive).</p></div><button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew("event")}><Plus size={14} /> Add Event Category</button></div>
-        <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Order</th><th>Category</th><th>Image/Icon</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody>{sortedEvents.map((c) => (<tr key={c.id}><td>{c.displayOrder}</td><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{c.name}</td><td style={{ color: "#615555" }}>{c.image || "—"}</td><td style={{ color: "#615555", maxWidth: 320 }}>{c.description}</td><td><span className={`ad-badge ${c.active ? "is-approved" : "is-pending"}`}>{c.active ? "Active" : "Inactive"}</span></td><td><div className="ad-actions"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openEdit("event", c)}><Pencil size={14} /> Edit</button><button type="button" className="ad-btn ad-btn-reject" onClick={() => remove("event", c.id)}><Trash2 size={14} /> Delete</button></div></td></tr>))}</tbody></table></div></section>
-      {formType === "event" && renderForm()}
-    </div>);
-  }
+  const type = activeSub === "Event Category Management" ? "event" : activeSub === "Vendor Category Management" ? "vendor" : "sub";
+  const items = type === "event" ? sortedEvents : type === "vendor" ? sortedVendors : subcategories;
+  const title = type === "event" ? "Event categories" : type === "vendor" ? "Vendor categories" : "Subcategories";
+  const singular = type === "event" ? "Event category" : type === "vendor" ? "Vendor category" : "Subcategory";
+  const filtered = items.filter((item) => {
+    const parentName = vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "";
+    return (!query.trim() || [item.name, item.description, parentName].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+      && (status === "all" || item.active === (status === "active"))
+      && (type !== "sub" || parent === "all" || item.vendorCategoryId === parent);
+  });
 
-  if (activeSub === "Vendor Category Management") {
-    return (<div style={{ display: "grid", gap: 20 }}>
-      <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Vendor Category Management</h2><p className="ad-panel-sub">Manage vendor service categories (add, edit, delete, order, active/inactive).</p></div><button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew("vendor")}><Plus size={14} /> Add Vendor Category</button></div>
-        <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Order</th><th>Category</th><th>Image/Icon</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead><tbody>{sortedVendors.map((c) => (<tr key={c.id}><td>{c.displayOrder}</td><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{c.name}</td><td style={{ color: "#615555" }}>{c.image || "—"}</td><td style={{ color: "#615555", maxWidth: 320 }}>{c.description}</td><td><span className={`ad-badge ${c.active ? "is-approved" : "is-pending"}`}>{c.active ? "Active" : "Inactive"}</span></td><td><div className="ad-actions"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openEdit("vendor", c)}><Pencil size={14} /> Edit</button><button type="button" className="ad-btn ad-btn-reject" onClick={() => remove("vendor", c.id)}><Trash2 size={14} /> Delete</button></div></td></tr>))}</tbody></table></div></section>
-      {formType === "vendor" && renderForm()}
-    </div>);
-  }
-
-  // Subcategory Management
-  return (<div style={{ display: "grid", gap: 20 }}>
-    <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Subcategory Management</h2><p className="ad-panel-sub">Manage subcategories and assign them to vendor categories.</p></div><button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew("sub")}><Plus size={14} /> Add Subcategory</button></div>
-      <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Subcategory</th><th>Vendor Category</th><th>Status</th><th>Actions</th></tr></thead><tbody>{subcategories.map((s) => (<tr key={s.id}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{s.name}</td><td>{s.vendorCategoryName || vendorCategories.find((v)=>v.id===s.vendorCategoryId)?.name || "—"}</td><td><span className={`ad-badge ${s.active ? "is-approved" : "is-pending"}`}>{s.active ? "Active" : "Inactive"}</span></td><td><div className="ad-actions"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openEdit("sub", s)}><Pencil size={14} /> Edit</button><button type="button" className="ad-btn ad-btn-reject" onClick={() => remove("sub", s.id)}><Trash2 size={14} /> Delete</button></div></td></tr>))}</tbody></table></div></section>
-    {formType === "sub" && renderForm()}
-  </div>);
+  return (
+    <div className="ad-section-stack">
+      <section className="ad-panel">
+        <div className="ad-panel-head">
+          <div><h2 className="ad-panel-title">{title}</h2><p className="ad-panel-sub">{type === "sub" ? "Organize services under their vendor categories." : type === "event" ? "Manage the events customers can discover." : "Manage the services vendors offer."}</p></div>
+          <button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew(type)}><Plus size={16} /> Add {singular.toLowerCase()}</button>
+        </div>
+        <div className="ad-toolbar">
+          <div className="ad-search"><Search size={16} /><input aria-label="Search categories" placeholder="Search categories..." value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(9); }} /></div>
+          <select className="ad-filter" aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); setVisibleCount(9); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          {type === "sub" && <select className="ad-filter" aria-label="Filter vendor category" value={parent} onChange={(e) => { setParent(e.target.value); setVisibleCount(9); }}><option value="all">All vendor categories</option>{vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>}
+          <span className="ad-result-count">{filtered.length} of {items.length}</span>
+        </div>
+        {filtered.length === 0 ? <div className="ad-empty">No categories found.</div> : (
+          <div className="ad-category-grid">
+            {filtered.slice(0, visibleCount).map((item) => (
+              <article className="ad-category-card" key={item.id}>
+                <div className="ad-category-card-top">
+                  <span className="ad-category-thumb">{type === "sub" ? <Layers size={20} /> : <><ImageIcon size={20} />{item.image && <img src={item.image} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}</>}</span>
+                  <span className={`ad-badge ${item.active ? "is-approved" : "is-neutral"}`}>{item.active ? "Active" : "Inactive"}</span>
+                </div>
+                <h3>{item.name}</h3>
+                <p>{type === "sub" ? vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "No category assigned" : item.description || "No description added."}</p>
+                <div className="ad-category-card-foot">
+                  <span>{type === "sub" ? "Subcategory" : `Display order · ${item.displayOrder}`}</span>
+                  <div className="ad-actions">
+                    <button type="button" className="ad-btn ad-btn-ghost" onClick={() => openEdit(type, item)}><Pencil size={14} /> Edit</button>
+                    <button type="button" className="ad-icon-action" aria-label={`Delete ${item.name}`} onClick={() => remove(type, item.id)}><Trash2 size={15} /></button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {visibleCount < filtered.length && <div className="ad-load-more"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setVisibleCount((n) => n + 9)}>Show more categories</button></div>}
+      </section>
+      {formType === type && renderForm()}
+    </div>
+  );
 }

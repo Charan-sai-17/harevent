@@ -42,7 +42,7 @@ function daysSince(value) {
   return Math.floor((Date.now() - d.getTime()) / 86400000);
 }
 
-export default function CustomerManagement({ activeSub, customers, setCustomers, leads = [] }) {
+export default function CustomerManagement({ activeSub, onNavigate, customers, setCustomers, leads = [] }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
@@ -82,7 +82,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
     }).length;
     const newLeads = leads.filter((l) => l.status === "New").length;
     const pendingLeads = leads.filter((l) => ["New", "Pending", "Assigned", "Follow-up Required"].includes(l.status)).length;
-    return { total: customers.length, active: customers.filter((c) => c.accountStatus === "Active").length, newCustomers: customers.filter((c) => c.registrationDate >= "2026-12-10").length, blocked, inactive, unverified, withEnquiries, newLeads, pendingLeads };
+    return { attention: customers.filter((c) => c.accountStatus !== "Active" || !c.mobileVerified || (daysSince(c.lastLoginAt) ?? 0) > 14).length, total: customers.length, active: customers.filter((c) => c.accountStatus === "Active").length, newCustomers: customers.filter((c) => { const age = daysSince(c.registrationDate); return age !== null && age >= 0 && age < 7; }).length, blocked, inactive, unverified, withEnquiries, newLeads, pendingLeads };
   }, [customers, leads, customerLeads]);
 
   const filtered = useMemo(() => {
@@ -111,35 +111,31 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
   function renderTable(list, showActions = true) {
     return (
       <div className="ad-table-wrap">
-        <table className="ad-table">
+        <table className="ad-table ad-mobile-cards">
           <thead>
             <tr>
-              <th>Customer ID</th>
-              <th>Name</th>
-              <th>Mobile</th>
-              <th>Email</th>
+              <th>Customer</th>
+              <th>Contact</th>
               <th>City</th>
               <th>Registered</th>
               <th>Status</th>
-              <th>Mobile</th>
+              <th>Verification</th>
               {showActions && <th>Action</th>}
             </tr>
           </thead>
           <tbody>
             {list.length === 0 ? (
-              <tr><td colSpan={showActions ? 9 : 8}><div className="ad-empty">No customers found.</div></td></tr>
+              <tr><td colSpan={showActions ? 7 : 6}><div className="ad-empty">No customers found.</div></td></tr>
             ) : list.map((c) => (
               <tr key={c.customerId}>
-                <td><span className="vm-ref" style={{ cursor: "default" }}>{c.customerId}</span></td>
-                <td><p className="ad-vendor-name" style={{ margin: 0 }}>{c.name}</p></td>
-                <td>+91 {c.phone}</td>
-                <td>{c.email}</td>
-                <td>{c.city}</td>
-                <td>{fmtDate(c.registrationDate)}</td>
-                <td><span className={`ad-badge ${statusBadge(c.accountStatus)}`}>{c.accountStatus}</span></td>
-                <td><span className={`ad-badge ${verifyBadge(c.mobileVerified)}`}>{verifyLabel(c.mobileVerified)}</span></td>
+                <td data-label="Customer"><div className="ad-person-cell"><span className="ad-initials">{c.name?.slice(0, 1) || "C"}</span><div><p className="ad-vendor-name">{c.name}</p><p className="ad-vendor-meta">{c.customerId}</p></div></div></td>
+                <td data-label="Contact"><p className="ad-cell-main">{c.email}</p><p className="ad-vendor-meta">+91 {c.phone}</p></td>
+                <td data-label="City">{c.city}</td>
+                <td data-label="Registered">{fmtDate(c.registrationDate)}</td>
+                <td data-label="Status"><span className={`ad-badge ${statusBadge(c.accountStatus)}`}>{c.accountStatus}</span></td>
+                <td data-label="Verification"><span className={`ad-badge ${verifyBadge(c.mobileVerified)}`}>{verifyLabel(c.mobileVerified)}</span></td>
                 {showActions && (
-                  <td>
+                  <td data-label="Action">
                     <div className="ad-actions">
                       <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setSelectedId(c.customerId)}><Eye size={14} /> View</button>
                       <button type="button" className="ad-btn ad-btn-ghost" onClick={() => startEdit(c)}><Pencil size={14} /> Edit</button>
@@ -219,6 +215,31 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
     );
   }
 
+  function renderEdit() {
+    return (
+      editId && (
+        <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label="Edit customer">
+          <button type="button" className="vm-modal-backdrop" aria-label="Close edit" onClick={() => setEditId(null)} />
+          <div className="vm-modal" style={{ width: "min(720px, 100%)" }}>
+            <div className="vm-modal-head"><div><h3>Edit Customer Details</h3><p>Update profile information for {editId}.</p></div><button type="button" className="ad-icon-btn" onClick={() => setEditId(null)} aria-label="Close"><X size={18} /></button></div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+              {[ ["Name", "name"], ["Mobile Number", "phone"], ["Email", "email"], ["City", "city"], ["District", "district"], ["State", "state"] ].map(([label, key]) => (
+                <label key={key} style={{ display: "grid", gap: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>{label}</span>
+                  <input value={editDraft[key] || ""} onChange={(e) => setEditDraft((p) => ({ ...p, [key]: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} />
+                </label>
+              ))}
+            </div>
+            <div className="vm-modal-actions">
+              <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setEditId(null)}>Cancel</button>
+              <button type="button" className="ad-btn ad-btn-primary" onClick={saveEdit}>Save Changes</button>
+            </div>
+          </div>
+        </div>
+      )
+    );
+  }
+
   if (activeSub === "Overview") {
     const recent = [...customers].sort((a, b) => String(b.registrationDate).localeCompare(String(a.registrationDate))).slice(0, 6);
     const needsAttention = customers
@@ -241,7 +262,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
             ["Total customers", counts.total, Users, "is-plum", "All registered customers"],
             ["Active", counts.active, UserCheck, "is-sage", "Ready to enquire/book"],
             ["New signups", counts.newCustomers, CheckCircle2, "is-maroon", "Recently registered"],
-            ["Needs attention", counts.blocked + counts.inactive + counts.unverified, Shield, "is-stone", `${counts.blocked} blocked · ${counts.unverified} unverified`],
+            ["Needs attention", counts.attention, Shield, "is-stone", `${counts.blocked} blocked · ${counts.unverified} unverified`],
             ["With enquiries", counts.withEnquiries, Users, "is-plum", "Customers who raised demand"],
             ["Open enquiries", counts.pendingLeads, CheckCircle2, "is-maroon", `${counts.newLeads} new leads`],
           ].map(([label, value, Icon, tone, note]) => (
@@ -253,43 +274,32 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
           ))}
         </section>
 
-        <div className="ad-grid-2">
+        <div className="ad-grid-2 ad-customer-overview-grid">
           <section className="ad-panel">
-            <div className="ad-panel-head"><div><h2 className="ad-panel-title">Needs attention</h2><p className="ad-panel-sub">Accounts that may lose trust or demand.</p></div><span className={`ad-badge ${needsAttention.length ? "is-pending" : "is-approved"}`}>{needsAttention.length} items</span></div>
-            <div className="ad-table-wrap">
-              <table className="ad-table">
-                <thead><tr><th>Customer ID</th><th>Status</th><th>Mobile</th><th>Reason</th><th>Action</th></tr></thead>
-                <tbody>
-                  {needsAttention.length === 0 ? <tr><td colSpan={5}><div className="ad-empty">No customers need attention.</div></td></tr> : needsAttention.map(({ c, reasons }) => (
-                    <tr key={c.customerId}>
-                      <td><span className="vm-ref" style={{ cursor: "default" }}>{c.customerId}</span></td>
-                      <td><span className={`ad-badge ${statusBadge(c.accountStatus)}`}>{c.accountStatus}</span></td>
-                      <td><span className={`ad-badge ${verifyBadge(c.mobileVerified)}`}>{verifyLabel(c.mobileVerified)}</span></td>
-                      <td style={{ fontSize: 13, color: "#3f3a39" }}>{reasons.join(" · ")}</td>
-                      <td><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setSelectedId(c.customerId)}><Eye size={14} /> View</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ad-panel-head"><div><h2 className="ad-panel-title">Needs attention</h2><p className="ad-panel-sub">Accounts that need a closer look.</p></div><span className={`ad-badge ${needsAttention.length ? "is-pending" : "is-approved"}`}>{needsAttention.length} items</span></div>
+            <div className="ad-attention-list">
+              {needsAttention.length === 0 ? <div className="ad-empty">No customers need attention.</div> : needsAttention.map(({ c, reasons }) => (
+                <article className="ad-attention-item" key={c.customerId}>
+                  <span className="ad-initials">{c.name?.slice(0, 1) || "C"}</span>
+                  <div className="ad-review-copy">
+                    <p className="ad-vendor-name">{c.name}</p>
+                    <p className="ad-vendor-meta">{c.customerId} · {c.city}</p>
+                    <div className="ad-attention-tags">{reasons.map((reason) => <span key={reason} className={`ad-badge ${reason === "Blocked account" ? "is-rejected" : "is-pending"}`}>{reason}</span>)}</div>
+                  </div>
+                  <button type="button" className="ad-btn ad-btn-ghost ad-attention-action" onClick={() => setSelectedId(c.customerId)}>View</button>
+                </article>
+              ))}
             </div>
+            <div className="ad-panel-footer"><button type="button" className="ad-text-btn" onClick={() => onNavigate("Customers")}>View customer directory →</button></div>
           </section>
 
           <section className="ad-panel">
             <div className="ad-panel-head"><div><h2 className="ad-panel-title">Recent demand</h2><p className="ad-panel-sub">Latest enquiries from customers (real business signal).</p></div></div>
-            <div className="ad-table-wrap">
-              <table className="ad-table">
-                <thead><tr><th>Lead</th><th>Need</th><th>City</th><th>Status</th></tr></thead>
-                <tbody>
-                  {recentLeads.map((l) => (
-                    <tr key={l.id}>
-                      <td><span className="vm-ref" style={{ cursor: "default" }}>{l.id}</span></td>
-                      <td><p className="ad-vendor-name" style={{ margin: 0 }}>{l.eventType}</p><p className="ad-vendor-meta">{l.customerName}</p></td>
-                      <td>{l.city}</td>
-                      <td><span className={`ad-badge ${leadTone(l.status)}`}>{l.status}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ad-demand-feed">
+              {recentLeads.length ? recentLeads.map((l) => <article key={l.id} className="ad-demand-item">
+                <div><p className="ad-vendor-name">{l.eventType}</p><p className="ad-vendor-meta">{l.customerName} · {l.city}</p></div>
+                <span className={`ad-badge ${leadTone(l.status)}`}>{l.status}</span>
+              </article>) : <div className="ad-empty">No recent enquiries.</div>}
             </div>
           </section>
         </div>
@@ -316,6 +326,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
           </div>
         </section>
         {renderProfile()}
+        {renderEdit()}
       </>
     );
   }
@@ -374,6 +385,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
           </tbody></table></div>
         </section>
         {selected && renderProfile()}
+        {renderEdit()}
       </>
     );
   }
@@ -384,7 +396,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
       <section className="ad-panel">
         <div className="ad-panel-head">
           <div><h2 className="ad-panel-title">All Customers</h2><p className="ad-panel-sub">Master customer list. Search, filter, edit, manage status, and export from one place.</p></div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="ad-header-tools">
             <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, ID, phone, email, city..." aria-label="Search customers" /></div>
             <button type="button" className="ad-btn ad-btn-primary" onClick={exportCsv}><Download size={14} /> Export CSV</button>
           </div>
@@ -398,26 +410,7 @@ export default function CustomerManagement({ activeSub, customers, setCustomers,
         {renderTable(filtered)}
       </section>
 
-      {editId && (
-        <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label="Edit customer">
-          <button type="button" className="vm-modal-backdrop" aria-label="Close edit" onClick={() => setEditId(null)} />
-          <div className="vm-modal" style={{ width: "min(720px, 100%)" }}>
-            <div className="vm-modal-head"><div><h3>Edit Customer Details</h3><p>Update profile information for {editId}.</p></div><button type="button" className="ad-icon-btn" onClick={() => setEditId(null)} aria-label="Close"><X size={18} /></button></div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-              {[ ["Name", "name"], ["Mobile Number", "phone"], ["Email", "email"], ["City", "city"], ["District", "district"], ["State", "state"] ].map(([label, key]) => (
-                <label key={key} style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>{label}</span>
-                  <input value={editDraft[key] || ""} onChange={(e) => setEditDraft((p) => ({ ...p, [key]: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} />
-                </label>
-              ))}
-            </div>
-            <div className="vm-modal-actions">
-              <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setEditId(null)}>Cancel</button>
-              <button type="button" className="ad-btn ad-btn-primary" onClick={saveEdit}>Save Changes</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {renderEdit()}
 
       {renderProfile()}
     </div>

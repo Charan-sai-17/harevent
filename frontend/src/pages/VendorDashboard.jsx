@@ -57,6 +57,11 @@ import {
   validateRequired,
 } from "../utils/validation";
 import "./VendorDashboard.css";
+import { getCategoryPrices, planPrice, selectVendorMembership } from "../services/subscriptionWorkspace";
+import { INITIAL_PACKAGES } from "../data/vendorPackages";
+import { defaultPlanCatalog } from "../data/membershipPlans";
+import { INITIAL_ADMIN_VENDORS } from "./admin/adminData";
+import { readVendorPackages, writeVendorPackages, readMembership, readDemoSetting } from "../services/marketplaceDemoStore";
 
 /**
  * VendorDashboard
@@ -582,31 +587,7 @@ function createInitialServicesByCategory(activeCategory) {
   return { [activeCategory]: defaults };
 }
 
-const INITIAL_PACKAGES = [
-  {
-    id: "pkg-1",
-    name: "Royal Floral Mandap Package",
-    price: 125000,
-    inclusions: [
-      "Fresh marigold & rose floral mandap canopy",
-      "Aisle floral pillars & entrance welcome arch",
-      "Bride & groom varmala stage floral backdrop",
-      "On-site setup, teardown & lighting coordination",
-    ],
-    published: true,
-  },
-  {
-    id: "pkg-2",
-    name: "Sangeet & Courtyard Evening Setup",
-    price: 85000,
-    inclusions: [
-      "Custom themed reception/sangeet stage backdrop",
-      "Warm fairy light canopy & lounge seating accents",
-      "10 dressed cocktail tables with floral centrepieces",
-    ],
-    published: true,
-  },
-];
+
 
 const INITIAL_MEDIA = [
   {
@@ -828,62 +809,7 @@ const INITIAL_PROFILE_VIEWS = [
   },
 ];
 
-const MEMBERSHIP_PLANS = [
-  {
-    id: "Basic",
-    name: "Basic Package",
-    badge: "FREE",
-    features: [
-      "Basic Business Listing – Get your business listed on HarEvent.",
-      "Portfolio Photos – Upload up to 5 portfolio photos.",
-      "Business Video – Upload 1 business video.",
-      "Customer Inquiries – Receive up to 3 customer inquiries per month.",
-      "Standard Search Placement – Get standard placement in search results.",
-      "City & Category Visibility – Appear in search results based on your city and business category.",
-      "Email & Call Support – Get assistance through email and phone support.",
-    ],
-  },
-  {
-    id: "Gold",
-    name: "Gold Package",
-    badge: "ENHANCED",
-    features: [
-      "Personalized Company Webpage – Get a dedicated webpage for your business.",
-      "Show Inquiry Form in Profile & WhatsApp – Let customers enquire directly.",
-      "Photo Albums – Upload up to 10 photo albums.",
-      "Digital / Price Brochures – Upload up to 5 digital or price brochures.",
-      "Blog Feature – Get 1 blog published per year.",
-      "WhatsApp Details – Display your WhatsApp contact details on your profile.",
-      "Priority Visibility – Get priority visibility across HarEvent.",
-      "Showcase Business Packages – Display your service packages to customers.",
-      "Profile Optimization Guidance – Receive proper guidance to optimize your business profile.",
-      "Customer Inquiries – Receive up to 50 inquiries per year.",
-      "Direct Customer Contact Details – Access direct customer contact details.",
-    ],
-  },
-  {
-    id: "Platinum",
-    name: "Platinum Package",
-    badge: "PREMIUM",
-    features: [
-      "Personalized Company Webpage – Get a dedicated webpage for your business.",
-      "Show Inquiry Form, WhatsApp & Mobile Number in Profile.",
-      "Photo Albums – Upload up to 50 photo albums.",
-      "Digital / Price Brochures – Upload up to 5 digital or price brochures.",
-      "Blog Feature – Get up to 5 blogs published per year.",
-      "Multiple Contact Channels – Display WhatsApp, phone number, and social media channels on your profile.",
-      "Premium Visibility – Enhanced exposure across your city and state, including top search positions.",
-      "Showcase Business Packages – Display your service packages to customers.",
-      "Profile Optimization – Get professional profile optimization directly from the HarEvent team.",
-      "Unlimited Customer Inquiries – Receive unlimited inquiries per year.",
-      "Direct HarEvent Support – Get dedicated support from the HarEvent team.",
-      "Analytics Dashboard – Track your business performance through an analytics dashboard.",
-      "HarEvent Kit – Receive the exclusive HarEvent Kit.",
-      "Website Visibility – Display your business website on your profile.",
-      "Trust Brand Stamp – Get a HarEvent Trust Brand Stamp displayed on your profile.",
-    ],
-  },
-];
+
 
 const INITIAL_CAMPAIGNS = [
   {
@@ -1058,6 +984,7 @@ function getMonthGrid(year, monthIndex) {
 }
 
 export default function VendorDashboard() {
+  const [membershipPlans] = useState(() => readDemoSetting("plan_catalog", defaultPlanCatalog()));
   const location = useLocation();
   const navigate = useNavigate();
   const brochurePdfInputRef = useRef(null);
@@ -1098,7 +1025,7 @@ export default function VendorDashboard() {
     return {
     businessName: session?.businessName || "Mayur Mandap & Floral",
     ownerName: session?.fullName || "Mayur Joshi",
-    vendorId: session?.vendorId || "HEV-01",
+    vendorId: session?.vendorId || "HEV02",
     category: initialCategory,
     subcategories: [
       "Mandap Decoration",
@@ -1145,7 +1072,15 @@ export default function VendorDashboard() {
   const [serviceError, setServiceError] = useState("");
 
   // Account Manage — Packages (Package Name, Price, Inclusions, Edit, Delete, Publish)
-  const [packages, setPackages] = useState(INITIAL_PACKAGES);
+  const packageVendorId = session?.vendorId || "HEV02";
+  const [packages, setPackages] = useState(() => {
+    const vendor = INITIAL_ADMIN_VENDORS.find((v) => v.vendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === packageVendorId.replace(/[^a-z0-9]/gi, "").toUpperCase());
+    const fallback = vendor ? (vendor.packages || []).map((pkg, i) => ({
+      ...pkg, id: pkg.id || `seed-${i}`, inclusions: pkg.inclusions || [], published: pkg.status === "Published",
+    })) : [];
+    return readVendorPackages(packageVendorId, packageVendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === "HEV02" ? INITIAL_PACKAGES : fallback);
+  });
+  useEffect(() => { writeVendorPackages(packageVendorId, packages); }, [packageVendorId, packages]);
   const [packageForm, setPackageForm] = useState({
     name: "",
     price: "",
@@ -1177,7 +1112,8 @@ export default function VendorDashboard() {
   const [viewTo, setViewTo] = useState(() => localDateKey(0));
 
   // Membership Plans (Basic, Gold, Platinum)
-  const [selectedPlanId, setSelectedPlanId] = useState("Basic");
+  const [selectedPlanId, setSelectedPlanId] = useState(() => readMembership(packageVendorId,
+    INITIAL_ADMIN_VENDORS.find((v) => v.vendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === packageVendorId.replace(/[^a-z0-9]/gi, "").toUpperCase())?.plan || "Basic"));
 
   // Bookings & 3-Month Calendar + Booking History
   const [activeMonthKey, setActiveMonthKey] = useState(nextThreeMonths[0].key);
@@ -1393,9 +1329,9 @@ export default function VendorDashboard() {
 
   const activePlan = useMemo(
     () =>
-      MEMBERSHIP_PLANS.find((p) => p.id === selectedPlanId) ||
-      MEMBERSHIP_PLANS[0],
-    [selectedPlanId],
+      membershipPlans.find((p) => p.id === selectedPlanId) ||
+      membershipPlans[0],
+    [selectedPlanId, membershipPlans],
   );
 
   const filteredEnquiries = useMemo(() => {
@@ -4922,7 +4858,7 @@ export default function VendorDashboard() {
           {/* =============================================================== */}
           {activeNav === "plans" && (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {MEMBERSHIP_PLANS.map((plan) => {
+              {membershipPlans.filter((plan) => plan.active || plan.id === selectedPlanId).map((plan) => {
                 const isCurrent = selectedPlanId === plan.id;
                 const planKey = plan.id.toLowerCase();
                 return (
@@ -4939,6 +4875,7 @@ export default function VendorDashboard() {
                       <h3 className="vd-plan-name mt-3 text-[20px] font-bold">
                         {plan.name}
                       </h3>
+                      <p className="mt-2 text-sm">{`₹${planPrice(plan, account.category, getCategoryPrices()).toLocaleString("en-IN")}`}{plan.period !== "none" ? ` / ${plan.period === "yearly" ? "year" : "month"}` : ""}</p>
                       <ul className="vd-plan-features mt-4 space-y-2.5 pt-4 text-[13.5px] leading-relaxed">
                         {plan.features.map((feat) => (
                           <li key={feat} className="flex items-start gap-2">
@@ -4956,6 +4893,7 @@ export default function VendorDashboard() {
                       type="button"
                       onClick={() => {
                         setSelectedPlanId(plan.id);
+                        selectVendorMembership(packageVendorId, plan.id);
                         setToast(`Switched preview to ${plan.name}.`);
                       }}
                       disabled={isCurrent}

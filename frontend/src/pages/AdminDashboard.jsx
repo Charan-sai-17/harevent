@@ -10,17 +10,19 @@ import PaymentFinance from "./admin/PaymentFinance";
 import AdvertiseManagement from "./admin/AdvertiseManagement";
 import NotificationManagement from "./admin/NotificationManagement";
 import ReportsAnalytics from "./admin/ReportsAnalytics";
-import AdminRoles from "./admin/AdminRoles";
+import AdminRoles, { DEFAULT_ROLES } from "./admin/AdminRoles";
+import { readDemoSetting } from "../services/marketplaceDemoStore";
 import AdminPlaceholder from "./admin/AdminPlaceholder";
 import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
 import "./AdminDashboard.css";
+import "./AdminConsole.css";
 
 const NAV = [
   { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
   { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers", "Demand Insights"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Event Category Management", "Vendor Category Management", "Subcategory Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
-  { id: "subscriptions", label: "Subscription & Packages", icon: BadgeCheck, items: ["Subscription Dashboard", "Package Management", "Vendor Subscriptions", "Subscription Management", "Subscription Reports", "Dynamic Pricing", "Category-wise Pricing"] },
+  { id: "subscriptions", label: "Subscriptions & Packages", icon: BadgeCheck, items: ["Subscriptions & Packages"] },
   { id: "payments", label: "Payment & Finance", icon: Wallet, items: ["Payment Dashboard", "Transaction Management", "Subscription Payments", "Reports & Tax"] },
   { id: "advertise", label: "Advertise Management", icon: Megaphone, items: ["Advertise Management"] },
   { id: "notifications", label: "Notification Management", icon: Bell, items: ["New Registration Alerts", "Customer & Enquiry Alerts", "Payment & Finance Alerts", "Subscription Alerts", "Admin Notification Settings"] },
@@ -28,13 +30,30 @@ const NAV = [
   { id: "roles", label: "Admin Roles", icon: Shield, items: ["Admin Roles"] },
 ];
 
+const MODULE_PERMISSIONS = {
+  vendors: "vendors.read", customers: "customers.read", categories: "categories.read",
+  leads: "leads.read", subscriptions: "subscriptions.read", payments: "finance.read",
+  advertise: "categories.manage", notifications: "leads.manage", reports: "audit.read", roles: "roles.manage",
+};
+
+function readConsoleUser() {
+  try { return JSON.parse(localStorage.getItem("harevent_admin_user")) || { roleId: "owner", name: "Admin" }; }
+  catch { return { roleId: "owner", name: "Admin" }; }
+}
+
 function formatDate(date) { return date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeModule, setActiveModule] = useState("vendors");
-  const [activeSub, setActiveSub] = useState("Overview");
-  const [openModules, setOpenModules] = useState(() => new Set());
+  const [consoleUser] = useState(readConsoleUser);
+  const [visibleNav] = useState(() => {
+    const role = readDemoSetting("roles", DEFAULT_ROLES).find((r) => r.id === (consoleUser.roleId || "owner"));
+    return NAV.filter((group) => role?.permissions.includes(MODULE_PERMISSIONS[group.id]));
+  });
+  const firstModule = visibleNav[0] || { id: "", items: ["No access"] };
+  const [activeModule, setActiveModule] = useState(firstModule.id);
+  const [activeSub, setActiveSub] = useState(firstModule.items[0]);
+  const [openModules, setOpenModules] = useState(() => new Set([firstModule.id]));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -63,15 +82,17 @@ export default function AdminDashboard() {
     setActiveSub(sub);
     setOpenModules(new Set([moduleId]));
     setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function renderContent() {
+    if (!activeModule) return <div className="ad-empty">Your role has no available workspace sections.</div>;
     const key = `${activeModule}-${activeSub}`;
-    if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
-    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} customers={customers} setCustomers={setCustomers} leads={leads} />;
+    if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("vendors", sub)} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
+    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("customers", sub)} customers={customers} setCustomers={setCustomers} leads={leads} />;
     if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
-    if (activeModule === "subscriptions") return <SubscriptionPackages key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "subscriptions") return <SubscriptionPackages key={key} vendors={vendors} categories={vendorCategories} />;
     if (activeModule === "payments") return <PaymentFinance key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
     if (activeModule === "advertise") return <AdvertiseManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
     if (activeModule === "notifications") return <NotificationManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
@@ -93,26 +114,26 @@ export default function AdminDashboard() {
         </div>
         <nav className="ad-nav" aria-label="Admin navigation">
           <p className="ad-nav-label">Main Navigation</p>
-          {NAV.map((group) => {
+          {visibleNav.map((group) => {
             const Icon = group.icon;
             const isOpen = openModules.has(group.id);
             const isActiveModule = activeModule === group.id;
             const badge = group.id === "vendors" ? pendingCount : 0;
             return (
               <div key={group.id} className="ad-nav-group">
-                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} onClick={() => { if (sidebarCollapsed) setSidebarCollapsed(false); toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); }} title={sidebarCollapsed ? group.label : undefined}>
+                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} onClick={() => { if (sidebarCollapsed) setSidebarCollapsed(false); if (group.items.length === 1) { openSub(group.id, group.items[0]); } else { toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); } }} title={sidebarCollapsed ? group.label : undefined}>
                   <Icon size={18} className="ad-nav-icon" />
                   <span className="ad-nav-text">{group.label}</span>
                   {badge > 0 && <span className="ad-nav-count">{badge}</span>}
-                  <ChevronDown size={15} className={`ad-nav-caret ${isOpen ? "is-open" : ""}`} />
+                  {group.items.length > 1 && <ChevronDown size={15} className={`ad-nav-caret ${isOpen ? "is-open" : ""}`} />}
                 </button>
-                {isOpen && <div className="ad-subnav">{group.items.map((sub) => { const active = activeModule === group.id && activeSub === sub; return <button key={sub} type="button" className={`ad-subnav-item ${active ? "is-active" : ""}`} onClick={() => openSub(group.id, sub)}>{sub}</button>; })}</div>}
+                {isOpen && group.items.length > 1 && <div className="ad-subnav">{group.items.map((sub) => { const active = activeModule === group.id && activeSub === sub; return <button key={sub} type="button" className={`ad-subnav-item ${active ? "is-active" : ""}`} onClick={() => openSub(group.id, sub)}>{sub}</button>; })}</div>}
               </div>
             );
           })}
         </nav>
         <div className="ad-sidebar-foot">
-          <div className="ad-admin-card"><div className="ad-admin-avatar">AD</div><div style={{ minWidth: 0 }}><p className="ad-admin-name">Admin</p><p className="ad-admin-role">HarEvent Team</p></div></div>
+          <div className="ad-admin-card"><div className="ad-admin-avatar">AD</div><div style={{ minWidth: 0 }}><p className="ad-admin-name">{consoleUser.name || "Admin"}</p><p className="ad-admin-role">{consoleUser.roleId === "owner" ? "Super Admin" : "Staff"}</p></div></div>
           <button type="button" className="ad-logout-btn" onClick={() => { localStorage.removeItem("harevent_admin_auth"); localStorage.removeItem("harevent_admin_user"); navigate("/admin/login", { replace: true }); }}>Logout</button>
         </div>
       </aside>
@@ -120,7 +141,7 @@ export default function AdminDashboard() {
         <header className="ad-topbar">
           <div className="ad-topbar-left">
             <button type="button" className="ad-menu-btn ad-mobile-only" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
-            <div className="ad-topbar-titles"><p className="ad-page-eyebrow">Admin Panel / {activeModuleLabel}</p><h1 className="ad-page-title">{activeSub}</h1></div>
+            <div className="ad-topbar-titles"><p className="ad-page-eyebrow">Workspace / {activeModuleLabel}</p><h1 className="ad-page-title">{activeSub === "Overview" ? `${activeModule === "vendors" ? "Vendor" : "Customer"} overview` : activeSub}</h1></div>
           </div>
           <div className="ad-topbar-right"><span className="ad-date-pill"><Calendar size={15} />{formatDate(new Date())}</span></div>
         </header>

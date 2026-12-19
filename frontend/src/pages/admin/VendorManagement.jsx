@@ -1,7 +1,8 @@
+import { packagesForVendor } from "../../services/marketplaceDemoStore";
 import { useMemo, useState } from "react";
 import {
   AlertTriangle, BadgeCheck, Check, Clipboard, ExternalLink, Eye, FileText, Image,
-  MapPin, MessageSquare, Pause, Play, RotateCcw, Search, ShieldCheck, Store, X,
+  MapPin, MessageSquare, Pause, Play, RotateCcw, Search, ShieldCheck, Store, X, UserRound, Files, Images, History, ClipboardCheck,
 } from "lucide-react";
 
 const STAGE_LABELS = {
@@ -113,7 +114,7 @@ function getWarnings(vendor) {
   if (!vendor.brochureCount) warnings.push("No brochure / rate card uploaded.");
   if (vendor.documents?.gst?.status === "not_submitted") warnings.push("GST certificate not submitted.");
   if (vendor.documents?.businessLicense?.status === "not_submitted") warnings.push("Trade licence / MSME not submitted.");
-  if (!(vendor.packages || []).some((pkg) => pkg.status === "Published")) warnings.push("No published package.");
+  if (!packagesForVendor(vendor).some((pkg) => pkg.published)) warnings.push("No published package.");
   return warnings;
 }
 
@@ -140,7 +141,7 @@ function getCurrentValue(vendor, field) {
   return map[field] ?? "—";
 }
 
-export default function VendorManagement({ activeSub, vendors, setVendors, profileChanges, setProfileChanges }) {
+export default function VendorManagement({ activeSub, onNavigate, vendors, setVendors, profileChanges, setProfileChanges }) {
   const [query, setQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -457,20 +458,18 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
         </div>
         <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Changes requested", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => setQueueFilter(filter)}>{filter}</button>)}</div></div>
         <div className="ad-table-wrap">
-          <table className="ad-table">
-            <thead><tr><th>Case</th><th>Vendor ID</th><th>Business / Owner</th><th>Category / City</th><th>Submitted</th><th>Completeness</th><th>KYC</th><th>Stage</th><th>Action</th></tr></thead>
+          <table className="ad-table ad-mobile-cards">
+            <thead><tr><th>Vendor</th><th>Case</th><th>Category</th><th>Submitted</th><th>Documents</th><th>Stage</th><th>Action</th></tr></thead>
             <tbody>
-              {filteredQueue.length === 0 ? <tr><td colSpan={9}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
+              {filteredQueue.length === 0 ? <tr><td colSpan={7}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
                 <tr key={item.key}>
-                  <td><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-approved"}`}>{item.type}</span></td>
-                  <td><span className="vm-ref" style={{ cursor: "default" }}>{reference(item.vendor) || item.reference}</span></td>
-                  <td><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.owner}</p></div></td>
-                  <td>{item.category}<p className="ad-vendor-meta">{item.city}</p></td>
-                  <td>{fmtDate(item.submittedAt)}</td>
-                  <td><span className={`ad-badge ${item.completeness >= 80 ? "is-approved" : "is-pending"}`}>{item.completeness}%</span></td>
-                  <td><span className={`ad-badge ${docTone(item.kyc)}`}>{docLabel(item.kyc)}</span></td>
-                  <td><span className={`ad-badge ${stageTone(item.stage === "Approved" ? "approved" : item.stage === "Rejected" ? "rejected" : "pending")}`}>{item.stage}</span></td>
-                  <td><div className="ad-actions"><button type="button" className="ad-btn ad-btn-ghost" onClick={item.open}><Eye size={14} /> Review</button>{item.vendor && <button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(item.vendor.vendorId, "documents")}><FileText size={14} /> Documents</button>}</div></td>
+                  <td data-label="Vendor"><div className="ad-person-cell"><span className="ad-initials">{item.businessName?.slice(0, 1) || "V"}</span><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.vendor ? reference(item.vendor) : item.reference} · {item.owner}</p></div></div></td>
+                  <td data-label="Case"><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-neutral"}`}>{item.type}</span></td>
+                  <td data-label="Category">{item.category}<p className="ad-vendor-meta">{item.city}</p></td>
+                  <td data-label="Submitted">{fmtDate(item.submittedAt)}</td>
+                  <td data-label="Documents"><span className={`ad-badge ${docTone(item.kyc)}`}>{docLabel(item.kyc)}</span><p className="ad-vendor-meta">{item.completeness}% complete</p></td>
+                  <td data-label="Stage"><span className={`ad-badge ${stageTone(item.stage === "Approved" ? "approved" : item.stage === "Rejected" ? "rejected" : "pending")}`}>{item.stage}</span></td>
+                  <td data-label="Action"><button type="button" className="ad-btn ad-btn-ghost" onClick={item.open}><Eye size={14} /> Review</button></td>
                 </tr>
               ))}
             </tbody>
@@ -485,7 +484,7 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
       <section className="ad-panel">
         <div className="ad-panel-head">
           <div><h2 className="ad-panel-title">All Vendors</h2><p className="ad-panel-sub">Master directory. Vendor ID is always read-only.</p></div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="ad-header-tools">
             <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, ID, phone..." aria-label="Search all vendors" /></div>
             <button type="button" className="ad-btn ad-btn-ghost" onClick={exportVendors}>Export CSV</button>
           </div>
@@ -499,21 +498,17 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
           </div>
         </div>
         <div className="ad-table-wrap">
-          <table className="ad-table">
-            <thead><tr><th>Vendor ID</th><th>Business / Owner</th><th>Category</th><th>City</th><th>Contact</th><th>KYC</th><th>Approval</th><th>Account</th><th>Plan</th><th>Action</th></tr></thead>
+          <table className="ad-table ad-mobile-cards">
+            <thead><tr><th>Vendor</th><th>Category</th><th>Location</th><th>Verification</th><th>Account</th><th>Action</th></tr></thead>
             <tbody>
-              {filteredVendors.length === 0 ? <tr><td colSpan={10}><div className="ad-empty">No vendors found.</div></td></tr> : filteredVendors.map((vendor) => (
+              {filteredVendors.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No vendors found.</div></td></tr> : filteredVendors.map((vendor) => (
                 <tr key={vendor.vendorId}>
-                  <td><span className="vm-ref" style={{ cursor: "default" }}>{reference(vendor)}</span></td>
-                  <td><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{vendor.owner}</p></div></td>
-                  <td>{vendor.category}</td>
-                  <td>{vendor.city}</td>
-                  <td><p style={{ margin: 0 }}>+91 {vendor.phone}</p><p className="ad-vendor-meta">{vendor.email}</p></td>
-                  <td><span className={`ad-badge ${docTone(vendor.documents?.pan?.status)}`}>{docLabel(vendor.documents?.pan?.status)}</span></td>
-                  <td><span className={`ad-badge ${stageTone(vendor.workflowStage)}`}>{STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage}</span></td>
-                  <td><span className={`ad-badge ${vendor.status === "Active" ? "is-approved" : vendor.status === "Suspended" || vendor.status === "Rejected" ? "is-rejected" : "is-pending"}`}>{vendor.status}</span></td>
-                  <td><span className={`ad-badge ${vendor.planType === "Paid" ? "is-approved" : "is-pending"}`}>{vendor.plan}</span></td>
-                  <td><div className="ad-actions"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}><Eye size={14} /> View</button><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId, "documents")}><FileText size={14} /> Documents</button>{vendor.workflowStage === "approved" && <button type="button" className={`ad-btn ${vendor.status === "Suspended" ? "ad-btn-approve" : "ad-btn-reject"}`} onClick={() => toggleAccountStatus(vendor)}>{vendor.status === "Suspended" ? <Play size={14} /> : <Pause size={14} />}{vendor.status === "Suspended" ? "Activate" : "Suspend"}</button>}</div></td>
+                  <td data-label="Vendor"><div className="ad-person-cell"><span className="ad-initials">{vendor.businessName?.slice(0, 1) || "V"}</span><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{reference(vendor)} · {vendor.owner}</p></div></div></td>
+                  <td data-label="Category">{vendor.category}</td>
+                  <td data-label="Location">{vendor.city}</td>
+                  <td data-label="Verification"><span className={`ad-badge ${docTone(vendor.documents?.pan?.status)}`}>{docLabel(vendor.documents?.pan?.status)}</span></td>
+                  <td data-label="Account"><span className={`ad-badge ${vendor.status === "Active" ? "is-approved" : vendor.status === "Suspended" || vendor.status === "Rejected" ? "is-rejected" : "is-pending"}`}>{vendor.status}</span></td>
+                  <td data-label="Action"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}><Eye size={14} /> View</button></td>
                 </tr>
               ))}
             </tbody>
@@ -528,19 +523,21 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
     const warnings = getWarnings(vendor);
     const completion = getCompletion(vendor);
     return (
-      <div className="vm-section">
-        <div className="vm-section-head"><div><h3>Decision checklist</h3><p>Approve is enabled only when all hard checks pass.</p></div><span className={`ad-badge ${completion.percent >= 80 ? "is-approved" : "is-pending"}`}>{completion.percent}% complete</span></div>
+      <div className="vm-section vm-decision">
+        <div className="vm-section-head"><div><p className="vm-section-kicker">Profile completeness</p><h3>Decision checklist</h3><p>Complete the required checks before approving this vendor.</p></div><span className="vm-progress-value">{completion.percent}%</span></div>
+        <div className="vm-progress-track" role="progressbar" aria-label="Application completeness" aria-valuenow={completion.percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${completion.percent}%` }} /></div>
         <div className="vm-check-grid">
           <div className="vm-check-card">
-            <h4><ShieldCheck size={16} /> Hard checks</h4>
+            <h4><ShieldCheck size={16} /> Required checks</h4>
             {blockers.length === 0 ? <p className="vm-check-ok"><Check size={14} /> All required checks passed.</p> : blockers.map((item) => <p className="vm-check-bad" key={item}><AlertTriangle size={14} /> {item}</p>)}
           </div>
           <div className="vm-check-card">
-            <h4><AlertTriangle size={16} /> Warnings</h4>
+            <h4><ClipboardCheck size={16} /> Quality checks</h4>
             {warnings.length === 0 ? <p className="vm-check-ok"><Check size={14} /> No quality warnings.</p> : warnings.map((item) => <p className="vm-check-warn" key={item}><AlertTriangle size={14} /> {item}</p>)}
           </div>
         </div>
-        <div className="vm-note"><strong>Remember:</strong> “Uploaded” is not “Verified”. Verify PAN in the Documents section before approving.</div>
+        <div className="vm-review-tip"><ShieldCheck size={18} /><div><strong>Verify documents</strong><p>Uploaded documents need verification before approval.</p></div><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setDrawerSection("documents")}>Documents</button></div>
+        <div className="vm-review-tip vm-profile-tip"><Store size={18} /><div><strong>Business profile</strong><p>{vendor.owner} · {vendor.category} · {vendor.city}</p></div><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setDrawerSection("profile")}>View profile</button></div>
         {vendor.requestNotes && <div className="vm-request-note"><MessageSquare size={16} /><div><strong>Last change request</strong><p>{vendor.requestNotes}</p>{Boolean(vendor.requestedFields?.length) && <p className="ad-vendor-meta">Fields: {vendor.requestedFields.join(", ")}</p>}</div></div>}
       </div>
     );
@@ -631,7 +628,7 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
       <>
         <div className="vm-section">
           <div className="vm-section-head"><div><h3>Packages</h3></div></div>
-          {vendor.packages?.length ? <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Package</th><th>Price</th><th>Status</th></tr></thead><tbody>{vendor.packages.map((pkg) => <tr key={pkg.name}><td>{pkg.name}</td><td>{fmtMoney(pkg.price)}</td><td><span className={`ad-badge ${pkg.status === "Published" ? "is-approved" : "is-pending"}`}>{pkg.status}</span></td></tr>)}</tbody></table></div> : <p className="vm-copy">No packages created.</p>}
+          {packagesForVendor(vendor).length ? <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Package</th><th>Price</th><th>Status</th></tr></thead><tbody>{packagesForVendor(vendor).map((pkg) => <tr key={pkg.name}><td>{pkg.name}</td><td>{fmtMoney(pkg.price)}</td><td><span className={`ad-badge ${pkg.status === "Published" ? "is-approved" : "is-pending"}`}>{pkg.published ? "Published" : "Draft"}</span></td></tr>)}</tbody></table></div> : <p className="vm-copy">No packages created.</p>}
         </div>
         <div className="vm-section">
           <div className="vm-section-head"><div><h3>Media & brochures</h3><p>Review actual uploaded photos and files before approval.</p></div></div>
@@ -753,8 +750,8 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
     const vendor = vendors.find((item) => item.vendorId === change.vendorId);
     return (
       <>
-        <div className="vm-drawer-head">
-          <div className="vm-drawer-title"><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
+        <div className="vm-drawer-head vm-review-head">
+          <div className="vm-drawer-title"><span className="vm-review-avatar">{change.businessName?.[0] || "V"}</span><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
           <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
         </div>
         {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
@@ -783,20 +780,22 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
         <aside className="vm-drawer" role="dialog" aria-modal="true" aria-label="Vendor review panel">
           {selectedChange ? renderChangeDrawer(selectedChange) : selectedVendor ? (
             <>
-              <div className="vm-drawer-head">
-                <div className="vm-drawer-title"><div><p className="ad-page-eyebrow">Vendor review · {reference(selectedVendor)}</p><h2>{selectedVendor.businessName}</h2><p>{selectedVendor.owner} · {selectedVendor.category} · {selectedVendor.city}</p></div></div>
+              <div className="vm-drawer-head vm-review-head">
+                <div className="vm-drawer-title">
+                  <span className="vm-review-avatar">{selectedVendor.businessName?.slice(0, 1) || "V"}</span>
+                  <div><p className="ad-page-eyebrow">Vendor review · {reference(selectedVendor)}</p><h2>{selectedVendor.businessName}</h2><p>{selectedVendor.owner} · {selectedVendor.category} · {selectedVendor.city}</p></div>
+                </div>
                 <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
               </div>
-              <div className="vm-id-strip">
-                <div><span>Vendor ID</span><strong style={{ color: "#2c0b1e", fontSize: 14 }}>{reference(selectedVendor)}</strong></div>
+              <div className="vm-id-strip vm-review-strip">
                 <div><span>Approval</span><span className={`ad-badge ${stageTone(selectedVendor.workflowStage)}`}>{STAGE_LABELS[selectedVendor.workflowStage] || selectedVendor.workflowStage}</span></div>
                 <div><span>Account</span><span className={`ad-badge ${selectedVendor.status === "Active" ? "is-approved" : selectedVendor.status === "Suspended" ? "is-rejected" : "is-pending"}`}>{selectedVendor.status}</span></div>
-                <div><span>Plan</span><span className="ad-badge is-pending">{selectedVendor.plan}</span></div>
+                <div><span>Plan</span><strong>{selectedVendor.plan || "—"}</strong></div>
                 <div><span>KYC</span><span className={`ad-badge ${docTone(selectedVendor.documents?.pan?.status)}`}>{docLabel(selectedVendor.documents?.pan?.status)}</span></div>
               </div>
               {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
               <div className="vm-tabs">
-                {[["decision", "Decision"], ["profile", "Profile"], ["documents", "Documents", Object.keys(DOC_LABELS).filter((key) => selectedVendor.documents?.[key]?.status === "verified").length], ["media", "Services & Media"], ["audit", "Audit"]].map(([id, label, count]) => <button key={id} type="button" className={drawerSection === id ? "is-active" : ""} onClick={() => setDrawerSection(id)}>{label}{count !== undefined && <span>{count}/3</span>}</button>)}
+                {[["decision", "Decision", ClipboardCheck], ["profile", "Profile", UserRound], ["documents", "Documents", Files], ["media", "Services & Media", Images], ["audit", "Audit", History]].map(([id, label, Icon]) => <button key={id} type="button" aria-current={drawerSection === id ? "page" : undefined} className={drawerSection === id ? "is-active" : ""} onClick={() => setDrawerSection(id)}><Icon size={15} />{label}{id === "documents" && <span>{Object.keys(DOC_LABELS).filter((key) => selectedVendor.documents?.[key]?.status === "verified").length}/3</span>}</button>)}
               </div>
               <div className="vm-drawer-body">
                 {drawerSection === "decision" && renderDecisionSection(selectedVendor)}
@@ -919,21 +918,21 @@ export default function VendorManagement({ activeSub, vendors, setVendors, profi
         <div className="ad-grid-2">
           <section className="ad-panel">
             <div className="ad-panel-head"><div><h2 className="ad-panel-title">Needs admin action</h2><p className="ad-panel-sub">Vendors waiting for review or verification.</p></div><span className="ad-badge is-pending">{needsAction.length} items</span></div>
-            <div className="ad-table-wrap">
-              <table className="ad-table">
-                <thead><tr><th>Vendor ID</th><th>Stage</th><th>Reason</th><th>Action</th></tr></thead>
-                <tbody>
-                  {needsAction.length === 0 ? <tr><td colSpan={4}><div className="ad-empty">No pending actions.</div></td></tr> : needsAction.map(({ vendor, missing, reason }) => (
-                    <tr key={vendor.vendorId}>
-                      <td><span className="vm-ref" style={{ cursor: "default" }}>{reference(vendor)}</span></td>
-                      <td><span className={`ad-badge ${stageTone(vendor.workflowStage)}`}>{STAGE_LABELS[vendor.workflowStage]}</span></td>
-                      <td><p style={{ margin: 0, color: "#3f3a39", fontSize: 13, lineHeight: 1.45 }}>{reason}</p>{missing.length > 0 && <p className="ad-vendor-meta" style={{ marginTop: 4 }}>Missing: {missing.join(", ")}</p>}</td>
-                      <td><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}><Eye size={14} /> Review</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ad-review-list">
+              {needsAction.length === 0 ? <div className="ad-empty">No pending actions.</div> : needsAction.map(({ vendor, missing, reason }) => (
+                <article className="ad-review-item" key={vendor.vendorId}>
+                  <span className="ad-initials">{vendor.businessName?.slice(0, 1) || "V"}</span>
+                  <div className="ad-review-copy">
+                    <p className="ad-vendor-name">{vendor.businessName}</p>
+                    <p className="ad-vendor-meta">{reference(vendor)} · {vendor.city}</p>
+                    <p className="ad-review-reason">{reason}</p>
+                    {missing.length > 0 && <p className="ad-vendor-meta">Missing: {missing.join(", ")}</p>}
+                  </div>
+                  <button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}>Review</button>
+                </article>
+              ))}
             </div>
+            <div className="ad-panel-footer"><button type="button" className="ad-text-btn" onClick={() => onNavigate("Approval Center")}>Open approval center <span aria-hidden="true">→</span></button></div>
           </section>
 
           <section className="ad-panel">
