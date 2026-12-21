@@ -150,7 +150,7 @@ export default function SubscriptionPackages({ vendors, categories }) {
       <div className="ad-toolbar"><div className="ad-search"><Search size={16} /><input aria-label="Search subscriptions" placeholder="Search vendor or plan..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <select className="ad-filter" aria-label="Subscription status" value={filter} onChange={(e) => setFilter(e.target.value)}>{["All", "Active", "Expired", "Pending", "Cancelled"].map((s) => <option key={s}>{s}</option>)}</select></div>
       {filtered.length ? filtered.map((r) => <article className="ad-review-item" key={r.id}>
-        <span className="ad-initials">{r.vendor?.businessName?.[0] || "V"}</span><div className="ad-review-copy">
+        <div className="ad-review-copy">
           <p className="ad-vendor-name">{r.vendor?.businessName || r.vendorId}</p><p className="ad-vendor-meta">{r.vendorId} · {r.vendor?.category} · {planName(r.planId)}</p>
           <p className="ad-vendor-meta">{money(r.amount)} · {r.expiryDate ? `Expires ${r.expiryDate}` : "No expiry"} · {r.paymentStatus}</p>
         </div><Badge value={r.currentStatus} /><button className="ad-btn ad-btn-ghost" onClick={() => setDetail(r)}>View</button>

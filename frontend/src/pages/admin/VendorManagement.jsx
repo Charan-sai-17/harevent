@@ -144,6 +144,7 @@ function getCurrentValue(vendor, field) {
 export default function VendorManagement({ activeSub, onNavigate, vendors, setVendors, profileChanges, setProfileChanges }) {
   const [query, setQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState("All");
+  const [queueStatus, setQueueStatus] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -181,7 +182,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
       .filter((vendor) => ["pending", "under_review", "request_changes", "resubmitted"].includes(vendor.workflowStage))
       .map((vendor) => ({
         key: `vendor-${vendor.vendorId}`,
-        type: vendor.workflowStage === "request_changes" ? "Changes requested" : vendor.workflowStage === "resubmitted" ? "Resubmitted" : "New application",
+        type: "New application",
         reference: reference(vendor),
         vendor,
         businessName: vendor.businessName,
@@ -191,7 +192,6 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
         submittedAt: vendor.submittedAt || vendor.registrationDate,
         stage: STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage,
         kyc: vendor.documents?.pan?.status || "not_submitted",
-        completeness: getCompletion(vendor).percent,
         open: () => openVendor(vendor.vendorId),
       }));
     const changeCases = profileChanges
@@ -211,7 +211,6 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
           submittedAt: change.submittedAt,
           stage: STAGE_LABELS[change.status] || change.status,
           kyc: vendor?.documents?.pan?.status || "not_submitted",
-          completeness: vendor ? getCompletion(vendor).percent : 0,
           open: () => openChange(change.id),
         };
       });
@@ -222,10 +221,10 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
     const text = query.trim().toLowerCase();
     return queue.filter((item) => {
       const matchesText = !text || [item.reference, item.businessName, item.owner, item.city, item.category, item.stage].join(" ").toLowerCase().includes(text);
-      const matchesType = queueFilter === "All" || item.type === queueFilter;
-      return matchesText && matchesType;
+      const matchesType = queueFilter === "All" || (queueFilter === "Resubmitted" ? item.stage === "Resubmitted" : item.type === queueFilter);
+      return matchesText && matchesType && (queueStatus === "All" || item.stage === queueStatus);
     });
-  }, [queue, query, queueFilter]);
+  }, [queue, query, queueFilter, queueStatus]);
 
   const filteredVendors = useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -430,8 +429,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   function renderKpi() {
     const cards = [
       ["New applications", counts.newApplications, Store, "is-maroon", "Awaiting first review"],
-      ["Profile changes", counts.profileChanges, Clipboard, "is-plum", "Vendor requested edits"],
-      ["Changes requested", counts.changesRequested, MessageSquare, "is-maroon", "Waiting for vendor"],
+      ["Vendor updates", counts.profileChanges + counts.changesRequested, Clipboard, "is-plum", "Profile edits and requested corrections"],
       ["Resubmitted", counts.resubmitted, RotateCcw, "is-sage", "Ready for re-review"],
       ["Approved", counts.approved, BadgeCheck, "is-sage", "Live vendor records"],
       ["Suspended", counts.suspended, Pause, "is-stone", "Account access blocked"],
@@ -456,19 +454,18 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
           <div><h2 className="ad-panel-title">Approval Center</h2><p className="ad-panel-sub">New vendor applications and profile change requests that need admin action.</p></div>
           <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search vendor, owner, ID..." aria-label="Search approval center" /></div>
         </div>
-        <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Changes requested", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => setQueueFilter(filter)}>{filter}</button>)}</div></div>
+        <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => { setQueueFilter(filter); if (filter === "Resubmitted") setQueueStatus("All"); }}>{filter}</button>)}</div><select className="ad-filter" aria-label="Filter review status" value={queueStatus} onChange={(e) => { setQueueStatus(e.target.value); if (e.target.value !== "All" && queueFilter === "Resubmitted") setQueueFilter("All"); }}>{["All", "Pending review", "Under review"].map((status) => <option key={status} value={status}>{status === "All" ? "All statuses" : status}</option>)}</select></div>
         <div className="ad-table-wrap">
           <table className="ad-table ad-mobile-cards">
-            <thead><tr><th>Vendor</th><th>Case</th><th>Category</th><th>Submitted</th><th>Documents</th><th>Stage</th><th>Action</th></tr></thead>
+            <thead><tr><th>Vendor</th><th>Submission type</th><th>Category</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              {filteredQueue.length === 0 ? <tr><td colSpan={7}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
+              {filteredQueue.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
                 <tr key={item.key}>
-                  <td data-label="Vendor"><div className="ad-person-cell"><span className="ad-initials">{item.businessName?.slice(0, 1) || "V"}</span><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.vendor ? reference(item.vendor) : item.reference} · {item.owner}</p></div></div></td>
-                  <td data-label="Case"><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-neutral"}`}>{item.type}</span></td>
+                  <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.vendor ? reference(item.vendor) : item.reference} · {item.owner}</p></div></div></td>
+                  <td data-label="Submission type"><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-neutral"}`}>{item.type}</span></td>
                   <td data-label="Category">{item.category}<p className="ad-vendor-meta">{item.city}</p></td>
                   <td data-label="Submitted">{fmtDate(item.submittedAt)}</td>
-                  <td data-label="Documents"><span className={`ad-badge ${docTone(item.kyc)}`}>{docLabel(item.kyc)}</span><p className="ad-vendor-meta">{item.completeness}% complete</p></td>
-                  <td data-label="Stage"><span className={`ad-badge ${stageTone(item.stage === "Approved" ? "approved" : item.stage === "Rejected" ? "rejected" : "pending")}`}>{item.stage}</span></td>
+                  <td data-label="Status"><span className={`ad-badge ${stageTone(item.stage === "Approved" ? "approved" : item.stage === "Rejected" ? "rejected" : "pending")}`}>{item.stage}</span></td>
                   <td data-label="Action"><button type="button" className="ad-btn ad-btn-ghost" onClick={item.open}><Eye size={14} /> Review</button></td>
                 </tr>
               ))}
@@ -503,7 +500,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             <tbody>
               {filteredVendors.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No vendors found.</div></td></tr> : filteredVendors.map((vendor) => (
                 <tr key={vendor.vendorId}>
-                  <td data-label="Vendor"><div className="ad-person-cell"><span className="ad-initials">{vendor.businessName?.slice(0, 1) || "V"}</span><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{reference(vendor)} · {vendor.owner}</p></div></div></td>
+                  <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{reference(vendor)} · {vendor.owner}</p></div></div></td>
                   <td data-label="Category">{vendor.category}</td>
                   <td data-label="Location">{vendor.city}</td>
                   <td data-label="Verification"><span className={`ad-badge ${docTone(vendor.documents?.pan?.status)}`}>{docLabel(vendor.documents?.pan?.status)}</span></td>
@@ -691,19 +688,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   function renderLocationWise() {
     const rows = cities.filter((city) => city !== "All").map((city) => {
       const list = vendors.filter((vendor) => vendor.city === city);
-      const leads = list.reduce((sum, vendor) => sum + Number(vendor.leadsReceived || 0), 0);
-      const converted = list.reduce((sum, vendor) => sum + Number(vendor.convertedLeads || 0), 0);
-      const revenue = list.reduce((sum, vendor) => sum + Number(vendor.revenue || 0), 0);
       return {
         city,
         total: list.length,
         active: list.filter((vendor) => vendor.status === "Active").length,
         pending: list.filter((vendor) => ["pending", "resubmitted", "under_review"].includes(vendor.workflowStage)).length,
         suspended: list.filter((vendor) => vendor.status === "Suspended").length,
-        leads,
-        converted,
-        conversion: leads ? Math.round((converted / leads) * 100) : 0,
-        revenue,
       };
     }).sort((a, b) => b.total - a.total);
 
@@ -714,16 +704,15 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             ["Cities covered", rows.length, MapPin, "is-plum", "Cities with registered vendors"],
             ["Active vendors", rows.reduce((sum, row) => sum + row.active, 0), Store, "is-sage", "Live active vendor accounts"],
             ["Pending vendors", rows.reduce((sum, row) => sum + row.pending, 0), Clipboard, "is-maroon", "Waiting for admin review"],
-            ["Leads received", rows.reduce((sum, row) => sum + row.leads, 0), MessageSquare, "is-stone", "Total leads across cities"],
           ].map(([label, value, Icon, tone, note]) => (
             <article className="ad-kpi" key={label}><div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div><p className="ad-kpi-value">{value}</p><p className="ad-kpi-note">{note}</p></article>
           ))}
         </section>
         <section className="ad-panel">
-          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Location Wise Data</h2><p className="ad-panel-sub">City-wise vendor count, active/pending status, leads and revenue performance.</p></div></div>
+          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Location Wise Data</h2><p className="ad-panel-sub">Vendor counts and account status by city.</p></div></div>
           <div className="ad-table-wrap">
             <table className="ad-table">
-              <thead><tr><th>City</th><th>Total Vendors</th><th>Active</th><th>Pending</th><th>Suspended</th><th>Leads Received</th><th>Converted</th><th>Conversion</th><th>Revenue</th></tr></thead>
+              <thead><tr><th>City</th><th>Total Vendors</th><th>Active</th><th>Pending</th><th>Suspended</th></tr></thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.city}>
@@ -732,10 +721,6 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
                     <td>{row.active}</td>
                     <td>{row.pending}</td>
                     <td>{row.suspended}</td>
-                    <td>{row.leads}</td>
-                    <td>{row.converted}</td>
-                    <td><span className={`ad-badge ${row.conversion >= 35 ? "is-approved" : "is-pending"}`}>{row.conversion}%</span></td>
-                    <td>{fmtMoney(row.revenue)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -750,8 +735,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
     const vendor = vendors.find((item) => item.vendorId === change.vendorId);
     return (
       <>
-        <div className="vm-drawer-head vm-review-head">
-          <div className="vm-drawer-title"><span className="vm-review-avatar">{change.businessName?.[0] || "V"}</span><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
+        <div className="vm-drawer-head">
+          <div className="vm-drawer-title"><div><p className="ad-page-eyebrow">Profile change · {change.id}</p><h2>{change.businessName}</h2><p>{change.owner} · Submitted {fmtDate(change.submittedAt)}</p></div></div>
           <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
         </div>
         {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
@@ -766,7 +751,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
         <div className="vm-drawer-foot">
           <button type="button" className="ad-btn ad-btn-approve" onClick={() => setAction("approve")}><Check size={14} /> Approve changes</button>
           <button type="button" className="ad-btn ad-btn-reject" onClick={() => setAction("reject")}><X size={14} /> Reject</button>
-          <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
+          <button type="button" className="ad-btn ad-btn-warning" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
         </div>
       </>
     );
@@ -780,9 +765,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
         <aside className="vm-drawer" role="dialog" aria-modal="true" aria-label="Vendor review panel">
           {selectedChange ? renderChangeDrawer(selectedChange) : selectedVendor ? (
             <>
-              <div className="vm-drawer-head vm-review-head">
+              <div className="vm-drawer-head">
                 <div className="vm-drawer-title">
-                  <span className="vm-review-avatar">{selectedVendor.businessName?.slice(0, 1) || "V"}</span>
                   <div><p className="ad-page-eyebrow">Vendor review · {reference(selectedVendor)}</p><h2>{selectedVendor.businessName}</h2><p>{selectedVendor.owner} · {selectedVendor.category} · {selectedVendor.city}</p></div>
                 </div>
                 <button type="button" className="ad-icon-btn" onClick={closeDrawer} aria-label="Close review panel"><X size={18} /></button>
@@ -807,7 +791,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
               <div className="vm-drawer-foot">
                 <button type="button" className="ad-btn ad-btn-approve" onClick={() => setAction("approve")} disabled={Boolean(getBlockers(selectedVendor).length)} title={getBlockers(selectedVendor).length ? "Clear hard checks first" : "Approve vendor"}><Check size={14} /> Approve</button>
                 <button type="button" className="ad-btn ad-btn-reject" onClick={() => setAction("reject")}><X size={14} /> Reject</button>
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
+                <button type="button" className="ad-btn ad-btn-warning" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
                 {selectedVendor.workflowStage === "approved" && <button type="button" className={`ad-btn ${selectedVendor.status === "Suspended" ? "ad-btn-approve" : "ad-btn-reject"}`} onClick={() => toggleAccountStatus(selectedVendor)}>{selectedVendor.status === "Suspended" ? <Play size={14} /> : <Pause size={14} />}{selectedVendor.status === "Suspended" ? "Activate" : "Suspend"}</button>}
               </div>
             </>
@@ -838,7 +822,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
           {selectedChange && isApprove && <div className="vm-note">This will apply every proposed field shown in the diff.</div>}
           <div className="vm-modal-actions">
             <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setAction(null)}>Cancel</button>
-            <button type="button" className={`ad-btn ${isApprove ? "ad-btn-approve" : "ad-btn-reject"}`} onClick={() => selectedChange ? applyChangeDecision(action) : applyVendorDecision(action)}>{isApprove ? "Confirm Approve" : action === "reject" ? "Confirm Reject" : "Send Request"}</button>
+            <button type="button" className={`ad-btn ${isApprove ? "ad-btn-approve" : action === "reject" ? "ad-btn-reject" : "ad-btn-warning"}`} onClick={() => selectedChange ? applyChangeDecision(action) : applyVendorDecision(action)}>{isApprove ? "Confirm Approve" : action === "reject" ? "Confirm Reject" : "Send Request"}</button>
           </div>
         </div>
       </div>
@@ -871,12 +855,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   }
 
   function renderOverview() {
-    const totalRevenue = vendors.reduce((sum, v) => sum + Number(v.revenue || 0), 0);
-    const totalLeads = vendors.reduce((sum, v) => sum + Number(v.leadsReceived || 0), 0);
-    const converted = vendors.reduce((sum, v) => sum + Number(v.convertedLeads || 0), 0);
     const kycPending = vendors.filter((v) => v.documents?.pan?.status === "uploaded").length;
+    const reviewVendorIds = new Set([
+      ...vendors.filter((v) => ["pending", "under_review", "resubmitted"].includes(v.workflowStage) || v.documents?.pan?.status === "uploaded").map((v) => v.vendorId),
+      ...profileChanges.filter((c) => ["pending", "under_review", "resubmitted"].includes(c.status)).map((c) => c.vendorId),
+    ]);
     const kycMissing = vendors.filter((v) => !v.documents?.pan?.status || v.documents?.pan?.status === "not_submitted").length;
-    const paidVendors = vendors.filter((v) => v.planType === "Paid").length;
     const needsAction = vendors
       .filter((v) => ["pending", "resubmitted", "request_changes", "under_review"].includes(v.workflowStage))
       .map((v) => ({ vendor: v, missing: getCompletion(v).missing.slice(0, 2), reason: v.requestNotes || (v.documents?.pan?.status === "uploaded" ? "PAN uploaded, needs verification" : "Application waiting for review") }))
@@ -901,11 +885,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
         <section className="ad-kpi-grid">
           {[
             ["Total vendors", counts.total, Store, "is-plum", "All vendor records"],
-            ["Needs review", counts.newApplications + counts.resubmitted + counts.profileChanges, Clipboard, "is-maroon", "Applications + profile changes"],
+            ["Needs review", reviewVendorIds.size, Clipboard, "is-maroon", "Vendors with applications, profile edits or KYC to review"],
             ["Active / live", counts.active, BadgeCheck, "is-sage", "Currently active accounts"],
-            ["KYC to verify", kycPending, FileText, "is-maroon", "Documents uploaded, not verified"],
-            ["Leads received", totalLeads, MessageSquare, "is-stone", `${converted} converted leads`],
-            ["Revenue tracked", fmtMoney(totalRevenue), ShieldCheck, "is-sage", `${paidVendors} paid plan vendors`],
           ].map(([label, value, Icon, tone, note]) => (
             <article className="ad-kpi" key={label}>
               <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>
@@ -921,7 +902,6 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             <div className="ad-review-list">
               {needsAction.length === 0 ? <div className="ad-empty">No pending actions.</div> : needsAction.map(({ vendor, missing, reason }) => (
                 <article className="ad-review-item" key={vendor.vendorId}>
-                  <span className="ad-initials">{vendor.businessName?.slice(0, 1) || "V"}</span>
                   <div className="ad-review-copy">
                     <p className="ad-vendor-name">{vendor.businessName}</p>
                     <p className="ad-vendor-meta">{reference(vendor)} · {vendor.city}</p>

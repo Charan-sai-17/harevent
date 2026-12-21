@@ -128,7 +128,7 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
               <tr><td colSpan={showActions ? 7 : 6}><div className="ad-empty">No customers found.</div></td></tr>
             ) : list.map((c) => (
               <tr key={c.customerId}>
-                <td data-label="Customer"><div className="ad-person-cell"><span className="ad-initials">{c.name?.slice(0, 1) || "C"}</span><div><p className="ad-vendor-name">{c.name}</p><p className="ad-vendor-meta">{c.customerId}</p></div></div></td>
+                <td data-label="Customer"><div className="ad-person-cell ad-customer-cell"><div><p className="ad-vendor-name ad-customer-name">{c.name}</p><p className="ad-vendor-meta">{c.customerId}</p></div></div></td>
                 <td data-label="Contact"><p className="ad-cell-main">{c.email}</p><p className="ad-vendor-meta">+91 {c.phone}</p></td>
                 <td data-label="City">{c.city}</td>
                 <td data-label="Registered">{fmtDate(c.registrationDate)}</td>
@@ -263,8 +263,7 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
             ["Active", counts.active, UserCheck, "is-sage", "Ready to enquire/book"],
             ["New signups", counts.newCustomers, CheckCircle2, "is-maroon", "Recently registered"],
             ["Needs attention", counts.attention, Shield, "is-stone", `${counts.blocked} blocked · ${counts.unverified} unverified`],
-            ["With enquiries", counts.withEnquiries, Users, "is-plum", "Customers who raised demand"],
-            ["Open enquiries", counts.pendingLeads, CheckCircle2, "is-maroon", `${counts.newLeads} new leads`],
+            ["Open enquiries", counts.pendingLeads, CheckCircle2, "is-maroon", `${counts.newLeads} new · ${counts.withEnquiries} customers have enquired`],
           ].map(([label, value, Icon, tone, note]) => (
             <article className="ad-kpi" key={label}>
               <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>
@@ -280,9 +279,8 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
             <div className="ad-attention-list">
               {needsAttention.length === 0 ? <div className="ad-empty">No customers need attention.</div> : needsAttention.map(({ c, reasons }) => (
                 <article className="ad-attention-item" key={c.customerId}>
-                  <span className="ad-initials">{c.name?.slice(0, 1) || "C"}</span>
                   <div className="ad-review-copy">
-                    <p className="ad-vendor-name">{c.name}</p>
+                    <p className="ad-vendor-name ad-customer-name">{c.name}</p>
                     <p className="ad-vendor-meta">{c.customerId} · {c.city}</p>
                     <div className="ad-attention-tags">{reasons.map((reason) => <span key={reason} className={`ad-badge ${reason === "Blocked account" ? "is-rejected" : "is-pending"}`}>{reason}</span>)}</div>
                   </div>

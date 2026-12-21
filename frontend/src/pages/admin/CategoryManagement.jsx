@@ -6,6 +6,7 @@ function emptyVendor() { return { id: "", name: "", image: "", description: "", 
 function emptySub() { return { id: "", name: "", vendorCategoryId: "", vendorCategoryName: "", active: true }; }
 
 export default function CategoryManagement({ activeSub, eventCategories, setEventCategories, vendorCategories, setVendorCategories, subcategories, setSubcategories }) {
+  const [type, setType] = useState("event");
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(9);
   const [status, setStatus] = useState("all");
@@ -116,7 +117,6 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
     );
   }
 
-  const type = activeSub === "Event Category Management" ? "event" : activeSub === "Vendor Category Management" ? "vendor" : "sub";
   const items = type === "event" ? sortedEvents : type === "vendor" ? sortedVendors : subcategories;
   const title = type === "event" ? "Event categories" : type === "vendor" ? "Vendor categories" : "Subcategories";
   const singular = type === "event" ? "Event category" : type === "vendor" ? "Vendor category" : "Subcategory";
@@ -129,6 +129,9 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
 
   return (
     <div className="ad-section-stack">
+      <div className="ad-workspace-tabs" role="tablist" aria-label="Category types">
+        {[["event", "Event categories"], ["vendor", "Vendor categories"], ["sub", "Subcategories"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={type === id} className={type === id ? "is-active" : ""} onClick={() => { setType(id); setQuery(""); setStatus("all"); setParent("all"); setVisibleCount(9); }}>{label}</button>)}
+      </div>
       <section className="ad-panel">
         <div className="ad-panel-head">
           <div><h2 className="ad-panel-title">{title}</h2><p className="ad-panel-sub">{type === "sub" ? "Organize services under their vendor categories." : type === "event" ? "Manage the events customers can discover." : "Manage the services vendors offer."}</p></div>
