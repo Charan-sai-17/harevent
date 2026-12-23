@@ -2298,9 +2298,7 @@ export default function VendorDashboard() {
               </div>
             </div>
           ))}
-        </nav>
-
-        {/* Vendor Support Directly Inside the Side Panel */}
+        {/* Vendor Support follows Settings in the scrolling menu */}
         <div className="vd-support-box">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#E0E1DD]">
@@ -2334,6 +2332,8 @@ export default function VendorDashboard() {
             </a>
           </div>
         </div>
+
+        </nav>
 
         {/* Logout */}
         <div className="border-t border-[#1B263B] p-2.5">
