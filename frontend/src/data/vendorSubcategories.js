@@ -303,3 +303,18 @@ export const vendorSubcategories = {
     "Festival Rangoli Artists",
   ],
 };
+
+
+// The admin demo stores category edits in this browser.
+export function getVendorSubcategories() {
+  try {
+    const categories = JSON.parse(localStorage.getItem("harevent_demo_admin_vendor_categories"));
+    const children = JSON.parse(localStorage.getItem("harevent_demo_admin_subcategories"));
+    if (Array.isArray(categories) && Array.isArray(children)) {
+      return Object.fromEntries(categories.filter((c) => c.active).map((c) => [
+        c.name, children.filter((s) => s.active && s.vendorCategoryId === c.id).map((s) => s.name),
+      ]));
+    }
+  } catch { /* Use the website defaults if storage is unavailable. */ }
+  return vendorSubcategories;
+}

@@ -1,3 +1,4 @@
+import AdminPagination from "./AdminPagination";
 import { useState } from "react";
 import { Check, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { hashDemoPassword } from "../../services/demoStaffAuth";
@@ -97,7 +98,7 @@ export default function AdminRoles() {
       </section>
     </div> : <section className="ad-panel">
       <div className="ad-panel-head"><div><h3 className="ad-panel-title">Staff assignments</h3><p className="ad-panel-sub">Assign one role to each staff member.</p></div><button className="ad-btn ad-btn-primary" onClick={() => { setError(""); setStaffDraft({ id: `staff-${Date.now()}`, name: "", email: "", password: "", roleId: "support" }); }}><Plus size={15} /> Add staff</button></div>
-      {staff.map((s) => <article className="ad-review-item" key={s.id}><span className="ad-initials">{s.name[0]}</span><div className="ad-review-copy"><p className="ad-vendor-name">{s.name}</p><p className="ad-vendor-meta">{s.email || "Demo owner"} · {roles.find((r) => r.id === s.roleId)?.name}</p></div><button className="ad-btn ad-btn-ghost" onClick={() => { setError(""); setStaffDraft({ id: s.id, name: s.name, email: s.email || "", roleId: s.roleId, password: "" }); }}><Pencil size={14} /> Edit</button><button className="ad-icon-action" aria-label={`Remove ${s.name}`} onClick={() => removeStaff(s)}><Trash2 size={15} /></button></article>)}
+      <AdminPagination items={staff}>{(pageItems) => pageItems.map((s) => <article className="ad-review-item" key={s.id}><span className="ad-initials">{s.name[0]}</span><div className="ad-review-copy"><p className="ad-vendor-name">{s.name}</p><p className="ad-vendor-meta">{s.email || "Demo owner"} · {roles.find((r) => r.id === s.roleId)?.name}</p></div><button className="ad-btn ad-btn-ghost" onClick={() => { setError(""); setStaffDraft({ id: s.id, name: s.name, email: s.email || "", roleId: s.roleId, password: "" }); }}><Pencil size={14} /> Edit</button><button className="ad-icon-action" aria-label={`Remove ${s.name}`} onClick={() => removeStaff(s)}><Trash2 size={15} /></button></article>)}</AdminPagination>
     </section>}
     {(roleDraft || staffDraft) && <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label={roleDraft ? "Edit role" : "Staff assignment"}>
       <button className="vm-modal-backdrop" aria-label="Close" onClick={() => { setRoleDraft(null); setStaffDraft(null); }} />

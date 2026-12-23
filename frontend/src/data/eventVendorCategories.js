@@ -302,6 +302,10 @@ const eventVendorCategories = {
 };
 
 export function getVendorCategoriesForEvent(eventSlug) {
+  try {
+    const overrides = JSON.parse(localStorage.getItem("harevent_demo_event_category_links") || "{}");
+    if (Array.isArray(overrides[eventSlug])) return overrides[eventSlug];
+  } catch { /* Use the default mapping when storage is unavailable. */ }
   return eventVendorCategories[eventSlug] || celebrationServices;
 }
 
@@ -335,4 +339,13 @@ export function parseVendorDirectoryCategories(categorySlug, allCategories) {
   return allCategories.filter((category) =>
     selectedSlugs.has(slugifyVendorCategory(category)),
   );
+}
+
+
+export function saveEventVendorCategories(eventSlug, categories) {
+  try {
+    const links = JSON.parse(localStorage.getItem("harevent_demo_event_category_links") || "{}");
+    localStorage.setItem("harevent_demo_event_category_links", JSON.stringify({ ...links, [eventSlug]: categories }));
+    return true;
+  } catch { return false; }
 }

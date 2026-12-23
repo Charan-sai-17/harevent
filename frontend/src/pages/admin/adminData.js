@@ -1,3 +1,4 @@
+import { vendorSubcategories as siteSubcategories } from "../../data/vendorSubcategories";
 import { vendors as profileVendors } from "../../data/vendors";
 import { eventCategories as siteEventCategories } from "../../data/eventCategories";
 
@@ -411,7 +412,7 @@ export const INITIAL_EVENT_CATEGORIES = siteEventCategories.map((c, i) => ({
   active: true,
 }));
 
-export const INITIAL_VENDOR_CATEGORIES = [
+const seedVendorCategories = [
   { id: "vc-1", name: "Venues", image: "/venue.png", description: "Banquet halls, lawns, resorts and event venues.", displayOrder: 1, active: true },
   { id: "vc-2", name: "Photographers", image: "/photographer.png", description: "Wedding and event photography professionals.", displayOrder: 2, active: true },
   { id: "vc-3", name: "Decorators", image: "/decoration.png", description: "Mandap, floral and event decor services.", displayOrder: 3, active: true },
@@ -422,7 +423,14 @@ export const INITIAL_VENDOR_CATEGORIES = [
   { id: "vc-8", name: "Mehndi Artists", image: "/mehandi.png", description: "Bridal and event mehndi services.", displayOrder: 8, active: true },
 ];
 
-export const INITIAL_SUBCATEGORIES = [
+export const INITIAL_VENDOR_CATEGORIES = [
+  ...seedVendorCategories,
+  ...Object.keys(siteSubcategories).filter((name) => !seedVendorCategories.some((c) => c.name === name)).map((name, i) => ({
+    id: `vc-site-${i + 1}`, name, image: "", description: "", displayOrder: seedVendorCategories.length + i + 1, active: true,
+  })),
+];
+
+const seedSubcategories = [
   { id: "sc-1", name: "Banquet Hall", vendorCategoryId: "vc-1", vendorCategoryName: "Venues", active: true },
   { id: "sc-2", name: "Wedding Lawn", vendorCategoryId: "vc-1", vendorCategoryName: "Venues", active: true },
   { id: "sc-3", name: "Candid Photography", vendorCategoryId: "vc-2", vendorCategoryName: "Photographers", active: true },
@@ -432,6 +440,16 @@ export const INITIAL_SUBCATEGORIES = [
   { id: "sc-7", name: "Buffet Service", vendorCategoryId: "vc-4", vendorCategoryName: "Caterers", active: true },
   { id: "sc-8", name: "Bridal Makeup", vendorCategoryId: "vc-5", vendorCategoryName: "Makeup Artists", active: true },
   { id: "sc-9", name: "Wedding DJ", vendorCategoryId: "vc-6", vendorCategoryName: "DJ'S", active: true },
+];
+
+export const INITIAL_SUBCATEGORIES = [
+  ...seedSubcategories,
+  ...Object.entries(siteSubcategories).flatMap(([name, entries], categoryIndex) => {
+    const category = INITIAL_VENDOR_CATEGORIES.find((c) => c.name === name);
+    if (!category) return [];
+    return entries.filter((entry) => !seedSubcategories.some((s) => s.vendorCategoryId === category.id && s.name === entry))
+      .map((entry, index) => ({ id: `sc-site-${categoryIndex}-${index}`, name: entry, vendorCategoryId: category.id, vendorCategoryName: name, active: true }));
+  }),
 ];
 
 export const INITIAL_LEADS = [

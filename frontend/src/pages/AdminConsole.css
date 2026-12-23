@@ -452,3 +452,98 @@
 @container (max-width: 400px) {
   .ad-shell .ad-kpi-grid > .ad-kpi { flex-basis: 125px; padding: 10px; }
 }
+
+/* Keep export actions alongside search on desktop. */
+.ad-shell .ad-panel-head .ad-header-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+}
+.ad-shell .ad-header-tools .ad-search { flex: 0 1 240px; min-width: 0; }
+.ad-shell .ad-header-tools .ad-btn { flex-shrink: 0; white-space: nowrap; }
+@container (max-width: 600px) {
+  .ad-shell .ad-panel-head .ad-header-tools { width: 100%; }
+  .ad-shell .ad-header-tools .ad-search { flex: 1 1 120px; }
+}
+
+/* Category cards and management dialog */
+.ad-shell .category-card-polished {
+  gap: 0;
+  padding: 18px;
+  border-color: #dce0d9;
+  box-shadow: 0 2px 6px #31081f09;
+}
+.category-card-polished .ad-category-card-top { align-items: flex-start; }
+.category-card-polished h3 { margin: 16px 0 5px; }
+.category-card-polished > p { line-height: 1.5; }
+.category-card-polished .ad-category-card-foot { justify-content: flex-start; }
+.category-card-polished .ad-actions { width: 100%; align-items: center; }
+.category-card-polished .ad-btn-primary { margin-right: auto; }
+.vm-modal.category-manage-modal {
+  width: min(740px, 100%);
+  max-height: min(86vh, 850px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 16px;
+  display: grid;
+  gap: 16px;
+}
+.category-manage-head {
+  background: #31081f;
+  padding: 22px;
+  margin: -22px -22px 0;
+  color: #fff;
+}
+.category-manage-head h3 { color: #fff; font-size: 22px; margin: 4px 0; }
+.category-manage-head p { color: #dce0d9; }
+.category-manage-kicker { color: #dce0d9; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.category-manage-head .ad-icon-btn { color: #fff; border-color: #ffffff40; }
+.category-manage-tabs { margin-top: -16px; }
+.category-manage-modal .ad-permission-checks {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.category-manage-modal .ad-permission-checks .ad-check-label {
+  padding: 9px;
+  border: 1px solid #dce0d9;
+  border-radius: 8px;
+  background: #f6f7f5;
+}
+.category-manage-modal input[type="checkbox"] { accent-color: #6b0f1a; }
+.category-manage-modal .ad-section-stack > h4 { margin: 0; color: #31081f; font-size: 15px; }
+.category-manage-modal .ad-review-item { padding: 10px 12px; align-items: center; border: 1px solid #e5e8e2; border-radius: 8px; }
+.category-manage-modal .ad-panel-head { padding: 0; }
+
+.ad-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ad-line);
+  color: var(--ad-stone);
+  font-size: 12px;
+}
+.ad-pagination-actions { display: flex; align-items: center; gap: 10px; }
+.ad-pagination .ad-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 12px; }
+.ad-pagination .ad-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.ad-shell .ad-pagination-actions { flex-wrap: wrap; gap: 5px; }
+.ad-shell .ad-pagination .ad-page-number { min-width: 30px; height: 30px; padding: 4px 8px; justify-content: center; }
+.ad-shell .ad-page-number.is-current { background: #6b0f1a; color: #fff; border-color: #6b0f1a; }
+.ad-shell .ad-numbered-table .ad-row-number { width: 44px; color: #595959; font-variant-numeric: tabular-nums; }
+@container (max-width: 850px) {
+  .ad-shell .ad-mobile-cards .ad-row-number { display: none; }
+  .ad-shell .ad-mobile-cards tbody td[data-row-number] { grid-column: 1 / -1; }
+  .ad-shell .ad-mobile-cards tbody td[data-row-number]::before {
+    content: "No. " attr(data-row-number);
+    display: block;
+    color: #595959;
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+}

@@ -28,7 +28,7 @@ import {
 } from "../data/eventVendorCategories";
 import { vendorCategoryNames } from "../data/vendorCategories";
 import { vendorListings } from "../data/vendorListings";
-import { vendorSubcategories } from "../data/vendorSubcategories";
+import { getVendorSubcategories } from "../data/vendorSubcategories";
 import { indianCities } from "../data/cities";
 
 const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -285,7 +285,7 @@ function VendorDirectory({
     cityOption.toLowerCase().includes(citySearch.trim().toLowerCase()),
   );
 
-  const subcategories = vendorSubcategories[activeCategory] || [];
+  const subcategories = getVendorSubcategories()[activeCategory] || [];
   const enquiryCategory = selectedCategories.join(", ") || "Vendor";
   const enquiryParams = new URLSearchParams({ category: enquiryCategory });
   if (event?.name) enquiryParams.set("event", event.name);

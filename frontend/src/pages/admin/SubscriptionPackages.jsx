@@ -1,3 +1,4 @@
+import AdminPagination from "./AdminPagination";
 import { useEffect, useMemo, useState } from "react";
 import { Check, CreditCard, Package, Pencil, Plus, Search, X } from "lucide-react";
 import { readDemoSetting, writeDemoSetting, packagesForVendor } from "../../services/marketplaceDemoStore";
@@ -149,12 +150,12 @@ export default function SubscriptionPackages({ vendors, categories }) {
     {view === "Vendor Subscriptions" && <section className="ad-panel">
       <div className="ad-toolbar"><div className="ad-search"><Search size={16} /><input aria-label="Search subscriptions" placeholder="Search vendor or plan..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <select className="ad-filter" aria-label="Subscription status" value={filter} onChange={(e) => setFilter(e.target.value)}>{["All", "Active", "Expired", "Pending", "Cancelled"].map((s) => <option key={s}>{s}</option>)}</select></div>
-      {filtered.length ? filtered.map((r) => <article className="ad-review-item" key={r.id}>
+      <AdminPagination items={filtered} resetKey={JSON.stringify([query, filter, view])}>{(pageItems) => filtered.length ? pageItems.map((r) => <article className="ad-review-item" key={r.id}>
         <div className="ad-review-copy">
           <p className="ad-vendor-name">{r.vendor?.businessName || r.vendorId}</p><p className="ad-vendor-meta">{r.vendorId} · {r.vendor?.category} · {planName(r.planId)}</p>
           <p className="ad-vendor-meta">{money(r.amount)} · {r.expiryDate ? `Expires ${r.expiryDate}` : "No expiry"} · {r.paymentStatus}</p>
         </div><Badge value={r.currentStatus} /><button className="ad-btn ad-btn-ghost" onClick={() => setDetail(r)}>View</button>
-      </article>) : <div className="ad-empty">No matching subscriptions.</div>}
+      </article>) : <div className="ad-empty">No matching subscriptions.</div>}</AdminPagination>
     </section>}
     {view === "Reports" && <>
       <div className="ad-plan-grid">{[["Renewal rate", `${renewalRate}%`], ["Cancellation rate", `${cancellationRate}%`], ["Most popular plan", popular?.count ? popular.name : "No active plans"]].map(([label, value]) => <article className="ad-panel ad-plan-card" key={label}><p className="ad-vendor-meta">{label}</p><p className="ad-plan-price">{value}</p></article>)}</div>
@@ -168,8 +169,8 @@ export default function SubscriptionPackages({ vendors, categories }) {
     </>}
     {view === "Vendor Packages" && <section className="ad-panel"><div className="ad-toolbar"><div className="ad-search"><Search size={16} /><input aria-label="Search vendor packages" placeholder="Search packages..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
       <select className="ad-filter" value={filter} onChange={(e) => setFilter(e.target.value)}>{["All", "Published", "Draft"].map((s) => <option key={s}>{s}</option>)}</select></div>
-      {filteredPackages.map((p, i) => <article className="ad-review-item" key={`${p.vendor.vendorId}-${p.id}-${i}`}><span className="ad-workspace-icon"><Package size={18} /></span><div className="ad-review-copy"><p className="ad-vendor-name">{p.name}</p><p className="ad-vendor-meta">{p.vendor.businessName} · {money(p.price)}</p></div><Badge value={p.published ? "Published" : "Draft"} /><button className="ad-btn ad-btn-ghost" onClick={() => setDetail({ ...p, packageDetail: true })}>Details</button></article>)}
-      {!filteredPackages.length && <div className="ad-empty">No matching packages.</div>}
+      <AdminPagination items={filteredPackages} resetKey={JSON.stringify([query, filter, view])}>{(pageItems) => <>{pageItems.map((p, i) => <article className="ad-review-item" key={`${p.vendor.vendorId}-${p.id}-${i}`}><span className="ad-workspace-icon"><Package size={18} /></span><div className="ad-review-copy"><p className="ad-vendor-name">{p.name}</p><p className="ad-vendor-meta">{p.vendor.businessName} · {money(p.price)}</p></div><Badge value={p.published ? "Published" : "Draft"} /><button className="ad-btn ad-btn-ghost" onClick={() => setDetail({ ...p, packageDetail: true })}>Details</button></article>)}
+      {!filteredPackages.length && <div className="ad-empty">No matching packages.</div>}</>}</AdminPagination>
     </section>}
     {detail && <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label="Details"><button className="vm-modal-backdrop" aria-label="Close" onClick={() => setDetail(null)} /><div className="vm-modal ad-workspace-form">
       <div className="ad-dialog-heading"><h3>{detail.packageDetail ? detail.name : "Subscription details"}</h3><button className="ad-icon-action" aria-label="Close" onClick={() => setDetail(null)}><X size={16} /></button></div>

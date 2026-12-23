@@ -1,3 +1,4 @@
+import AdminPagination from "./AdminPagination";
 import { useMemo, useState } from "react";
 import { Calendar, CheckCircle2, Clock3, Filter, Search, Users, XCircle } from "lucide-react";
 
@@ -62,7 +63,12 @@ export default function LeadManagement({ activeSub, leads, setLeads, vendors, as
     setAssignments((prev) => [...newAssignments, ...prev]);
   }
 
-  function renderLeadTable(list, { showAssign = false } = {}) {
+  function renderLeadTable(list, options = {}) {
+    return <AdminPagination items={list} resetKey={JSON.stringify([query, statusFilter, cityFilter, activeSub])}>
+      {(pageItems) => renderLeadRows(pageItems, options)}
+    </AdminPagination>;
+  }
+  function renderLeadRows(list, { showAssign = false } = {}) {
     return (
     <div className="ad-table-wrap"><table className="ad-table"><thead><tr>{showAssign && <th>Select</th>}<th>Lead</th><th>Event</th><th>City</th><th>Date</th><th>Status</th><th>Priority</th><th>Assigned Vendors</th></tr></thead><tbody>
       {list.length === 0 ? <tr><td colSpan={showAssign ? 8 : 7}><div className="ad-empty">No leads found.</div></td></tr> : list.map((l) => (
@@ -132,12 +138,12 @@ export default function LeadManagement({ activeSub, leads, setLeads, vendors, as
 
   if (activeSub === "Lead Assignment History") {
     return (<section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Lead Assignment History</h2><p className="ad-panel-sub">Record of which leads were assigned to which vendors.</p></div></div>
-      <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Assignment ID</th><th>Lead</th><th>Vendor</th><th>Mode</th><th>Assigned By</th><th>Assigned At</th></tr></thead><tbody>{assignments.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No assignments yet.</div></td></tr> : assignments.map((a) => (<tr key={a.id}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{a.id}</td><td><span style={{ fontWeight: 600 }}>{a.leadId}</span><div style={{ fontSize: 12, color: "#7a7875" }}>{a.leadName}</div></td><td>{a.vendorId} — {a.vendorName}</td><td><span className="ad-badge is-pending">{a.mode}</span></td><td>{a.assignedBy}</td><td>{a.assignedAt}</td></tr>))}</tbody></table></div></section>);
+      <AdminPagination items={assignments}>{(pageItems) => <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Assignment ID</th><th>Lead</th><th>Vendor</th><th>Mode</th><th>Assigned By</th><th>Assigned At</th></tr></thead><tbody>{assignments.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No assignments yet.</div></td></tr> : pageItems.map((a) => (<tr key={a.id}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{a.id}</td><td><span style={{ fontWeight: 600 }}>{a.leadId}</span><div style={{ fontSize: 12, color: "#7a7875" }}>{a.leadName}</div></td><td>{a.vendorId} — {a.vendorName}</td><td><span className="ad-badge is-pending">{a.mode}</span></td><td>{a.assignedBy}</td><td>{a.assignedAt}</td></tr>))}</tbody></table></div>}</AdminPagination></section>);
   }
 
   if (activeSub === "Lead Status Management") {
     return (<section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Lead Status Management</h2><p className="ad-panel-sub">Update lead progress status (Assigned, Contacted, Follow-up, Converted, Lost, Cancelled etc.).</p></div></div>
-      <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Lead</th><th>Event</th><th>City</th><th>Current Status</th><th>Update Status</th></tr></thead><tbody>{leads.map((l) => (<tr key={l.id}><td><p className="ad-vendor-name">{l.id}</p><p className="ad-vendor-meta">{l.customerName}</p></td><td>{l.eventType}</td><td>{l.city}</td><td><span className={`ad-badge ${badge(l.status)}`}>{l.status}</span></td><td><select value={l.status} onChange={(e) => updateLead(l.id, { status: e.target.value })} style={{ height: 38, border: "1px solid #d8d9d4", borderRadius: 8, padding: "0 10px", font: "inherit", background: "#fff" }}>{STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}</select></td></tr>))}</tbody></table></div></section>);
+      <AdminPagination items={leads}>{(pageItems) => <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Lead</th><th>Event</th><th>City</th><th>Current Status</th><th>Update Status</th></tr></thead><tbody>{pageItems.map((l) => (<tr key={l.id}><td><p className="ad-vendor-name">{l.id}</p><p className="ad-vendor-meta">{l.customerName}</p></td><td>{l.eventType}</td><td>{l.city}</td><td><span className={`ad-badge ${badge(l.status)}`}>{l.status}</span></td><td><select value={l.status} onChange={(e) => updateLead(l.id, { status: e.target.value })} style={{ height: 38, border: "1px solid #d8d9d4", borderRadius: 8, padding: "0 10px", font: "inherit", background: "#fff" }}>{STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}</select></td></tr>))}</tbody></table></div>}</AdminPagination></section>);
   }
 
   if (activeSub === "Lead Details") {
@@ -150,7 +156,7 @@ export default function LeadManagement({ activeSub, leads, setLeads, vendors, as
   if (activeSub === "Date-wise Lead Priority") {
     const sorted = [...leads].sort((a, b) => (a.eventDate || "").localeCompare(b.eventDate || ""));
     return (<section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">Date-wise Lead Priority</h2><p className="ad-panel-sub">Organize leads by event date and set priority (High/Medium/Low).</p></div></div>
-      <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Event Date</th><th>Lead</th><th>Customer</th><th>City</th><th>Event</th><th>Status</th><th>Priority</th></tr></thead><tbody>{sorted.map((l) => (<tr key={l.id}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{l.eventDate}</td><td>{l.id}</td><td>{l.customerName}</td><td>{l.city}</td><td>{l.eventType}</td><td><span className={`ad-badge ${badge(l.status)}`}>{l.status}</span></td><td><select value={priorityDraft[l.id] || l.priority} onChange={(e) => { setPriorityDraft((p) => ({ ...p, [l.id]: e.target.value })); updateLead(l.id, { priority: e.target.value }); }} style={{ height: 38, border: "1px solid #d8d9d4", borderRadius: 8, padding: "0 10px", font: "inherit", background: "#fff" }}><option>High</option><option>Medium</option><option>Low</option></select></td></tr>))}</tbody></table></div></section>);
+      <AdminPagination items={sorted}>{(pageItems) => <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Event Date</th><th>Lead</th><th>Customer</th><th>City</th><th>Event</th><th>Status</th><th>Priority</th></tr></thead><tbody>{pageItems.map((l) => (<tr key={l.id}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{l.eventDate}</td><td>{l.id}</td><td>{l.customerName}</td><td>{l.city}</td><td>{l.eventType}</td><td><span className={`ad-badge ${badge(l.status)}`}>{l.status}</span></td><td><select value={priorityDraft[l.id] || l.priority} onChange={(e) => { setPriorityDraft((p) => ({ ...p, [l.id]: e.target.value })); updateLead(l.id, { priority: e.target.value }); }} style={{ height: 38, border: "1px solid #d8d9d4", borderRadius: 8, padding: "0 10px", font: "inherit", background: "#fff" }}><option>High</option><option>Medium</option><option>Low</option></select></td></tr>))}</tbody></table></div>}</AdminPagination></section>);
   }
 
   if (activeSub === "Lead Analytics & Reports") {

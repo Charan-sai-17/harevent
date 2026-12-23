@@ -1,5 +1,6 @@
+import AdminPagination from "./AdminPagination";
 import { useMemo, useState } from "react";
-import { CheckCircle2, Download, Eye, Pencil, Search, Shield, UserCheck, Users, X } from "lucide-react";
+import { CheckCircle2, Download, Eye, Search, Shield, UserCheck, Users, X } from "lucide-react";
 
 const STATUS_BADGE = {
   Active: "is-approved",
@@ -47,8 +48,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
   const [statusFilter, setStatusFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
   const [selectedId, setSelectedId] = useState(null);
-  const [editId, setEditId] = useState(null);
-  const [editDraft, setEditDraft] = useState({});
 
   const selected = customers.find((c) => c.customerId === selectedId) || null;
   const cities = useMemo(() => ["All", ...Array.from(new Set(customers.map((c) => c.city).filter(Boolean)))], [customers]);
@@ -96,8 +95,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
   }, [customers, query, statusFilter, cityFilter]);
 
   function patch(id, changes) { setCustomers((prev) => prev.map((c) => (c.customerId === id ? { ...c, ...changes } : c))); }
-  function startEdit(c) { setEditId(c.customerId); setEditDraft({ name: c.name, phone: c.phone, email: c.email, city: c.city, district: c.district || "", state: c.state || "" }); }
-  function saveEdit() { if (!editId) return; patch(editId, editDraft); setEditId(null); }
 
   function exportCsv() {
     const header = ["Customer ID", "Name", "Mobile Number", "Email", "City", "District", "State", "Registration Date", "Last Login", "Account Status", "Mobile Verification", "Enquiries"];
@@ -109,6 +106,11 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
 
 
   function renderTable(list, showActions = true) {
+    return <AdminPagination items={list} resetKey={JSON.stringify([query, statusFilter, cityFilter])}>
+      {(pageItems) => renderTableRows(pageItems, showActions)}
+    </AdminPagination>;
+  }
+  function renderTableRows(list, showActions = true) {
     return (
       <div className="ad-table-wrap">
         <table className="ad-table ad-mobile-cards">
@@ -138,7 +140,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
                   <td data-label="Action">
                     <div className="ad-actions">
                       <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setSelectedId(c.customerId)}><Eye size={14} /> View</button>
-                      <button type="button" className="ad-btn ad-btn-ghost" onClick={() => startEdit(c)}><Pencil size={14} /> Edit</button>
                     </div>
                   </td>
                 )}
@@ -208,35 +209,9 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
             <button type="button" className="ad-btn ad-btn-approve" onClick={() => patch(selected.customerId, { accountStatus: "Active" })}>Activate</button>
             <button type="button" className="ad-btn ad-btn-ghost" onClick={() => patch(selected.customerId, { accountStatus: "Inactive" })}>Deactivate</button>
             <button type="button" className="ad-btn ad-btn-reject" onClick={() => patch(selected.customerId, { accountStatus: "Blocked" })}>Block</button>
-            <button type="button" className="ad-btn ad-btn-ghost" onClick={() => startEdit(selected)}><Pencil size={14} /> Edit details</button>
           </div>
         </aside>
       </div>
-    );
-  }
-
-  function renderEdit() {
-    return (
-      editId && (
-        <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label="Edit customer">
-          <button type="button" className="vm-modal-backdrop" aria-label="Close edit" onClick={() => setEditId(null)} />
-          <div className="vm-modal" style={{ width: "min(720px, 100%)" }}>
-            <div className="vm-modal-head"><div><h3>Edit Customer Details</h3><p>Update profile information for {editId}.</p></div><button type="button" className="ad-icon-btn" onClick={() => setEditId(null)} aria-label="Close"><X size={18} /></button></div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-              {[ ["Name", "name"], ["Mobile Number", "phone"], ["Email", "email"], ["City", "city"], ["District", "district"], ["State", "state"] ].map(([label, key]) => (
-                <label key={key} style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#615555" }}>{label}</span>
-                  <input value={editDraft[key] || ""} onChange={(e) => setEditDraft((p) => ({ ...p, [key]: e.target.value }))} style={{ height: 42, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit" }} />
-                </label>
-              ))}
-            </div>
-            <div className="vm-modal-actions">
-              <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setEditId(null)}>Cancel</button>
-              <button type="button" className="ad-btn ad-btn-primary" onClick={saveEdit}>Save Changes</button>
-            </div>
-          </div>
-        </div>
-      )
     );
   }
 
@@ -324,7 +299,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
           </div>
         </section>
         {renderProfile()}
-        {renderEdit()}
       </>
     );
   }
@@ -383,7 +357,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
           </tbody></table></div>
         </section>
         {selected && renderProfile()}
-        {renderEdit()}
       </>
     );
   }
@@ -393,7 +366,7 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
     <div style={{ display: "grid", gap: 20 }}>
       <section className="ad-panel">
         <div className="ad-panel-head">
-          <div><h2 className="ad-panel-title">All Customers</h2><p className="ad-panel-sub">Master customer list. Search, filter, edit, manage status, and export from one place.</p></div>
+          <div><h2 className="ad-panel-title">All Customers</h2><p className="ad-panel-sub">Master customer list. Search, filter, manage status, and export from one place.</p></div>
           <div className="ad-header-tools">
             <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, ID, phone, email, city..." aria-label="Search customers" /></div>
             <button type="button" className="ad-btn ad-btn-primary" onClick={exportCsv}><Download size={14} /> Export CSV</button>
@@ -408,7 +381,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
         {renderTable(filtered)}
       </section>
 
-      {renderEdit()}
 
       {renderProfile()}
     </div>

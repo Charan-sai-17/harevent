@@ -1,3 +1,4 @@
+import { readDemoSetting, writeDemoSetting } from "../services/marketplaceDemoStore";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BadgeCheck, BarChart3, Bell, Calendar, ChevronDown, FileCheck2, Layers, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Shield, Store, Users, Wallet, X } from "lucide-react";
@@ -11,7 +12,6 @@ import AdvertiseManagement from "./admin/AdvertiseManagement";
 import NotificationManagement from "./admin/NotificationManagement";
 import ReportsAnalytics from "./admin/ReportsAnalytics";
 import AdminRoles, { DEFAULT_ROLES } from "./admin/AdminRoles";
-import { readDemoSetting } from "../services/marketplaceDemoStore";
 import AdminPlaceholder from "./admin/AdminPlaceholder";
 import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
 import "./AdminDashboard.css";
@@ -60,9 +60,9 @@ export default function AdminDashboard() {
   const [vendors, setVendors] = useState(INITIAL_ADMIN_VENDORS);
   const [profileChanges, setProfileChanges] = useState(INITIAL_PROFILE_CHANGES);
   const [customers, setCustomers] = useState(INITIAL_ADMIN_CUSTOMERS);
-  const [eventCategories, setEventCategories] = useState(INITIAL_EVENT_CATEGORIES);
-  const [vendorCategories, setVendorCategories] = useState(INITIAL_VENDOR_CATEGORIES);
-  const [subcategories, setSubcategories] = useState(INITIAL_SUBCATEGORIES);
+  const [eventCategories, setEventCategories] = useState(() => readDemoSetting("admin_event_categories", INITIAL_EVENT_CATEGORIES));
+  const [vendorCategories, setVendorCategories] = useState(() => readDemoSetting("admin_vendor_categories", INITIAL_VENDOR_CATEGORIES));
+  const [subcategories, setSubcategories] = useState(() => readDemoSetting("admin_subcategories", INITIAL_SUBCATEGORIES));
   const [leads, setLeads] = useState(INITIAL_LEADS);
   const [leadAssignments, setLeadAssignments] = useState(INITIAL_LEAD_ASSIGNMENTS);
 
@@ -70,6 +70,12 @@ export default function AdminDashboard() {
     const authed = localStorage.getItem("harevent_admin_auth") === "1";
     if (!authed) navigate("/admin/login", { replace: true });
   }, [navigate]);
+
+  useEffect(() => {
+    writeDemoSetting("admin_event_categories", eventCategories);
+    writeDemoSetting("admin_vendor_categories", vendorCategories);
+    writeDemoSetting("admin_subcategories", subcategories);
+  }, [eventCategories, vendorCategories, subcategories]);
 
   const pendingCount = useMemo(() => vendors.filter((v) => ["pending", "under_review", "request_changes", "resubmitted"].includes(v.workflowStage)).length + profileChanges.filter((change) => change.status === "pending").length, [vendors, profileChanges]);
   const activeModuleLabel = NAV.find((n) => n.id === activeModule)?.label || "";
@@ -90,7 +96,7 @@ export default function AdminDashboard() {
     const key = `${activeModule}-${activeSub}`;
     if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("vendors", sub)} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
     if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("customers", sub)} customers={customers} setCustomers={setCustomers} leads={leads} />;
-    if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} />;
+    if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} vendors={vendors} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
     if (activeModule === "subscriptions") return <SubscriptionPackages key={key} vendors={vendors} categories={vendorCategories} />;
     if (activeModule === "payments") return <PaymentFinance key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;

@@ -1,3 +1,5 @@
+import AdminPagination from "./AdminPagination";
+import { getCatalog, loadSubscriptions, subscriptionStatus } from "../../services/subscriptionWorkspace";
 import { packagesForVendor } from "../../services/marketplaceDemoStore";
 import { useMemo, useState } from "react";
 import {
@@ -455,11 +457,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
           <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search vendor, owner, ID..." aria-label="Search approval center" /></div>
         </div>
         <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => { setQueueFilter(filter); if (filter === "Resubmitted") setQueueStatus("All"); }}>{filter}</button>)}</div><select className="ad-filter" aria-label="Filter review status" value={queueStatus} onChange={(e) => { setQueueStatus(e.target.value); if (e.target.value !== "All" && queueFilter === "Resubmitted") setQueueFilter("All"); }}>{["All", "Pending review", "Under review"].map((status) => <option key={status} value={status}>{status === "All" ? "All statuses" : status}</option>)}</select></div>
-        <div className="ad-table-wrap">
+        <AdminPagination items={filteredQueue} resetKey={JSON.stringify([query, queueFilter, queueStatus])}>{(pageItems) => (
+          <div className="ad-table-wrap">
           <table className="ad-table ad-mobile-cards">
             <thead><tr><th>Vendor</th><th>Submission type</th><th>Category</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              {filteredQueue.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : filteredQueue.map((item) => (
+              {pageItems.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : pageItems.map((item) => (
                 <tr key={item.key}>
                   <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.vendor ? reference(item.vendor) : item.reference} · {item.owner}</p></div></div></td>
                   <td data-label="Submission type"><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-neutral"}`}>{item.type}</span></td>
@@ -472,6 +475,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             </tbody>
           </table>
         </div>
+        )}</AdminPagination>
       </section>
     );
   }
@@ -494,11 +498,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             <select className="ad-filter" value={kycFilter} onChange={(event) => setKycFilter(event.target.value)} aria-label="Filter by KYC"><option value="All">All KYC</option><option value="Verified">Verified</option><option value="Pending">Pending</option><option value="Rejected">Rejected</option><option value="Missing">Missing</option></select>
           </div>
         </div>
-        <div className="ad-table-wrap">
+        <AdminPagination items={filteredVendors} resetKey={JSON.stringify([query, statusFilter, cityFilter, categoryFilter, kycFilter])}>{(pageItems) => (
+          <div className="ad-table-wrap">
           <table className="ad-table ad-mobile-cards">
             <thead><tr><th>Vendor</th><th>Category</th><th>Location</th><th>Verification</th><th>Account</th><th>Action</th></tr></thead>
             <tbody>
-              {filteredVendors.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No vendors found.</div></td></tr> : filteredVendors.map((vendor) => (
+              {pageItems.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">No vendors found.</div></td></tr> : pageItems.map((vendor) => (
                 <tr key={vendor.vendorId}>
                   <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{reference(vendor)} · {vendor.owner}</p></div></div></td>
                   <td data-label="Category">{vendor.category}</td>
@@ -511,6 +516,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             </tbody>
           </table>
         </div>
+        )}</AdminPagination>
       </section>
     );
   }
@@ -855,6 +861,16 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   }
 
   function renderOverview() {
+    const catalog = getCatalog();
+    const currentPlans = new Map();
+    loadSubscriptions(vendors).forEach((record) => {
+      if (subscriptionStatus(record) === "Active" && vendors.some((v) => v.vendorId === record.vendorId)) {
+        const plan = catalog.find((p) => p.id === record.planId);
+        if (plan) currentPlans.set(record.vendorId, plan);
+      }
+    });
+    const freeCount = [...currentPlans.values()].filter((plan) => plan.badge === "FREE" || Number(plan.price) === 0).length;
+    const paidCount = currentPlans.size - freeCount;
     const kycPending = vendors.filter((v) => v.documents?.pan?.status === "uploaded").length;
     const reviewVendorIds = new Set([
       ...vendors.filter((v) => ["pending", "under_review", "resubmitted"].includes(v.workflowStage) || v.documents?.pan?.status === "uploaded").map((v) => v.vendorId),
@@ -887,6 +903,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             ["Total vendors", counts.total, Store, "is-plum", "All vendor records"],
             ["Needs review", reviewVendorIds.size, Clipboard, "is-maroon", "Vendors with applications, profile edits or KYC to review"],
             ["Active / live", counts.active, BadgeCheck, "is-sage", "Currently active accounts"],
+            ["Paid vendors", paidCount, ShieldCheck, "is-plum", "Active paid subscriptions"],
+            ["Free vendors", freeCount, Store, "is-stone", "Active free subscriptions"],
           ].map(([label, value, Icon, tone, note]) => (
             <article className="ad-kpi" key={label}>
               <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>

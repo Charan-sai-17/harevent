@@ -1,19 +1,82 @@
+import AdminPagination from "./AdminPagination";
 import { useMemo, useState } from "react";
+import { getEventCategorySlug } from "../../data/eventCategories";
+import { getVendorCategoriesForEvent, saveEventVendorCategories } from "../../data/eventVendorCategories";
+import { vendorCategoryNames } from "../../data/vendorCategories";
 import { Pencil, Plus, Trash2, X, Search, Layers, Image as ImageIcon } from "lucide-react";
 
 function emptyEvent() { return { id: "", name: "", image: "", description: "", displayOrder: 1, active: true }; }
 function emptyVendor() { return { id: "", name: "", image: "", description: "", displayOrder: 1, active: true }; }
 function emptySub() { return { id: "", name: "", vendorCategoryId: "", vendorCategoryName: "", active: true }; }
 
-export default function CategoryManagement({ activeSub, eventCategories, setEventCategories, vendorCategories, setVendorCategories, subcategories, setSubcategories }) {
+export default function CategoryManagement({ activeSub, eventCategories, setEventCategories, vendorCategories, setVendorCategories, subcategories, setSubcategories, vendors = [] }) {
   const [type, setType] = useState("event");
   const [query, setQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(9);
   const [status, setStatus] = useState("all");
   const [parent, setParent] = useState("all");
   const [formType, setFormType] = useState(null); // event|vendor|sub
   const [draft, setDraft] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailTab, setDetailTab] = useState("details");
+  const [previousEvent, setPreviousEvent] = useState(null);
+  const [links, setLinks] = useState([]);
+  const [linkNotice, setLinkNotice] = useState("");
+
+  function openDetail(item) {
+    setPreviousEvent(null);
+    setDetailTab("details");
+    setDetail({ type, item });
+    setLinkNotice("");
+    if (type === "event") setLinks(getVendorCategoriesForEvent(getEventCategorySlug(item.name)));
+  }
+  function addSubcategory(category) {
+    setFormType("sub");
+    setEditingId(null);
+    setDraft({ ...emptySub(), vendorCategoryId: category.id });
+  }
+  function renderDetail() {
+    if (!detail) return null;
+    const { item, type: detailType } = detail;
+    const categoryNames = detailType === "event" ? links : [item.name];
+    const matchingVendors = vendors.filter((v) => categoryNames.includes(v.category));
+    const options = [...new Set([...vendorCategoryNames, ...vendorCategories.map((v) => v.name), ...links])].sort();
+    const children = subcategories.filter((s) => s.vendorCategoryId === item.id);
+    return <div className="vm-modal-wrap" role="dialog" aria-modal="true" aria-label={`Manage ${item.name}`}>
+      <button type="button" className="vm-modal-backdrop" aria-label="Close category details" onClick={() => setDetail(null)} />
+      <div className="vm-modal category-manage-modal">
+        <div className="vm-modal-head category-manage-head"><div><span className="category-manage-kicker">{detailType === "event" ? "Event category" : "Vendor category"}</span><h3>{item.name}</h3><p>{detailType === "event" ? "Manage associated vendor categories and view matching vendors." : "Manage services and view vendors in this category."}</p></div>
+          <button className="ad-icon-btn" onClick={() => setDetail(null)} aria-label="Close"><X size={18} /></button></div>
+        {previousEvent && detailType === "vendor" && <button className="ad-text-btn" onClick={() => { setDetail({ type: "event", item: previousEvent }); setDetailTab("details"); setPreviousEvent(null); }}>← Back to {previousEvent.name}</button>}
+        <div className="ad-workspace-tabs category-manage-tabs" role="tablist" aria-label="Category details">
+          <button role="tab" aria-selected={detailTab === "details"} className={detailTab === "details" ? "is-active" : ""} onClick={() => setDetailTab("details")}>{detailType === "event" ? "Associations" : "Subcategories"}</button>
+          <button role="tab" aria-selected={detailTab === "vendors"} className={detailTab === "vendors" ? "is-active" : ""} onClick={() => setDetailTab("vendors")}>Vendors · {matchingVendors.length}</button>
+        </div>
+        {detailTab === "details" && (detailType === "event" ? <section className="ad-section-stack">
+          <h4>Associated vendor categories</h4>
+          <div className="ad-permission-checks">{options.map((name) => <label className="ad-check-label" key={name}>
+            <input type="checkbox" checked={links.includes(name)} onChange={(e) => { setLinks((prev) => e.target.checked ? [...prev, name] : prev.filter((n) => n !== name)); setLinkNotice(""); }} />{name}
+          </label>)}</div>
+          <div className="ad-section-stack">
+            {links.map((name) => {
+              const category = vendorCategories.find((v) => v.name === name);
+              return <div className="ad-review-item" key={name}><span className="ad-review-copy">{name}</span>
+                {category && <button className="ad-btn ad-btn-ghost" onClick={() => { setPreviousEvent(item); setDetailTab("details"); setDetail({ type: "vendor", item: category }); }}>Manage subcategories</button>}
+              </div>;
+            })}
+          </div>
+          <button className="ad-btn ad-btn-primary" onClick={() => setLinkNotice(saveEventVendorCategories(getEventCategorySlug(item.name), links) ? "Category associations saved in this browser." : "Unable to save category associations.")}>Save associations</button>
+          {linkNotice && <p role="status">{linkNotice}</p>}
+        </section> : <section className="ad-section-stack">
+          <div className="ad-panel-head"><h4>Subcategories</h4><button className="ad-btn ad-btn-primary" onClick={() => addSubcategory(item)}><Plus size={14} /> Add subcategory</button></div>
+          {children.length ? children.map((child) => <div className="ad-review-item" key={child.id}><span className="ad-review-copy">{child.name}</span><button className="ad-btn ad-btn-ghost" onClick={() => openEdit("sub", child)}><Pencil size={14} /> Edit</button></div>) : <p>No subcategories yet.</p>}
+        </section>)}
+        {detailTab === "vendors" && <section className="ad-section-stack"><h4>Vendors in {detailType === "event" ? "associated categories" : "this category"} · {matchingVendors.length}</h4>
+          <AdminPagination items={matchingVendors} pageSize={8} resetKey={item.id}>{(pageItems) => matchingVendors.length ? pageItems.map((v) => <div className="ad-review-item" key={v.vendorId}><div><p className="ad-vendor-name">{v.businessName}</p><p className="ad-vendor-meta">{v.category} · {v.city}</p></div></div>) : <p>No matching vendors in the admin directory.</p>}</AdminPagination>
+        </section>}
+      </div>
+    </div>;
+  }
 
   const sortedEvents = useMemo(() => [...eventCategories].sort((a, b) => a.displayOrder - b.displayOrder), [eventCategories]);
   const sortedVendors = useMemo(() => [...vendorCategories].sort((a, b) => a.displayOrder - b.displayOrder), [vendorCategories]);
@@ -31,6 +94,10 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
     if (formType === "event") {
       setEventCategories((prev) => editingId ? prev.map((x) => x.id === editingId ? { ...draft, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || 1 } : x) : [...prev, { ...draft, id: `evt-${Date.now()}`, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || prev.length + 1 }]);
     } else if (formType === "vendor") {
+      if (editingId) {
+        const old = vendorCategories.find((v) => v.id === editingId);
+        if (old && detail?.type === "vendor" && detail.item.id === editingId) setDetail({ type: "vendor", item: { ...draft, name: draft.name.trim() } });
+      }
       if (editingId) setSubcategories((prev) => prev.map((sub) => sub.vendorCategoryId === editingId ? { ...sub, vendorCategoryName: draft.name.trim() } : sub));
       setVendorCategories((prev) => editingId ? prev.map((x) => x.id === editingId ? { ...draft, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || 1 } : x) : [...prev, { ...draft, id: `vc-${Date.now()}`, name: draft.name.trim(), displayOrder: Number(draft.displayOrder) || prev.length + 1 }]);
     } else if (formType === "sub") {
@@ -130,7 +197,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
   return (
     <div className="ad-section-stack">
       <div className="ad-workspace-tabs" role="tablist" aria-label="Category types">
-        {[["event", "Event categories"], ["vendor", "Vendor categories"], ["sub", "Subcategories"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={type === id} className={type === id ? "is-active" : ""} onClick={() => { setType(id); setQuery(""); setStatus("all"); setParent("all"); setVisibleCount(9); }}>{label}</button>)}
+        {[["event", "Event categories"], ["vendor", "Vendor categories"], ["sub", "Subcategories"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={type === id} className={type === id ? "is-active" : ""} onClick={() => { setType(id); setQuery(""); setStatus("all"); setParent("all"); }}>{label}</button>)}
       </div>
       <section className="ad-panel">
         <div className="ad-panel-head">
@@ -138,15 +205,15 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
           <button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew(type)}><Plus size={16} /> Add {singular.toLowerCase()}</button>
         </div>
         <div className="ad-toolbar">
-          <div className="ad-search"><Search size={16} /><input aria-label="Search categories" placeholder="Search categories..." value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(9); }} /></div>
-          <select className="ad-filter" aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); setVisibleCount(9); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-          {type === "sub" && <select className="ad-filter" aria-label="Filter vendor category" value={parent} onChange={(e) => { setParent(e.target.value); setVisibleCount(9); }}><option value="all">All vendor categories</option>{vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>}
+          <div className="ad-search"><Search size={16} /><input aria-label="Search categories" placeholder="Search categories..." value={query} onChange={(e) => { setQuery(e.target.value); }} /></div>
+          <select className="ad-filter" aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); }}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          {type === "sub" && <select className="ad-filter" aria-label="Filter vendor category" value={parent} onChange={(e) => { setParent(e.target.value); }}><option value="all">All vendor categories</option>{vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>}
           <span className="ad-result-count">{filtered.length} of {items.length}</span>
         </div>
-        {filtered.length === 0 ? <div className="ad-empty">No categories found.</div> : (
+        <AdminPagination items={filtered} pageSize={9} resetKey={JSON.stringify([type, query, status, parent])}>{(pageItems) => filtered.length === 0 ? <div className="ad-empty">No categories found.</div> : (
           <div className="ad-category-grid">
-            {filtered.slice(0, visibleCount).map((item) => (
-              <article className="ad-category-card" key={item.id}>
+            {pageItems.map((item) => (
+              <article className="ad-category-card category-card-polished" key={item.id}>
                 <div className="ad-category-card-top">
                   <span className="ad-category-thumb">{type === "sub" ? <Layers size={20} /> : <><ImageIcon size={20} />{item.image && <img src={item.image} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}</>}</span>
                   <span className={`ad-badge ${item.active ? "is-approved" : "is-neutral"}`}>{item.active ? "Active" : "Inactive"}</span>
@@ -154,19 +221,19 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
                 <h3>{item.name}</h3>
                 <p>{type === "sub" ? vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "No category assigned" : item.description || "No description added."}</p>
                 <div className="ad-category-card-foot">
-                  <span>{type === "sub" ? "Subcategory" : `Display order · ${item.displayOrder}`}</span>
                   <div className="ad-actions">
-                    <button type="button" className="ad-btn ad-btn-ghost" onClick={() => openEdit(type, item)}><Pencil size={14} /> Edit</button>
+                    {type !== "sub" && <button type="button" className="ad-btn ad-btn-primary" onClick={() => openDetail(item)}>Manage</button>}
+                    <button type="button" className="ad-icon-action" aria-label={`Edit ${item.name}`} onClick={() => openEdit(type, item)}><Pencil size={15} /></button>
                     <button type="button" className="ad-icon-action" aria-label={`Delete ${item.name}`} onClick={() => remove(type, item.id)}><Trash2 size={15} /></button>
                   </div>
                 </div>
               </article>
             ))}
           </div>
-        )}
-        {visibleCount < filtered.length && <div className="ad-load-more"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setVisibleCount((n) => n + 9)}>Show more categories</button></div>}
+        )}</AdminPagination>
       </section>
-      {formType === type && renderForm()}
+      {renderDetail()}
+      {renderForm()}
     </div>
   );
 }
