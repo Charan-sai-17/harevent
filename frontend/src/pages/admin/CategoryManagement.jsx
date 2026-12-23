@@ -49,7 +49,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
           <button className="ad-icon-btn" onClick={() => setDetail(null)} aria-label="Close"><X size={18} /></button></div>
         {previousEvent && detailType === "vendor" && <button className="ad-text-btn" onClick={() => { setDetail({ type: "event", item: previousEvent }); setDetailTab("details"); setPreviousEvent(null); }}>← Back to {previousEvent.name}</button>}
         <div className="ad-workspace-tabs category-manage-tabs" role="tablist" aria-label="Category details">
-          <button role="tab" aria-selected={detailTab === "details"} className={detailTab === "details" ? "is-active" : ""} onClick={() => setDetailTab("details")}>{detailType === "event" ? "Associations" : "Subcategories"}</button>
+          <button role="tab" aria-selected={detailTab === "details"} className={detailTab === "details" ? "is-active" : ""} onClick={() => setDetailTab("details")}>{detailType === "event" ? "Associations" : "Services"}</button>
           <button role="tab" aria-selected={detailTab === "vendors"} className={detailTab === "vendors" ? "is-active" : ""} onClick={() => setDetailTab("vendors")}>Vendors · {matchingVendors.length}</button>
         </div>
         {detailTab === "details" && (detailType === "event" ? <section className="ad-section-stack">
@@ -61,15 +61,15 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
             {links.map((name) => {
               const category = vendorCategories.find((v) => v.name === name);
               return <div className="ad-review-item" key={name}><span className="ad-review-copy">{name}</span>
-                {category && <button className="ad-btn ad-btn-ghost" onClick={() => { setPreviousEvent(item); setDetailTab("details"); setDetail({ type: "vendor", item: category }); }}>Manage subcategories</button>}
+                {category && <button className="ad-btn ad-btn-ghost" onClick={() => { setPreviousEvent(item); setDetailTab("details"); setDetail({ type: "vendor", item: category }); }}>Manage services</button>}
               </div>;
             })}
           </div>
           <button className="ad-btn ad-btn-primary" onClick={() => setLinkNotice(saveEventVendorCategories(getEventCategorySlug(item.name), links) ? "Category associations saved in this browser." : "Unable to save category associations.")}>Save associations</button>
           {linkNotice && <p role="status">{linkNotice}</p>}
         </section> : <section className="ad-section-stack">
-          <div className="ad-panel-head"><h4>Subcategories</h4><button className="ad-btn ad-btn-primary" onClick={() => addSubcategory(item)}><Plus size={14} /> Add subcategory</button></div>
-          {children.length ? children.map((child) => <div className="ad-review-item" key={child.id}><span className="ad-review-copy">{child.name}</span><button className="ad-btn ad-btn-ghost" onClick={() => openEdit("sub", child)}><Pencil size={14} /> Edit</button></div>) : <p>No subcategories yet.</p>}
+          <div className="ad-panel-head"><h4>Services</h4><button className="ad-btn ad-btn-primary" onClick={() => addSubcategory(item)}><Plus size={14} /> Add service</button></div>
+          {children.length ? children.map((child) => <div className="ad-review-item" key={child.id}><span className="ad-review-copy">{child.name}</span><button className="ad-btn ad-btn-ghost" onClick={() => openEdit("sub", child)}><Pencil size={14} /> Edit</button></div>) : <p>No services yet.</p>}
         </section>)}
         {detailTab === "vendors" && <section className="ad-section-stack"><h4>Vendors in {detailType === "event" ? "associated categories" : "this category"} · {matchingVendors.length}</h4>
           <AdminPagination items={matchingVendors} pageSize={8} resetKey={item.id}>{(pageItems) => matchingVendors.length ? pageItems.map((v) => <div className="ad-review-item" key={v.vendorId}><div><p className="ad-vendor-name">{v.businessName}</p><p className="ad-vendor-meta">{v.category} · {v.city}</p></div></div>) : <p>No matching vendors in the admin directory.</p>}</AdminPagination>
@@ -117,7 +117,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
 
   function renderForm() {
     if (!draft) return null;
-    const title = `${editingId ? "Edit" : "Add"} ${formType === "event" ? "Event Category" : formType === "vendor" ? "Vendor Category" : "Subcategory"}`;
+    const title = `${editingId ? "Edit" : "Add"} ${formType === "event" ? "Event Category" : formType === "vendor" ? "Vendor Category" : "Service"}`;
     const field = { display: "grid", gap: 6, minWidth: 0 };
     const label = { fontSize: 12, fontWeight: 600, color: "#615555" };
     const control = { height: 44, border: "1px solid #d8d9d4", borderRadius: 10, padding: "0 12px", font: "inherit", width: "100%", minWidth: 0, boxSizing: "border-box", background: "#fff", color: "#2c0b1e" };
@@ -185,8 +185,8 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
   }
 
   const items = type === "event" ? sortedEvents : type === "vendor" ? sortedVendors : subcategories;
-  const title = type === "event" ? "Event categories" : type === "vendor" ? "Vendor categories" : "Subcategories";
-  const singular = type === "event" ? "Event category" : type === "vendor" ? "Vendor category" : "Subcategory";
+  const title = type === "event" ? "Event categories" : type === "vendor" ? "Vendor categories" : "Services";
+  const singular = type === "event" ? "Event category" : type === "vendor" ? "Vendor category" : "Service";
   const filtered = items.filter((item) => {
     const parentName = vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "";
     return (!query.trim() || [item.name, item.description, parentName].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
@@ -197,11 +197,11 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
   return (
     <div className="ad-section-stack">
       <div className="ad-workspace-tabs" role="tablist" aria-label="Category types">
-        {[["event", "Event categories"], ["vendor", "Vendor categories"], ["sub", "Subcategories"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={type === id} className={type === id ? "is-active" : ""} onClick={() => { setType(id); setQuery(""); setStatus("all"); setParent("all"); }}>{label}</button>)}
+        {[["event", "Event categories"], ["vendor", "Vendor categories"], ["sub", "Services"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={type === id} className={type === id ? "is-active" : ""} onClick={() => { setType(id); setQuery(""); setStatus("all"); setParent("all"); }}>{label}</button>)}
       </div>
       <section className="ad-panel">
         <div className="ad-panel-head">
-          <div><h2 className="ad-panel-title">{title}</h2><p className="ad-panel-sub">{type === "sub" ? "Organize services under their vendor categories." : type === "event" ? "Manage the events customers can discover." : "Manage the services vendors offer."}</p></div>
+          <div><h2 className="ad-panel-title">{title}</h2><p className="ad-panel-sub">{type === "sub" ? "Manage the services available under each vendor category." : type === "event" ? "Manage the events customers can discover." : "Manage the services vendors offer."}</p></div>
           <button type="button" className="ad-btn ad-btn-primary" onClick={() => openNew(type)}><Plus size={16} /> Add {singular.toLowerCase()}</button>
         </div>
         <div className="ad-toolbar">

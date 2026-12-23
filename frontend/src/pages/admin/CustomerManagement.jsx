@@ -1,3 +1,4 @@
+import AdminDateFilter, { useAdminDateRange } from "./AdminDateFilter";
 import AdminPagination from "./AdminPagination";
 import { useMemo, useState } from "react";
 import { CheckCircle2, Download, Eye, Search, Shield, UserCheck, Users, X } from "lucide-react";
@@ -43,7 +44,17 @@ function daysSince(value) {
   return Math.floor((Date.now() - d.getTime()) / 86400000);
 }
 
-export default function CustomerManagement({ activeSub, onNavigate, customers, setCustomers, leads = [] }) {
+export default function CustomerManagement(props) {
+  const range = useAdminDateRange();
+  const { customers, leads = [], activeSub } = props;
+  const filteredCustomers = customers.filter((c) => range.includes(c.registrationDate));
+  const filteredLeads = leads.filter((l) => range.includes(l.receivedAt));
+  return <>
+    <CustomerManagementContent {...props} dateRange={range} customers={filteredCustomers} leads={filteredLeads} />
+  </>;
+}
+
+function CustomerManagementContent({ activeSub, onNavigate, customers, setCustomers, leads = [], dateRange }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
@@ -303,65 +314,6 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
     );
   }
 
-  if (activeSub === "Demand Insights") {
-    const cityDemand = Object.values(leads.reduce((acc, l) => {
-      const key = l.city || "Unknown";
-      acc[key] = acc[key] || { city: key, leads: 0, converted: 0, open: 0 };
-      acc[key].leads += 1;
-      if (l.status === "Converted") acc[key].converted += 1;
-      if (["New", "Pending", "Assigned", "Follow-up Required", "Contacted"].includes(l.status)) acc[key].open += 1;
-      return acc;
-    }, {})).sort((a, b) => b.leads - a.leads);
-    const categoryDemand = Object.values(leads.reduce((acc, l) => {
-      const key = l.selectedCategory || "Other";
-      acc[key] = acc[key] || { category: key, leads: 0, converted: 0 };
-      acc[key].leads += 1;
-      if (l.status === "Converted") acc[key].converted += 1;
-      return acc;
-    }, {})).sort((a, b) => b.leads - a.leads);
-    const topCustomers = customers.map((c) => ({ ...c, leadCount: leadsForCustomer(c).length || Number(c.enquiries || 0) })).sort((a, b) => b.leadCount - a.leadCount).slice(0, 6);
-    return (
-      <>
-        <section className="ad-kpi-grid">
-          {[
-            ["Total enquiries", leads.length, Users, "is-plum", "Customer demand received"],
-            ["Open enquiries", counts.pendingLeads, CheckCircle2, "is-maroon", "Need vendor response/follow-up"],
-            ["Converted", leads.filter((l) => l.status === "Converted").length, UserCheck, "is-sage", "Demand turned into business"],
-            ["Active customers", counts.active, Shield, "is-stone", "Potential repeat demand"],
-          ].map(([label, value, Icon, tone, note]) => (
-            <article className="ad-kpi" key={label}>
-              <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>
-              <p className="ad-kpi-value">{value}</p>
-              <p className="ad-kpi-note">{note}</p>
-            </article>
-          ))}
-        </section>
-        <div className="ad-grid-2">
-          <section className="ad-panel">
-            <div className="ad-panel-head"><div><h2 className="ad-panel-title">Demand by city</h2><p className="ad-panel-sub">Where customer enquiries are coming from.</p></div></div>
-            <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>City</th><th>Enquiries</th><th>Open</th><th>Converted</th></tr></thead><tbody>
-              {cityDemand.map((r) => <tr key={r.city}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{r.city}</td><td>{r.leads}</td><td><span className={`ad-badge ${r.open ? "is-pending" : "is-approved"}`}>{r.open}</span></td><td><span className="ad-badge is-approved">{r.converted}</span></td></tr>)}
-            </tbody></table></div>
-          </section>
-          <section className="ad-panel">
-            <div className="ad-panel-head"><div><h2 className="ad-panel-title">Demand by service</h2><p className="ad-panel-sub">Categories customers are asking for.</p></div></div>
-            <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Category</th><th>Enquiries</th><th>Converted</th></tr></thead><tbody>
-              {categoryDemand.map((r) => <tr key={r.category}><td style={{ fontWeight: 600, color: "#2c0b1e" }}>{r.category}</td><td>{r.leads}</td><td><span className="ad-badge is-approved">{r.converted}</span></td></tr>)}
-            </tbody></table></div>
-          </section>
-        </div>
-        <section className="ad-panel">
-          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Top customers by enquiries</h2><p className="ad-panel-sub">Useful for follow-up and repeat-business support.</p></div></div>
-          <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Customer ID</th><th>Name</th><th>City</th><th>Status</th><th>Enquiries</th><th>Action</th></tr></thead><tbody>
-            {topCustomers.map((c) => <tr key={c.customerId}><td><span className="vm-ref" style={{ cursor: "default" }}>{c.customerId}</span></td><td><p className="ad-vendor-name" style={{ margin: 0 }}>{c.name}</p></td><td>{c.city}</td><td><span className={`ad-badge ${statusBadge(c.accountStatus)}`}>{c.accountStatus}</span></td><td>{c.leadCount}</td><td><button type="button" className="ad-btn ad-btn-ghost" onClick={() => setSelectedId(c.customerId)}><Eye size={14} /> View</button></td></tr>)}
-          </tbody></table></div>
-        </section>
-        {selected && renderProfile()}
-      </>
-    );
-  }
-
-
   return (
     <div style={{ display: "grid", gap: 20 }}>
       <section className="ad-panel">
@@ -377,6 +329,7 @@ export default function CustomerManagement({ activeSub, onNavigate, customers, s
             {["All", "Active", "Inactive", "Blocked"].map((s) => <button key={s} type="button" className={`ad-filter ${statusFilter === s ? "is-active" : ""}`} onClick={() => setStatusFilter(s)}>{s}</button>)}
             <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="ad-filter" style={{ padding: "8px 12px" }}>{cities.map((c) => <option key={c} value={c}>{c === "All" ? "All cities" : c}</option>)}</select>
           </div>
+          <AdminDateFilter range={dateRange} label="Registered" />
         </div>
         {renderTable(filtered)}
       </section>

@@ -1,3 +1,5 @@
+import { getVendorSubcategories } from "../data/vendorSubcategories";
+import VendorAnalytics from "./VendorAnalytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -347,7 +349,8 @@ function slugifyService(value) {
 }
 
 function createDefaultCategoryServices(category) {
-  const names = CATEGORY_SERVICES[category] || CATEGORY_SERVICES["Venues"];
+  const sharedServices = getVendorSubcategories();
+  const names = sharedServices[category] || CATEGORY_SERVICES[category] || CATEGORY_SERVICES["Venues"];
   return names.map((name) => ({
     id: `srv-${slugifyService(category)}-${slugifyService(name)}`,
     name,
@@ -522,6 +525,7 @@ const INITIAL_ENQUIRIES = [
     budget: "₹1.4L – ₹1.8L",
     status: "Pending",
     receivedAt: "2h ago",
+    receivedAtISO: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     notes:
       "Looking for an ivory & marigold outdoor mandap setup at Koregaon Park lawn along with entrance floral arch and evening varmala lighting.",
     replies: [],
@@ -538,6 +542,7 @@ const INITIAL_ENQUIRIES = [
     budget: "₹85,000 – ₹1.1L",
     status: "Viewed",
     receivedAt: "Yesterday",
+    receivedAtISO: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
     notes:
       "Intimate afternoon ring ceremony. Interested in minimal pastel floral backdrop, welcome signage, and dining table centrepieces.",
     replies: [],
@@ -554,6 +559,7 @@ const INITIAL_ENQUIRIES = [
     budget: "₹75,000",
     status: "Accepted",
     receivedAt: "4d ago",
+    receivedAtISO: new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString(),
     notes:
       "Parents' 25th anniversary terrace dinner. Candlelight canopy, fresh jasmine runners, and acoustic stage backdrop confirmed.",
     replies: [
@@ -1520,7 +1526,7 @@ export default function VendorDashboard() {
                   : entry.status,
               replies: [
                 ...entry.replies,
-                { id: `r-${Date.now()}`, text: note, timestamp: "Just now" },
+                { id: `r-${Date.now()}`, text: note, timestamp: "Just now", timestampISO: new Date().toISOString() },
               ],
             }
           : entry,
@@ -5174,106 +5180,8 @@ export default function VendorDashboard() {
           {/* 6. ANALYTICS                                                    */}
           {/* =============================================================== */}
           {activeNav === "analytics" && (
-            <div className="space-y-6">
-              <div className="vd-kpi-grid">
-                {[
-                  { label: "Profile Views", val: "148", sub: "Last 30 days" },
-                  {
-                    label: "Search Impressions",
-                    val: "620",
-                    sub: "City & category results",
-                  },
-                  {
-                    label: "Enquiry Conversion",
-                    val: "4.1%",
-                    sub: "Views to enquiry ratio",
-                  },
-                  {
-                    label: "Avg. Reply Time",
-                    val: account.typicalResponseTime,
-                    sub: "Profile response target",
-                  },
-                ].map((m) => (
-                  <div key={m.label} className="vd-kpi-cell">
-                    <p className="text-[12px] font-bold uppercase tracking-wider text-[#778DA9]">
-                      {m.label}
-                    </p>
-                    <p className="mt-1.5 text-[22px] font-bold tabular-nums text-[#0D1B2A]">
-                      {m.val}
-                    </p>
-                    <p className="mt-0.5 text-[13px] text-[#415A77]">
-                      {m.sub}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                <div className="vd-card p-6 xl:col-span-7">
-                  <h3 className="text-[18px] font-bold text-[#0D1B2A]">
-                    Monthly Profile Visibility
-                  </h3>
-                  <p className="mt-0.5 text-[14px] text-[#778DA9]">
-                    Baseline activity overview ready to connect to live
-                    analytics.
-                  </p>
-
-                  <div className="mt-8 flex h-44 items-end justify-between gap-3 border-b border-[#E0E1DD] pb-3">
-                    {[
-                      { m: "Jul", h: 32 },
-                      { m: "Aug", h: 45 },
-                      { m: "Sep", h: 52 },
-                      { m: "Oct", h: 68 },
-                      { m: "Nov", h: 82 },
-                      { m: "Dec", h: 95 },
-                    ].map((bar) => (
-                      <div
-                        key={bar.m}
-                        className="flex flex-1 flex-col items-center gap-2"
-                      >
-                        <div className="flex h-36 w-full max-w-[44px] items-end rounded-t-md bg-[#E0E1DD]/50">
-                          <div
-                            className="w-full rounded-t-md bg-[#415A77]"
-                            style={{ height: `${bar.h}%` }}
-                          />
-                        </div>
-                        <span className="text-[13px] font-medium text-[#415A77]">
-                          {bar.m}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="vd-card p-6 xl:col-span-5">
-                  <h3 className="text-[18px] font-bold text-[#0D1B2A]">
-                    Top Viewed Services
-                  </h3>
-                  <div className="mt-4 space-y-3.5">
-                    {visibleCustomerServices.map((srv, idx) => (
-                      <div key={srv.id} className="space-y-1.5">
-                        <div className="flex justify-between text-[14px]">
-                          <span className="font-medium text-[#0D1B2A]">
-                            {srv.name}
-                          </span>
-                          <span className="tabular-nums text-[#415A77]">
-                            {Math.max(85 - idx * 18, 22)}%
-                          </span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-[#E0E1DD]">
-                          <div
-                            className="h-full rounded-full bg-[#1B263B]"
-                            style={{
-                              width: `${Math.max(85 - idx * 18, 22)}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <VendorAnalytics views={INITIAL_PROFILE_VIEWS} enquiries={enquiries}
+              bookings={INITIAL_BOOKING_HISTORY} campaigns={campaigns} />
           )}
 
           {/* =============================================================== */}

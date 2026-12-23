@@ -1,3 +1,4 @@
+import AdminDateFilter, { useAdminDateRange } from "./AdminDateFilter";
 import AdminPagination from "./AdminPagination";
 import { getCatalog, loadSubscriptions, subscriptionStatus } from "../../services/subscriptionWorkspace";
 import { packagesForVendor } from "../../services/marketplaceDemoStore";
@@ -143,7 +144,10 @@ function getCurrentValue(vendor, field) {
   return map[field] ?? "—";
 }
 
-export default function VendorManagement({ activeSub, onNavigate, vendors, setVendors, profileChanges, setProfileChanges }) {
+export default function VendorManagement({ activeSub, onNavigate, vendors: allVendors, setVendors, profileChanges: allChanges, setProfileChanges }) {
+  const dateRange = useAdminDateRange();
+  const vendors = allVendors.filter((v) => dateRange.includes(activeSub === "Approval Center" ? v.submittedAt || v.registrationDate : v.registrationDate));
+  const profileChanges = allChanges.filter((c) => dateRange.includes(c.submittedAt));
   const [query, setQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState("All");
   const [queueStatus, setQueueStatus] = useState("All");
@@ -160,8 +164,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   const [toast, setToast] = useState("");
   const [previewDoc, setPreviewDoc] = useState(null);
 
-  const selectedVendor = vendors.find((vendor) => vendor.vendorId === selectedVendorId) || null;
-  const selectedChange = profileChanges.find((change) => change.id === selectedChangeId) || null;
+  const selectedVendor = allVendors.find((vendor) => vendor.vendorId === selectedVendorId) || null;
+  const selectedChange = allChanges.find((change) => change.id === selectedChangeId) || null;
   const drawerOpen = Boolean(selectedVendor || selectedChange);
 
   const cities = useMemo(() => ["All", ...Array.from(new Set(vendors.map((vendor) => vendor.city)))], [vendors]);
@@ -199,7 +203,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
     const changeCases = profileChanges
       .filter((change) => ["pending", "under_review", "request_changes", "resubmitted"].includes(change.status))
       .map((change) => {
-        const vendor = vendors.find((item) => item.vendorId === change.vendorId);
+        const vendor = allVendors.find((item) => item.vendorId === change.vendorId);
         return {
           key: `change-${change.id}`,
           type: "Profile change",
@@ -217,7 +221,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
         };
       });
     return [...vendorCases, ...changeCases].sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
-  }, [vendors, profileChanges]);
+  }, [vendors, profileChanges, allVendors]);
 
   const filteredQueue = useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -341,7 +345,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
       setToast("Please enter a reason before continuing.");
       return;
     }
-    const vendor = vendors.find((item) => item.vendorId === selectedChange.vendorId);
+    const vendor = allVendors.find((item) => item.vendorId === selectedChange.vendorId);
     const now = stamp();
     if (type === "approve") {
       if (vendor) {
@@ -456,7 +460,10 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
           <div><h2 className="ad-panel-title">Approval Center</h2><p className="ad-panel-sub">New vendor applications and profile change requests that need admin action.</p></div>
           <div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search vendor, owner, ID..." aria-label="Search approval center" /></div>
         </div>
-        <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => { setQueueFilter(filter); if (filter === "Resubmitted") setQueueStatus("All"); }}>{filter}</button>)}</div><select className="ad-filter" aria-label="Filter review status" value={queueStatus} onChange={(e) => { setQueueStatus(e.target.value); if (e.target.value !== "All" && queueFilter === "Resubmitted") setQueueFilter("All"); }}>{["All", "Pending review", "Under review"].map((status) => <option key={status} value={status}>{status === "All" ? "All statuses" : status}</option>)}</select></div>
+        <div className="ad-panel-head vm-filter-bar"><div className="ad-filters">{["All", "New application", "Profile change", "Resubmitted"].map((filter) => <button key={filter} type="button" className={`ad-filter ${queueFilter === filter ? "is-active" : ""}`} onClick={() => { setQueueFilter(filter); if (filter === "Resubmitted") setQueueStatus("All"); }}>{filter}</button>)}</div><div className="ad-review-filters"><select className="ad-filter" aria-label="Filter review status" value={queueStatus} onChange={(e) => { setQueueStatus(e.target.value); if (e.target.value !== "All" && queueFilter === "Resubmitted") setQueueFilter("All"); }}>{["All", "Pending review", "Under review"].map((status) => <option key={status} value={status}>{status === "All" ? "Status" : status}</option>)}</select>
+          <AdminDateFilter range={dateRange} label="Submission date" compact />
+          </div>
+        </div>
         <AdminPagination items={filteredQueue} resetKey={JSON.stringify([query, queueFilter, queueStatus])}>{(pageItems) => (
           <div className="ad-table-wrap">
           <table className="ad-table ad-mobile-cards">
@@ -497,6 +504,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
             <select className="ad-filter" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category">{categories.map((category) => <option key={category} value={category}>{category === "All" ? "All categories" : category}</option>)}</select>
             <select className="ad-filter" value={kycFilter} onChange={(event) => setKycFilter(event.target.value)} aria-label="Filter by KYC"><option value="All">All KYC</option><option value="Verified">Verified</option><option value="Pending">Pending</option><option value="Rejected">Rejected</option><option value="Missing">Missing</option></select>
           </div>
+          <AdminDateFilter range={dateRange} label="Registered" />
         </div>
         <AdminPagination items={filteredVendors} resetKey={JSON.stringify([query, statusFilter, cityFilter, categoryFilter, kycFilter])}>{(pageItems) => (
           <div className="ad-table-wrap">
@@ -738,7 +746,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors, setVe
   }
 
   function renderChangeDrawer(change) {
-    const vendor = vendors.find((item) => item.vendorId === change.vendorId);
+    const vendor = allVendors.find((item) => item.vendorId === change.vendorId);
     return (
       <>
         <div className="vm-drawer-head">

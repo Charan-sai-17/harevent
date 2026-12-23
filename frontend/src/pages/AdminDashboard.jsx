@@ -19,7 +19,7 @@ import "./AdminConsole.css";
 
 const NAV = [
   { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
-  { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers", "Demand Insights"] },
+  { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Category Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
   { id: "subscriptions", label: "Subscriptions & Packages", icon: BadgeCheck, items: ["Subscriptions & Packages"] },
