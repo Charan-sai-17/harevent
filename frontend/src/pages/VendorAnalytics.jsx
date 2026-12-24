@@ -31,7 +31,58 @@ const PALETTES = {
   types: ["#7356ad", "#a668b2", "#d07896", "#b58acb", "#6175bf", "#b4a4ca"],
 };
 
+const STATUS_COLORS = {
+  Pending: "#d99a23", Viewed: "#527fc9", Accepted: "#17966d",
+  Rejected: "#d34c62", Converted: "#168a87", Cancelled: "#8a789c",
+};
+
+function StatusChart({ entries, total }) {
+  const [hovered, setHovered] = useState(null);
+  const [pinned, setPinned] = useState(null);
+  const active = hovered ?? pinned;
+  const radius = 48, circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const parts = entries.map(([label, n], i) => {
+    const length = n / total * circumference;
+    const part = { label, n, length, offset, color: STATUS_COLORS[label] || PALETTES.status[i % 6] };
+    offset += length;
+    return part;
+  });
+  const current = parts.find((part) => part.label === active);
+  return <div className="vd-status-chart" onMouseLeave={() => setHovered(null)}>
+    <div className="vd-status-ring">
+      <svg viewBox="0 0 120 120" aria-label="Enquiry status distribution" role="img">
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="#edf1f5" strokeWidth="15" />
+        {parts.map((part) => <circle key={part.label} cx="60" cy="60" r={radius} fill="none"
+          stroke={part.color} strokeWidth={active === part.label ? 19 : 15}
+          strokeDasharray={`${Math.max(0, part.length - (parts.length > 1 ? 2 : 0))} ${circumference}`}
+          strokeDashoffset={-part.offset} transform="rotate(-90 60 60)"
+          opacity={!active || active === part.label ? 1 : .35}
+          onMouseEnter={() => setHovered(part.label)} onClick={() => setPinned(pinned === part.label ? null : part.label)}>
+          <title>{part.label}: {part.n} ({percent(part.n, total)})</title>
+        </circle>)}
+      </svg>
+      <div className="vd-status-center" aria-live="polite"><strong>{current ? current.n : total}</strong><span>{current ? current.label : "Enquiries"}</span></div>
+    </div>
+    <div className="vd-status-legend">
+      {parts.map((part) => <button key={part.label} type="button"
+        aria-pressed={pinned === part.label} onMouseEnter={() => setHovered(part.label)}
+        onFocus={() => setHovered(part.label)} onBlur={() => setHovered(null)}
+        onClick={() => setPinned(pinned === part.label ? null : part.label)}>
+        <span className="vd-legend-dot" style={{ background: part.color }} /><span>{part.label}</span>
+        <strong>{part.n}</strong><small>{percent(part.n, total)}</small>
+      </button>)}
+    </div>
+  </div>;
+}
+
 function Breakdown({ title, subtitle, groups, variant }) {
+  const [active, setActive] = useState(null);
+  const interaction = (label, description) => ({
+    onMouseEnter: () => setActive(label), onMouseLeave: () => setActive(null),
+    onFocus: () => setActive(label), onBlur: () => setActive(null),
+    "aria-label": description,
+  });
   const entries = compactGroups(groups);
   const total = entries.reduce((sum, [, n]) => sum + n, 0);
   const colors = PALETTES[variant];
@@ -48,57 +99,97 @@ function Breakdown({ title, subtitle, groups, variant }) {
   return <section className={`vd-analytics-panel vd-breakdown-${variant}`}>
     <h3>{title}</h3><p className="vd-analytics-muted">{subtitle}</p>
     {!total ? <p className="vd-analytics-empty">No records in this period.</p> :
-      variant === "status" ? <div className="vd-breakdown">
-        <div className="vd-donut" role="img" aria-label={entries.map(([label, n]) => `${label}: ${n}`).join(", ")} style={{ background: `conic-gradient(${segments.join(", ")})` }}>
-          <div><strong>{total}</strong><span>Enquiries</span></div>
-        </div>{legend}
-      </div> : variant === "sources" ? <div className="vd-source-bars">
-        {entries.map(([label, n], i) => <div key={label}>
+      variant === "status" ? <StatusChart entries={entries} total={total} /> : variant === "sources" ? <div className="vd-source-bars">
+        {entries.map(([label, n], i) => <button type="button" key={label} className={active === label ? "is-highlighted" : ""} {...interaction(label, `${label}: ${n} views, ${percent(n, total)}`)}>
           <div><span>{label}</span><strong>{percent(n, total)}</strong></div>
           <div className="vd-source-track"><i style={{ width: percent(n, total), background: colors[i] }} /></div>
-        </div>)}
+        </button>)}
       </div> : variant === "cities" ? <div className="vd-city-chart" role="img" aria-label={entries.map(([label, n]) => `${label}: ${n} views`).join(", ")}>
-        {entries.map(([label, n], i) => <div key={label} className="vd-city-column">
+        {entries.map(([label, n], i) => <button type="button" key={label} className={`vd-city-column ${active === label ? "is-highlighted" : ""}`} {...interaction(label, `${label}: ${n} views`)}>
           <strong>{n}</strong><div className="vd-city-track"><i style={{ height: `${n / Math.max(...entries.map(([, value]) => value)) * 100}%`, background: colors[i] }} /></div>
           <span>{label}</span>
-        </div>)}
+        </button>)}
       </div> : <div className="vd-type-chart">
         <div className="vd-type-strip" role="img" aria-label={entries.map(([label, n]) => `${label}: ${n}`).join(", ")}>
-          {entries.map(([label, n], i) => <span key={label} title={label} style={{ flex: n, background: colors[i] }} />)}
+          {entries.map(([label, n], i) => <button type="button" key={label} {...interaction(label, `${label}: ${n} enquiries`)} title={`${label}: ${n}`} style={{ flex: n, background: colors[i] }} />)}
         </div>{legend}
       </div>}
+    {active && variant !== "status" && <p className="vd-breakdown-detail" role="status">{active}</p>}
   </section>;
 }
 
 function ActivityChart({ buckets }) {
   const id = useId().replace(/:/g, "");
-  const max = Math.max(1, ...buckets.flatMap((b) => [b.views, b.enquiries]));
-  const ceiling = Math.max(2, Math.ceil(max / 2) * 2);
-  const width = 720, height = 250, left = 36, top = 18, bottom = 212, right = 20;
+  const [active, setActive] = useState(null);
+  const [visible, setVisible] = useState({ views: true, enquiries: true });
+  const series = [
+    { key: "views", label: "Profile views", color: "#347fc5" },
+    { key: "enquiries", label: "Enquiries", color: "#dd7854" },
+  ];
+  const shown = series.filter((item) => visible[item.key]);
+  const max = Math.max(1, ...buckets.flatMap((b) => shown.map((item) => b[item.key])));
+  const ceiling = Math.max(4, Math.ceil(max / 4) * 4);
+  const width = 800, height = 290, left = 40, right = 20, top = 22, bottom = 250;
   const x = (i) => buckets.length === 1 ? (left + width - right) / 2 : left + i * (width - left - right) / Math.max(1, buckets.length - 1);
   const y = (n) => bottom - n / ceiling * (bottom - top);
-  const line = (key) => buckets.map((b, i) => `${i ? "L" : "M"} ${x(i)} ${y(b[key])}`).join(" ");
+  const line = (key) => buckets.map((b, i) => {
+    if (!i) return `M ${x(i)} ${y(b[key])}`;
+    const mid = (x(i - 1) + x(i)) / 2;
+    return `C ${mid} ${y(buckets[i - 1][key])}, ${mid} ${y(b[key])}, ${x(i)} ${y(b[key])}`;
+  }).join(" ");
   const area = (key) => buckets.length > 1 ? `${line(key)} L ${x(buckets.length - 1)} ${bottom} L ${x(0)} ${bottom} Z` : "";
+  const selected = active === null ? null : buckets[active];
   const labelStep = Math.max(1, Math.ceil(buckets.length / 6));
+  function toggle(key) {
+    setVisible((previous) => previous[key] && shown.length === 1 ? previous : { ...previous, [key]: !previous[key] });
+  }
   return <section className="vd-analytics-panel vd-activity-panel">
-    <div className="vd-chart-heading"><div><h3>Activity over time</h3><p className="vd-analytics-muted">Profile views and enquiries received</p></div>
-      <div className="vd-chart-key"><span><i style={{ background: "#347fc5" }} />Views</span><span><i style={{ background: "#df8058" }} />Enquiries</span></div>
+    <div className="vd-chart-heading">
+      <div><h3>Activity over time</h3><p className="vd-analytics-muted">Profile views and enquiries received</p></div>
+      <div className="vd-chart-key" aria-label="Chart series">
+        {series.map((item) => <button type="button" key={item.key} aria-pressed={visible[item.key]} onClick={() => toggle(item.key)}>
+          <i style={{ background: item.color }} />{item.label}
+        </button>)}
+      </div>
     </div>
-    <div className="vd-chart-scroll"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Activity chart. ${buckets.reduce((s, b) => s + b.views, 0)} views and ${buckets.reduce((s, b) => s + b.enquiries, 0)} enquiries.`} className="vd-activity-chart">
-      <defs>
-        <linearGradient id={`${id}-views`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#347fc5" stopOpacity=".28" /><stop offset="100%" stopColor="#347fc5" stopOpacity=".02" /></linearGradient>
-        <linearGradient id={`${id}-enquiries`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#df8058" stopOpacity=".22" /><stop offset="100%" stopColor="#df8058" stopOpacity=".01" /></linearGradient>
-      </defs>
-      {[0, .25, .5, .75, 1].map((fraction) => <g key={fraction}><line x1={left} x2={width - right} y1={y(ceiling * fraction)} y2={y(ceiling * fraction)} stroke="#dfe6ed" strokeDasharray={fraction ? "3 5" : undefined} /><text x={left - 8} y={y(ceiling * fraction) + 4} textAnchor="end">{Number((ceiling * fraction).toFixed(1))}</text></g>)}
-      {["views", "enquiries"].map((key) => <g key={key}>
-        <path d={area(key)} fill={`url(#${id}-${key})`} />
-        <path d={line(key)} fill="none" stroke={key === "views" ? "#347fc5" : "#df8058"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </g>)}
-      {buckets.map((b, i) => <g key={b.key}>
-        {["views", "enquiries"].map((key) => <circle key={key} cx={x(i)} cy={y(b[key])} r={buckets.length === 1 ? 5 : 3} fill={key === "views" ? "#347fc5" : "#df8058"} stroke="#fff" strokeWidth="1"><title>{b.key}: {b[key]} {key}</title></circle>)}
-        {(i % labelStep === 0 && (i === 0 || i < buckets.length - 2) || i === buckets.length - 1) && <text x={x(i)} y="239" textAnchor="middle">{b.label}</text>}
-      </g>)}
-    </svg></div>
+    <div className="vd-activity-totals">{series.map((item) => <div key={item.key}>
+      <span style={{ color: item.color }}>{item.label}</span><strong>{buckets.reduce((sum, b) => sum + b[item.key], 0).toLocaleString("en-IN")}</strong>
+    </div>)}</div>
+    <div className="vd-chart-scroll">
+      <div className="vd-chart-interactive" onMouseLeave={() => setActive(null)}>
+        <svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Activity chart. Focus a date to see its values." className="vd-activity-chart">
+          <defs>{series.map((item) => <linearGradient key={item.key} id={`${id}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={item.color} stopOpacity=".3" /><stop offset="100%" stopColor={item.color} stopOpacity=".02" />
+          </linearGradient>)}</defs>
+          {[0, .25, .5, .75, 1].map((fraction) => <g key={fraction}>
+            <line x1={left} x2={width - right} y1={y(ceiling * fraction)} y2={y(ceiling * fraction)} stroke="#dce5ee" strokeDasharray={fraction ? "3 5" : undefined} />
+            <text x={left - 8} y={y(ceiling * fraction) + 4} textAnchor="end">{ceiling * fraction}</text>
+          </g>)}
+          {shown.map((item) => <g key={item.key}>
+            <path d={area(item.key)} fill={`url(#${id}-${item.key})`} />
+            <path d={line(item.key)} fill="none" stroke={item.color} strokeWidth="3.5" strokeLinecap="round" />
+          </g>)}
+          {selected && <g pointerEvents="none">
+            <line x1={x(active)} x2={x(active)} y1={top} y2={bottom} stroke="#8194a9" strokeDasharray="4 4" />
+            {shown.map((item) => <circle key={item.key} cx={x(active)} cy={y(selected[item.key])} r="6" fill={item.color} stroke="white" strokeWidth="2.5" />)}
+          </g>}
+          {buckets.map((b, i) => <g key={b.key}>
+            {(i % labelStep === 0 && (i === 0 || i < buckets.length - 2) || i === buckets.length - 1) && <text x={x(i)} y="278" textAnchor="middle">{b.label}</text>}
+            <rect x={Math.max(left, x(i) - (width - left - right) / Math.max(1, buckets.length - 1) / 2)}
+              y={top} width={Math.min(width - right - Math.max(left, x(i) - (width - left - right) / Math.max(1, buckets.length - 1) / 2), (width - left - right) / Math.max(1, buckets.length - 1))}
+              height={bottom - top} fill="transparent" tabIndex="0" role="button"
+              aria-label={`${b.label}: ${b.views} views, ${b.enquiries} enquiries`}
+              onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
+              onClick={() => setActive(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(i); } }} />
+          </g>)}
+        </svg>
+        {selected && <div className="vd-chart-tooltip" role="status" style={{ left: `${Math.min(78, Math.max(2, x(active) / width * 100 - 9))}%` }}>
+          <strong>{selected.label}</strong>
+          {shown.map((item) => <span key={item.key}><i style={{ background: item.color }} />{item.label}<b>{selected[item.key]}</b></span>)}
+        </div>}
+      </div>
+    </div>
+    <p className="vd-chart-hint">Hover over a date to see activity. Select a series to show or hide it.</p>
   </section>;
 }
 
@@ -149,8 +240,9 @@ export default function VendorAnalytics({ views, enquiries, bookings, campaigns 
   const impressions = campaigns.reduce((s, c) => s + Number(c.impressions || 0), 0);
   const spent = campaigns.reduce((s, c) => s + Number(c.spent || 0), 0);
   return <div className="vd-analytics">
+    <div className="vd-analytics-hero">
     <header className="vd-analytics-header">
-      <div><p className="vd-analytics-kicker">Growth & Insights</p><h2>Business analytics</h2><p className="vd-analytics-muted">Explore your visibility, enquiries and booking activity.</p></div>
+      <div><p className="vd-analytics-kicker"><span className="vd-live-dot" /> Growth & Insights</p><h2>Business analytics</h2><p className="vd-analytics-muted">Explore your visibility, enquiries and booking activity.</p></div>
       <div className="vd-analytics-range">
       <div className="vd-analytics-filters" aria-label="Analytics date range">
         {[["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["custom", "Custom"]].map(([id, label]) =>
@@ -162,7 +254,6 @@ export default function VendorAnalytics({ views, enquiries, bookings, campaigns 
     </div>}
       </div>
     </header>
-    {!validRange && <p role="status">Choose a valid date range ending today or earlier, up to one year.</p>}
     <div className="vd-analytics-stats">
       {[
         ["Profile views", selectedViews.length, `${new Set(selectedViews.map((v) => v.phone).filter(Boolean)).size} unique visitors`, Eye],
@@ -173,15 +264,22 @@ export default function VendorAnalytics({ views, enquiries, bookings, campaigns 
         <div><span>{label}</span><Icon size={18} /></div><strong>{value}</strong><p>{sub}</p>
       </article>)}
     </div>
-    <ActivityChart buckets={buckets} />
-    <div className="vd-analytics-grid">
+    </div>
+    {!validRange && <p role="status">Choose a valid date range ending today or earlier, up to one year.</p>}
+    <div className="vd-performance-stage">
+      <ActivityChart buckets={buckets} />
       <Breakdown variant="status" title="Enquiry status" subtitle="Current status of enquiries received in this period" groups={count(selectedEnquiries, "status")} />
+    </div>
+    <div className="vd-section-heading"><div><p className="vd-analytics-kicker">Audience intelligence</p><h3>Explore your audience</h3></div><span>Selected period</span></div>
+    <div className="vd-analytics-grid">
       <Breakdown variant="sources" title="Discovery sources" subtitle="Where profile views came from" groups={count(selectedViews, "source")} />
       <Breakdown variant="cities" title="Views by city" subtitle="Cities with the most profile views" groups={count(selectedViews, "city")} />
       <Breakdown variant="types" title="Enquiry types" subtitle="Events customers enquired about" groups={count(selectedEnquiries, "eventType")} />
     </div>
-    <section className="vd-analytics-panel">
-      <h3>Response time</h3>
+    <div className="vd-section-heading"><div><p className="vd-analytics-kicker">Business performance</p><h3>Operations & campaigns</h3></div></div>
+    <div className="vd-analytics-operations">
+    <section className="vd-analytics-panel vd-response-panel">
+      <div className="vd-chart-heading"><h3>Response time</h3><MessageSquare size={20} /></div>
       <p className="vd-analytics-muted">{averageReply === null ? "No recorded first reply times for this period." : `Average first reply: ${averageReply} minutes across ${replyMinutes.length} enquiries.`}</p>
     </section>
     <section className="vd-analytics-panel">
@@ -191,7 +289,8 @@ export default function VendorAnalytics({ views, enquiries, bookings, campaigns 
         return <div key={status}><span>{status}</span><div className="vd-outcome-track"><i style={{ width: percent(n, selectedBookings.length) === "—" ? "0%" : percent(n, selectedBookings.length) }} /></div><strong>{n}</strong></div>;
       })}</div>
     </section>
-    <section className="vd-analytics-panel">
+    </div>
+    <section className="vd-analytics-panel vd-ad-panel">
       <div className="vd-chart-heading"><div><h3>Advertising performance</h3><p className="vd-analytics-muted">Campaign totals across all time</p></div><MousePointer size={18} /></div>
       <div className="vd-ad-summary">
         {[["Spend", money(spent)], ["Impressions", impressions.toLocaleString("en-IN")], ["Clicks", clicks.toLocaleString("en-IN")], ["Click rate", percent(clicks, impressions)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
