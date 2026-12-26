@@ -235,9 +235,9 @@
   position: relative; isolation: isolate; overflow: hidden;
   padding: clamp(20px, 3vw, 36px);
   border-radius: 24px;
-  background: radial-gradient(ellipse at 90% 0%, #813544 0%, transparent 48%),
-    linear-gradient(120deg, #31081f, #4b1529 70%, #64252e);
-  box-shadow: 0 14px 32px #31081f22;
+  background: radial-gradient(ellipse at 90% 0%, #344963 0%, transparent 48%),
+    linear-gradient(145deg, #0d1b2a, #1b263b);
+  box-shadow: 0 14px 32px #0d1b2a22;
 }
 .vd-analytics-hero::before, .vd-analytics-hero::after {
   content: ""; position: absolute; z-index: -1; pointer-events: none;

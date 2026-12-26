@@ -724,11 +724,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
         </section>
         <section className="ad-panel">
           <div className="ad-panel-head"><div><h2 className="ad-panel-title">Location Wise Data</h2><p className="ad-panel-sub">Vendor counts and account status by city.</p></div></div>
+          <AdminPagination items={rows}>{(pageItems) => (
           <div className="ad-table-wrap">
             <table className="ad-table">
               <thead><tr><th>City</th><th>Total Vendors</th><th>Active</th><th>Pending</th><th>Suspended</th></tr></thead>
               <tbody>
-                {rows.map((row) => (
+                {pageItems.map((row) => (
                   <tr key={row.city}>
                     <td><span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600, color: "#2c0b1e" }}><MapPin size={14} color="#828D85" />{row.city}</span></td>
                     <td>{row.total}</td>
@@ -740,6 +741,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
               </tbody>
             </table>
           </div>
+          )}</AdminPagination>
         </section>
       </>
     );

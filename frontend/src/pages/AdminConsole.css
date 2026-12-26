@@ -558,3 +558,16 @@
 
 .ad-review-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .ad-review-filters .ad-date-filter { margin: 0; }
+
+.ad-list-number {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #edf0eb;
+  color: #595959;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
