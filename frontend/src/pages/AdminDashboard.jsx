@@ -11,7 +11,7 @@ import PaymentFinance from "./admin/PaymentFinance";
 import AdvertiseManagement from "./admin/AdvertiseManagement";
 import NotificationManagement from "./admin/NotificationManagement";
 import ReportsAnalytics from "./admin/ReportsAnalytics";
-import AdminRoles, { DEFAULT_ROLES } from "./admin/AdminRoles";
+import AdminRoles, { loadRoles } from "./admin/AdminRoles";
 import AdminPlaceholder from "./admin/AdminPlaceholder";
 import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
 import "./AdminDashboard.css";
@@ -33,7 +33,7 @@ const NAV = [
 const MODULE_PERMISSIONS = {
   vendors: "vendors.read", customers: "customers.read", categories: "categories.read",
   leads: "leads.read", subscriptions: "subscriptions.read", payments: "finance.read",
-  advertise: "categories.manage", notifications: "leads.manage", reports: "audit.read", roles: "roles.manage",
+  advertise: "advertising.manage", notifications: "leads.manage", reports: "reports.read", roles: "roles.manage",
 };
 
 function readConsoleUser() {
@@ -47,7 +47,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [consoleUser] = useState(readConsoleUser);
   const [visibleNav] = useState(() => {
-    const role = readDemoSetting("roles", DEFAULT_ROLES).find((r) => r.id === (consoleUser.roleId || "owner"));
+    const role = loadRoles().find((r) => r.id === (consoleUser.roleId || "owner"));
     return NAV.filter((group) => role?.permissions.includes(MODULE_PERMISSIONS[group.id]));
   });
   const firstModule = visibleNav[0] || { id: "", items: ["No access"] };
