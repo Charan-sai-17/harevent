@@ -41,7 +41,7 @@ export function loadSubscriptions(vendors) {
     return {
       id: `sub-${v.vendorId}`, vendorId: v.vendorId, category: v.category, planId: plan.id,
       amount, purchaseDate: startDate, startDate, expiryDate, paymentStatus: amount ? "Paid" : "Not required",
-      status: "Active", events: [{ type: "Purchase", date: startDate, amount, paymentStatus: amount ? "Paid" : "Not required" }],
+      status: "Active", events: [{ type: "Purchase", planId: plan.id, date: startDate, amount, paymentStatus: amount ? "Paid" : "Not required" }],
     };
   });
 }
@@ -62,6 +62,6 @@ export function selectVendorMembership(vendorId, planId) {
   const updated = { ...record, planId, amount, purchaseDate: date, startDate: date,
     expiryDate: plan.period === "none" ? "" : addPeriod(date, plan.period || "yearly"),
     paymentStatus: amount ? "Pending" : "Not required", status: "Active",
-    events: [...record.events, { type: "Plan change", date, amount, paymentStatus: amount ? "Pending" : "Not required" }] };
+    events: [...record.events, { type: "Plan change", planId, date, amount, paymentStatus: amount ? "Pending" : "Not required" }] };
   saveSubscriptions(saved.map((r) => r.id === record.id ? updated : r));
 }

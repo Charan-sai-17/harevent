@@ -21,9 +21,9 @@ const NAV = [
   { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
   { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers"] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Category Management"] },
-  { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Lead Dashboard", "Lead Assignment", "Multiple Vendors – Multiple Leads", "Multiple Leads – Multiple Vendors", "Manual Vendor Assignment", "Lead Assignment History", "Lead Status Management", "Lead Details", "Date-wise Lead Priority", "Lead Analytics & Reports"] },
+  { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Overview", "All Leads", "Vendor Assignment", "Follow-ups", "Analytics"] },
   { id: "subscriptions", label: "Subscriptions & Packages", icon: BadgeCheck, items: ["Subscriptions & Packages"] },
-  { id: "payments", label: "Payment & Finance", icon: Wallet, items: ["Payment Dashboard", "Transaction Management", "Subscription Payments", "Reports & Tax"] },
+  { id: "payments", label: "Payment & Finance", icon: Wallet, items: ["Finance Overview", "Transactions", "Subscription Payments", "Reports & Tax"] },
   { id: "advertise", label: "Advertise Management", icon: Megaphone, items: ["Advertise Management"] },
   { id: "notifications", label: "Notification Management", icon: Bell, items: ["New Registration Alerts", "Customer & Enquiry Alerts", "Payment & Finance Alerts", "Subscription Alerts", "Admin Notification Settings"] },
   { id: "reports", label: "Reports & Analytics", icon: BarChart3, items: ["Vendor Reports", "Customer Reports", "Booking Reports", "Financial Reports"] },
@@ -63,8 +63,21 @@ export default function AdminDashboard() {
   const [eventCategories, setEventCategories] = useState(() => readDemoSetting("admin_event_categories", INITIAL_EVENT_CATEGORIES));
   const [vendorCategories, setVendorCategories] = useState(() => readDemoSetting("admin_vendor_categories", INITIAL_VENDOR_CATEGORIES));
   const [subcategories, setSubcategories] = useState(() => readDemoSetting("admin_subcategories", INITIAL_SUBCATEGORIES));
-  const [leads, setLeads] = useState(INITIAL_LEADS);
-  const [leadAssignments, setLeadAssignments] = useState(INITIAL_LEAD_ASSIGNMENTS);
+  const [leads, setLeads] = useState(() => readDemoSetting("admin_leads", INITIAL_LEADS));
+  const [leadAssignments, setLeadAssignments] = useState(() => readDemoSetting("lead_assignments", INITIAL_LEAD_ASSIGNMENTS));
+  useEffect(() => { writeDemoSetting("admin_leads", leads); }, [leads]);
+  useEffect(() => { writeDemoSetting("lead_assignments", leadAssignments); }, [leadAssignments]);
+  useEffect(() => {
+    const refreshLeads = () => {
+      setLeads(readDemoSetting("admin_leads", INITIAL_LEADS));
+      setLeadAssignments(readDemoSetting("lead_assignments", INITIAL_LEAD_ASSIGNMENTS));
+    };
+    const onStorage = (event) => {
+      if (["harevent_demo_admin_leads", "harevent_demo_lead_assignments"].includes(event.key)) refreshLeads();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   useEffect(() => {
     const authed = localStorage.getItem("harevent_admin_auth") === "1";
@@ -99,7 +112,7 @@ export default function AdminDashboard() {
     if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} vendors={vendors} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
     if (activeModule === "subscriptions") return <SubscriptionPackages key={key} vendors={vendors} categories={vendorCategories} />;
-    if (activeModule === "payments") return <PaymentFinance key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
+    if (activeModule === "payments") return <PaymentFinance key={key} activeSub={activeSub} vendors={vendors} />;
     if (activeModule === "advertise") return <AdvertiseManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
     if (activeModule === "notifications") return <NotificationManagement key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;
     if (activeModule === "reports") return <ReportsAnalytics key={key} activeSub={activeSub} moduleLabel={activeModuleLabel} />;

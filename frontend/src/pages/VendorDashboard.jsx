@@ -63,7 +63,7 @@ import { getCategoryPrices, planPrice, selectVendorMembership } from "../service
 import { INITIAL_PACKAGES } from "../data/vendorPackages";
 import { defaultPlanCatalog } from "../data/membershipPlans";
 import { INITIAL_ADMIN_VENDORS } from "./admin/adminData";
-import { readVendorPackages, writeVendorPackages, readMembership, readDemoSetting } from "../services/marketplaceDemoStore";
+import { readVendorPackages, writeVendorPackages, readMembership, readDemoSetting, writeDemoSetting } from "../services/marketplaceDemoStore";
 
 /**
  * VendorDashboard
@@ -1104,7 +1104,42 @@ export default function VendorDashboard() {
   const [brochureError, setBrochureError] = useState("");
 
   // Leads & Inquiry
-  const [enquiries, setEnquiries] = useState(INITIAL_ENQUIRIES);
+  const [enquiries, setEnquiries] = useState(() => {
+    const vendorId = (session?.vendorId || "HEV02").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const assigned = readDemoSetting("lead_assignments", []).filter((a) => a.vendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === vendorId);
+    const leads = readDemoSetting("admin_leads", []);
+    const saved = readDemoSetting("vendor_lead_responses", {});
+    const shared = assigned.flatMap((a) => {
+      const l = leads.find((item) => item.id === a.leadId);
+      if (!l) return [];
+      const response = saved[`${vendorId}:${l.id}`];
+      return [{ id: l.id, clientName: l.customerName, phone: l.phone, email: l.email,
+        eventType: l.eventType, eventDate: l.eventDate, city: l.city, guests: l.guests,
+        budget: l.budget, notes: l.message, receivedAt: l.receivedAt,
+        receivedAtISO: l.receivedAt, status: response?.status || "Pending", replies: response?.replies || [] }];
+    });
+    return [...shared, ...INITIAL_ENQUIRIES.filter((l) => !shared.some((s) => s.id === l.id))];
+  });
+  useEffect(() => {
+    const vendorId = (session?.vendorId || "HEV02").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const assignments = readDemoSetting("lead_assignments", []);
+    const responses = readDemoSetting("vendor_lead_responses", {});
+    const leads = readDemoSetting("admin_leads", []);
+    enquiries.forEach((e) => {
+      if (!assignments.some((a) => a.leadId === e.id && a.vendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === vendorId)) return;
+      responses[`${vendorId}:${e.id}`] = { status: e.status, replies: e.replies };
+      if (e.replies.length || ["Accepted", "Rejected"].includes(e.status)) {
+        const lead = leads.find((l) => l.id === e.id);
+        if (lead) {
+          lead.vendorResponses = [...(lead.vendorResponses || []).filter((r) => r.vendorId !== vendorId),
+            { vendorId, vendor: assignments.find((a) => a.leadId === e.id && a.vendorId.replace(/[^a-z0-9]/gi, "").toUpperCase() === vendorId)?.vendorName,
+              response: e.replies.at(-1)?.text || e.status, at: new Date().toISOString() }];
+        }
+      }
+    });
+    writeDemoSetting("vendor_lead_responses", responses);
+    writeDemoSetting("admin_leads", leads);
+  }, [enquiries, session?.vendorId]);
   const [leadFilter, setLeadFilter] = useState("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState(INITIAL_ENQUIRIES[0].id);
