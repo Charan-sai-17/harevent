@@ -143,7 +143,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
               </label>
             )}
 
-            {isCat && (
+            {formType === "vendor" && (
               <label style={{ ...field, gridColumn: "1 / -1" }}>
                 <span style={label}>Image / Icon URL</span>
                 <input value={draft.image || ""} onChange={(e) => setDraft((p) => ({ ...p, image: e.target.value }))} placeholder="https://... or /images/categories/..." style={control} />
@@ -168,12 +168,6 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
               </select>
             </label>
 
-            {isCat && (
-              <label style={{ ...field, gridColumn: "1 / -1" }}>
-                <span style={label}>Description</span>
-                <textarea value={draft.description || ""} onChange={(e) => setDraft((p) => ({ ...p, description: e.target.value }))} rows={3} placeholder="Short description shown in admin/reference" style={{ ...control, height: "auto", minHeight: 88, padding: "10px 12px", resize: "vertical" }} />
-              </label>
-            )}
           </div>
           <div className="vm-modal-actions">
             <button type="button" className="ad-btn ad-btn-ghost" onClick={closeForm}>Cancel</button>
@@ -189,7 +183,7 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
   const singular = type === "event" ? "Event category" : type === "vendor" ? "Vendor category" : "Service";
   const filtered = items.filter((item) => {
     const parentName = vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "";
-    return (!query.trim() || [item.name, item.description, parentName].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+    return (!query.trim() || [item.name, parentName].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
       && (status === "all" || item.active === (status === "active"))
       && (type !== "sub" || parent === "all" || item.vendorCategoryId === parent);
   });
@@ -210,16 +204,16 @@ export default function CategoryManagement({ activeSub, eventCategories, setEven
           {type === "sub" && <select className="ad-filter" aria-label="Filter vendor category" value={parent} onChange={(e) => { setParent(e.target.value); }}><option value="all">All vendor categories</option>{vendorCategories.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>}
           <span className="ad-result-count">{filtered.length} of {items.length}</span>
         </div>
-        <AdminPagination items={filtered} pageSize={9} resetKey={JSON.stringify([type, query, status, parent])}>{(pageItems) => filtered.length === 0 ? <div className="ad-empty">No categories found.</div> : (
+        <AdminPagination items={filtered} pageSize={12} resetKey={JSON.stringify([type, query, status, parent])}>{(pageItems) => filtered.length === 0 ? <div className="ad-empty">No categories found.</div> : (
           <div className="ad-category-grid">
             {pageItems.map((item) => (
-              <article className="ad-category-card category-card-polished" key={item.id}>
+              <article className={`ad-category-card category-card-polished ${type === "event" ? "event-category-card" : ""}`} key={item.id}>
                 <div className="ad-category-card-top">
-                  <span className="ad-category-thumb">{type === "sub" ? <Layers size={20} /> : <><ImageIcon size={20} />{item.image && <img src={item.image} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}</>}</span>
+                  {type === "event" && <h3>{item.name}</h3>}
+                  {type !== "event" && <span className="ad-category-thumb">{type === "sub" ? <Layers size={20} /> : <><ImageIcon size={20} />{item.image && <img src={item.image} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} />}</>}</span>}
                   <span className={`ad-badge ${item.active ? "is-approved" : "is-neutral"}`}>{item.active ? "Active" : "Inactive"}</span>
                 </div>
-                <h3>{item.name}</h3>
-                <p>{type === "sub" ? vendorCategories.find((v) => v.id === item.vendorCategoryId)?.name || "No category assigned" : item.description || "No description added."}</p>
+                {type !== "event" && <h3>{item.name}</h3>}
                 <div className="ad-category-card-foot">
                   <div className="ad-actions">
                     {type !== "sub" && <button type="button" className="ad-btn ad-btn-primary" onClick={() => openDetail(item)}>Manage</button>}

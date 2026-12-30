@@ -1,3 +1,4 @@
+import { INITIAL_BOOKING_HISTORY, initialCampaigns } from "../data/workspaceActivity";
 import { getVendorSubcategories } from "../data/vendorSubcategories";
 import VendorAnalytics from "./VendorAnalytics";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -632,44 +633,7 @@ const INITIAL_BROCHURES = [
   },
 ];
 
-const INITIAL_BOOKING_HISTORY = [
-  {
-    id: "BK-108",
-    clientName: "Vikramaditya Nair",
-    eventType: "25th Anniversary Terrace Dinner",
-    city: "Mumbai",
-    eventDate: "2027-01-09",
-    status: "Confirmed",
-    notes: "Candlelight canopy & fresh jasmine runners",
-  },
-  {
-    id: "BK-105",
-    clientName: "Siddharth & Meera",
-    eventType: "Wedding Mandap Setup",
-    city: "Pune",
-    eventDate: "2026-11-22",
-    status: "Completed",
-    notes: "Marigold & ivory outdoor mandap at Koregaon Park",
-  },
-  {
-    id: "BK-102",
-    clientName: "Kavita Sharma",
-    eventType: "Silver Jubilee Celebration",
-    city: "Mumbai",
-    eventDate: "2026-10-14",
-    status: "Completed",
-    notes: "Floral dining centrepieces & entrance arch",
-  },
-  {
-    id: "BK-098",
-    clientName: "Aarav Tech Solutions",
-    eventType: "Annual Gala Stage Decor",
-    city: "Pune",
-    eventDate: "2026-09-19",
-    status: "Cancelled",
-    notes: "Event postponed by client due to venue change",
-  },
-];
+
 
 function localDateKey(offsetDays = 0) {
   const d = new Date();
@@ -817,44 +781,7 @@ const INITIAL_PROFILE_VIEWS = [
 
 
 
-const INITIAL_CAMPAIGNS = [
-  {
-    id: "ad-1",
-    name: "Pune Wedding Decor Spotlight",
-    placement: "Category Top Slot",
-    budget: 3000,
-    spent: 1850,
-    duration: "30 Days · Dec 01 – Dec 31",
-    daysRemaining: 14,
-    impressions: 2840,
-    clicks: 142,
-    status: "Active",
-  },
-  {
-    id: "ad-2",
-    name: "Koregaon Park Floral Mandap Boost",
-    placement: "Home Featured Vendor",
-    budget: 2500,
-    spent: 1120,
-    duration: "15 Days · Nov 24 – Dec 09",
-    daysRemaining: 8,
-    impressions: 1620,
-    clicks: 74,
-    status: "Active",
-  },
-  {
-    id: "ad-3",
-    name: "Mumbai Reception Showcase",
-    placement: "City Search Banner",
-    budget: 2000,
-    spent: 640,
-    duration: "14 Days · Paused",
-    daysRemaining: 9,
-    impressions: 890,
-    clicks: 29,
-    status: "Paused",
-  },
-];
+
 
 const PRO_TIPS = [
   {
@@ -1178,7 +1105,15 @@ export default function VendorDashboard() {
   const [bookingHistoryFilter, setBookingHistoryFilter] = useState("All");
 
   // Ad Management
-  const [campaigns, setCampaigns] = useState(INITIAL_CAMPAIGNS);
+  const [campaigns, setLocalCampaigns] = useState(() => readDemoSetting("advertising_campaigns", initialCampaigns()).filter((c) => c.vendorId === packageVendorId));
+  function setCampaigns(update) {
+    setLocalCampaigns((previous) => {
+      const next = typeof update === "function" ? update(previous) : update;
+      const all = readDemoSetting("advertising_campaigns", initialCampaigns());
+      writeDemoSetting("advertising_campaigns", [...all.filter((c) => c.vendorId !== packageVendorId), ...next.map((c) => ({ ...c, vendorId: packageVendorId }))]);
+      return next;
+    });
+  }
   const [newAdForm, setNewAdForm] = useState({
     name: "",
     placement: "Category Top Slot",

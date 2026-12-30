@@ -75,7 +75,7 @@ export default function AdminRoles() {
     setSaving(true);
     try {
       const credential = staffDraft.password ? await hashDemoPassword(staffDraft.password) : existing.credential;
-      const assignment = { id: staffDraft.id, name: staffDraft.name.trim(), email, roleId: staffDraft.roleId, credential };
+      const assignment = { id: staffDraft.id, name: staffDraft.name.trim(), email, roleId: staffDraft.roleId, credential, createdAt: existing?.createdAt || new Date().toISOString() };
       const next = existing ? staff.map((s) => s.id === assignment.id ? assignment : s) : [...staff, assignment];
       if (!next.some((s) => s.roleId === "owner")) { setError("Keep at least one Super Admin assignment."); return; }
       saveStaff(next); setStaffDraft(null); setNotice("Staff assignment saved.");
