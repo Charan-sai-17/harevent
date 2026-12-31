@@ -299,6 +299,21 @@
 .ad-shell .vm-tabs { padding: 4px 20px 0; gap: 2px; }
 .ad-shell .vm-tabs button { padding: 12px 10px; font-size: 12px; }
 .ad-shell .vm-drawer-body { padding: 20px 24px; }
+.ad-shell .customer-profile-drawer .vm-drawer-head,
+.ad-shell .customer-profile-drawer .vm-drawer-foot { flex: 0 0 auto; }
+.ad-shell .customer-profile-drawer .vm-drawer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.ad-shell .customer-profile-drawer .vm-drawer-body > .ad-panel {
+  flex: 0 0 auto;
+  min-width: 0;
+}
 .ad-shell .vm-section { border-radius: 12px; box-shadow: 0 2px 6px #30202a08; }
 .vm-section-kicker { margin: 0 0 4px !important; color: var(--ad-maroon) !important; text-transform: uppercase; font-size: 10px !important; letter-spacing: .08em; font-weight: 600; }
 .vm-progress-value { color: var(--ad-maroon); font-size: 18px; font-weight: 600; }
@@ -581,6 +596,27 @@
 
 .ad-shell .ad-panel-head .ad-date-filter { margin-bottom: 0; gap: 8px; }
 .ad-shell .ad-date-filter-label .ad-filter { min-height: 34px; }
+.ad-shell .ad-date-filter-label.is-icon-only {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: white;
+  color: var(--ad-stone);
+}
+.ad-shell .ad-date-filter-label.is-icon-only.has-date-selection { color: var(--ad-maroon); border-color: var(--ad-maroon); }
+.ad-shell .ad-date-filter-label.is-icon-only:focus-within { outline: 2px solid var(--ad-maroon); outline-offset: 2px; }
+.ad-shell .ad-date-filter-label.is-icon-only .ad-filter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
 
 .ad-review-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .ad-review-filters .ad-date-filter { margin: 0; }

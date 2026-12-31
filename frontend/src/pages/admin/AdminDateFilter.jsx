@@ -32,9 +32,9 @@ export function useAdminDateRange() {
   return { period, setPeriod, from, setFrom, to, setTo, valid, includes };
 }
 
-export default function AdminDateFilter({ range, label = "Date range", compact = false }) {
+export default function AdminDateFilter({ range, label = "Date range", compact = false, iconOnly = false }) {
   return <div className="ad-date-filter">
-    <label className="ad-date-filter-label"><CalendarDays size={16} /> {!compact && label}
+    <label className={`ad-date-filter-label ${iconOnly ? "is-icon-only" : ""} ${range.period !== "all" ? "has-date-selection" : ""}`} title={iconOnly ? label : undefined}><CalendarDays size={16} /> {!compact && !iconOnly && label}
       <select className="ad-filter" aria-label={label} value={range.period} onChange={(e) => range.setPeriod(e.target.value)}>
         {[["all", compact ? "Date range" : "All time"], ["week", "This week"], ["month", "This month"], ["year", "This year"], ["custom", "Custom range"]].map(([value, title]) => <option key={value} value={value}>{title}</option>)}
       </select>

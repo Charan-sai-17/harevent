@@ -13,13 +13,13 @@ import NotificationManagement from "./admin/NotificationManagement";
 import ReportsAnalytics from "./admin/ReportsAnalytics";
 import AdminRoles, { loadRoles } from "./admin/AdminRoles";
 import AdminPlaceholder from "./admin/AdminPlaceholder";
-import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS } from "./admin/adminData";
+import { INITIAL_ADMIN_VENDORS, INITIAL_PROFILE_CHANGES, INITIAL_ADMIN_CUSTOMERS, INITIAL_EVENT_CATEGORIES, INITIAL_VENDOR_CATEGORIES, INITIAL_SUBCATEGORIES, INITIAL_LEADS, INITIAL_LEAD_ASSIGNMENTS, ANANYA_SAMPLE_LEADS } from "./admin/adminData";
 import "./AdminDashboard.css";
 import "./AdminConsole.css";
 
 const NAV = [
   { id: "vendors", label: "Vendor Management", icon: Store, items: ["Overview", "Approval Center", "All Vendors", "Location Wise Data"] },
-  { id: "customers", label: "Customer Management", icon: Users, items: ["Overview", "Customers"] },
+  { id: "customers", label: "Customer Management", icon: Users, items: [] },
   { id: "categories", label: "Category Management", icon: Layers, items: ["Category Management"] },
   { id: "leads", label: "Lead Management", icon: FileCheck2, items: ["Overview", "All Leads", "Vendor Assignment", "Follow-ups", "Analytics"] },
   { id: "subscriptions", label: "Subscriptions & Packages", icon: BadgeCheck, items: ["Subscriptions & Packages"] },
@@ -52,7 +52,7 @@ export default function AdminDashboard() {
   });
   const firstModule = visibleNav[0] || { id: "", items: ["No access"] };
   const [activeModule, setActiveModule] = useState(firstModule.id);
-  const [activeSub, setActiveSub] = useState(firstModule.items[0]);
+  const [activeSub, setActiveSub] = useState(firstModule.items[0] || firstModule.label);
   const [openModules, setOpenModules] = useState(() => new Set([firstModule.id]));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -63,9 +63,17 @@ export default function AdminDashboard() {
   const [eventCategories, setEventCategories] = useState(() => readDemoSetting("admin_event_categories", INITIAL_EVENT_CATEGORIES));
   const [vendorCategories, setVendorCategories] = useState(() => readDemoSetting("admin_vendor_categories", INITIAL_VENDOR_CATEGORIES));
   const [subcategories, setSubcategories] = useState(() => readDemoSetting("admin_subcategories", INITIAL_SUBCATEGORIES));
-  const [leads, setLeads] = useState(() => readDemoSetting("admin_leads", INITIAL_LEADS));
+  const [leads, setLeads] = useState(() => {
+    const saved = readDemoSetting("admin_leads", INITIAL_LEADS);
+    if (readDemoSetting("ananya_samples_added", false)) return saved;
+    const ids = new Set(saved.map((lead) => lead.id));
+    return [...ANANYA_SAMPLE_LEADS.filter((lead) => !ids.has(lead.id)), ...saved];
+  });
   const [leadAssignments, setLeadAssignments] = useState(() => readDemoSetting("lead_assignments", INITIAL_LEAD_ASSIGNMENTS));
-  useEffect(() => { writeDemoSetting("admin_leads", leads); }, [leads]);
+  useEffect(() => {
+    writeDemoSetting("admin_leads", leads);
+    writeDemoSetting("ananya_samples_added", true);
+  }, [leads]);
   useEffect(() => { writeDemoSetting("lead_assignments", leadAssignments); }, [leadAssignments]);
   useEffect(() => {
     const refreshLeads = () => {
@@ -108,7 +116,7 @@ export default function AdminDashboard() {
     if (!activeModule) return <div className="ad-empty">Your role has no available workspace sections.</div>;
     const key = `${activeModule}-${activeSub}`;
     if (activeModule === "vendors") return <VendorManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("vendors", sub)} vendors={vendors} setVendors={setVendors} profileChanges={profileChanges} setProfileChanges={setProfileChanges} />;
-    if (activeModule === "customers") return <CustomerManagement key={key} activeSub={activeSub} onNavigate={(sub) => openSub("customers", sub)} customers={customers} setCustomers={setCustomers} leads={leads} />;
+    if (activeModule === "customers") return <CustomerManagement key={key} customers={customers} setCustomers={setCustomers} leads={leads} assignments={leadAssignments} />;
     if (activeModule === "categories") return <CategoryManagement key={key} activeSub={activeSub} eventCategories={eventCategories} setEventCategories={setEventCategories} vendorCategories={vendorCategories} setVendorCategories={setVendorCategories} subcategories={subcategories} setSubcategories={setSubcategories} vendors={vendors} />;
     if (activeModule === "leads") return <LeadManagement key={key} activeSub={activeSub} leads={leads} setLeads={setLeads} vendors={vendors} assignments={leadAssignments} setAssignments={setLeadAssignments} />;
     if (activeModule === "subscriptions") return <SubscriptionPackages key={key} vendors={vendors} categories={vendorCategories} />;
@@ -140,7 +148,7 @@ export default function AdminDashboard() {
             const badge = group.id === "vendors" ? pendingCount : 0;
             return (
               <div key={group.id} className="ad-nav-group">
-                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} aria-label={group.label} onClick={() => { if (sidebarCollapsed) setSidebarCollapsed(false); if (group.items.length === 1) { openSub(group.id, group.items[0]); } else { toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); } }} title={sidebarCollapsed ? group.label : undefined}>
+                <button type="button" className={`ad-nav-item ${isActiveModule ? "is-active" : ""}`} aria-label={group.label} onClick={() => { if (sidebarCollapsed) setSidebarCollapsed(false); if (group.items.length <= 1) { openSub(group.id, group.items[0] || group.label); } else { toggleModule(group.id); if (!isActiveModule) openSub(group.id, group.items[0]); } }} title={sidebarCollapsed ? group.label : undefined}>
                   <Icon size={18} className="ad-nav-icon" />
                   <span className="ad-nav-text">{group.label}</span>
                   {badge > 0 && <span className="ad-nav-count">{badge}</span>}

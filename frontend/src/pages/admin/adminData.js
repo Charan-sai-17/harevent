@@ -393,7 +393,7 @@ export const INITIAL_PROFILE_CHANGES = [
 ];
 
 export const INITIAL_ADMIN_CUSTOMERS = [
-  { customerId: "HEC01", name: "Ananya Deshmukh", phone: "9820451230", email: "ananya.d@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-12", lastLoginAt: "2026-12-16", accountStatus: "Active", mobileVerified: true, enquiries: 2, lastEnquiryAt: "2026-12-15" },
+  { customerId: "HEC01", name: "Ananya Deshmukh", phone: "9820451230", email: "ananya.d@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-12", lastLoginAt: "2026-12-16", accountStatus: "Active", mobileVerified: true, enquiries: 10, lastEnquiryAt: "2026-12-22" },
   { customerId: "HEC02", name: "Rohan Kulkarni", phone: "9765088412", email: "rohan.k@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-11", lastLoginAt: "2026-12-15", accountStatus: "Active", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-15" },
   { customerId: "HEC03", name: "Sneha Patil", phone: "9890214455", email: "sneha.p@example.com", city: "Mumbai", district: "Mumbai", state: "Maharashtra", registrationDate: "2026-12-10", lastLoginAt: "2026-12-10", accountStatus: "Inactive", mobileVerified: false, enquiries: 0, lastEnquiryAt: "" },
   { customerId: "HEC04", name: "Arjun Mehta", phone: "9920147788", email: "arjun.m@example.com", city: "Pune", district: "Pune", state: "Maharashtra", registrationDate: "2026-12-09", lastLoginAt: "2026-12-14", accountStatus: "Active", mobileVerified: true, enquiries: 1, lastEnquiryAt: "2026-12-14" },
@@ -452,7 +452,27 @@ export const INITIAL_SUBCATEGORIES = [
   }),
 ];
 
+export const ANANYA_SAMPLE_LEADS = [
+  ["Wedding Reception", "Decorators", "2027-02-14", "2026-12-22", "New", "250 guests", "₹1.5L"],
+  ["Engagement Ceremony", "Photographers", "2027-01-24", "2026-12-21", "Pending", "120 guests", "₹45,000"],
+  ["Birthday Celebration", "Caterers", "2027-01-19", "2026-12-20", "Contacted", "80 guests", "₹30,000"],
+  ["Mehendi", "Makeup Artists", "2027-03-05", "2026-12-19", "Assigned", "100 guests", "₹25,000"],
+  ["Wedding", "Venues", "2027-04-18", "2026-12-18", "Accepted", "400 guests", "₹4L"],
+  ["Corporate Event", "Event Planners", "2027-02-09", "2026-12-17", "Follow-up Required", "150 guests", "₹90,000"],
+  ["Sangeet", "Decorators", "2027-03-12", "2026-12-16", "Converted", "180 guests", "₹1.2L"],
+  ["Anniversary", "Caterers", "2027-01-30", "2026-12-15", "Accepted", "60 guests", "₹22,000"],
+  ["Pre Wedding Shoot", "Photographers", "2027-02-20", "2026-12-14", "Lost", "12 guests", "₹18,000"],
+  ["Wedding Ceremony", "Venues", "2027-05-08", "2026-12-13", "New", "300 guests", "₹3L"],
+].map(([eventType, selectedCategory, eventDate, receivedAt, status, guests, budget], index) => ({
+  id: "INQ-" + (210 + index), customerName: "Ananya Deshmukh", phone: "9820451230",
+  email: "ananya.d@example.com", city: "Pune", selectedCity: "Pune", eventType, selectedCategory,
+  eventDate, receivedAt, status, guests, budget, preferredVendor: "", assignedVendors: [],
+  vendorResponses: [], priority: index < 3 ? "High" : "Medium",
+  message: "Looking for " + selectedCategory.toLowerCase() + " for a " + eventType.toLowerCase() + " in Pune.",
+}));
+
 export const INITIAL_LEADS = [
+  ...ANANYA_SAMPLE_LEADS,
   {
     id: "INQ-203",
     customerName: "Rohan & Eisha Kulkarni",
