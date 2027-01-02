@@ -306,10 +306,10 @@ export const vendorSubcategories = {
 
 
 // The admin demo stores category edits in this browser.
-export function getVendorSubcategories() {
+export function getVendorSubcategories(defaultCategories, defaultChildren) {
   try {
-    const categories = JSON.parse(localStorage.getItem("harevent_demo_admin_vendor_categories"));
-    const children = JSON.parse(localStorage.getItem("harevent_demo_admin_subcategories"));
+    const categories = JSON.parse(localStorage.getItem("harevent_demo_admin_vendor_categories")) ?? defaultCategories;
+    const children = JSON.parse(localStorage.getItem("harevent_demo_admin_subcategories")) ?? defaultChildren;
     if (Array.isArray(categories) && Array.isArray(children)) {
       return Object.fromEntries(categories.filter((c) => c.active).map((c) => [
         c.name, children.filter((s) => s.active && s.vendorCategoryId === c.id).map((s) => s.name),

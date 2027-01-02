@@ -1,3 +1,5 @@
+import { formatAdminPhone } from "./adminPhone";
+import AdminCityFilter, { matchesCity as matchesCityFilter } from "./AdminCityFilter";
 import AdminPagination from "./AdminPagination";
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, CheckCircle2, Clock3, Filter, Search, Users, XCircle, X, TrendingUp, PieChart } from "lucide-react";
@@ -73,7 +75,7 @@ export default function LeadManagement({ activeSub: tab, leads, setLeads, vendor
     return leads.filter((l) => {
       const matchQ = !q || [l.id, l.customerName, l.phone, l.email, l.eventType, l.city, l.selectedCategory, l.status].join(" ").toLowerCase().includes(q);
       const matchStatus = statusFilter === "All" || l.status === statusFilter;
-      const matchCity = cityFilter === "All" || l.city === cityFilter;
+      const matchCity = matchesCityFilter(l.city, cityFilter);
       return matchQ && matchStatus && matchCity;
     });
   }, [leads, query, statusFilter, cityFilter]);
@@ -136,7 +138,7 @@ export default function LeadManagement({ activeSub: tab, leads, setLeads, vendor
       {list.length === 0 ? <tr><td colSpan={showAssign ? 8 : 7}><div className="ad-empty">No leads found.</div></td></tr> : list.map((l) => (
         <tr key={l.id} onClick={() => setSelectedLeadId(l.id)} style={{ cursor: "pointer", background: selectedLeadId === l.id ? "#fcf8f8" : undefined }}>
           {showAssign && <td><input type="checkbox" checked={assignLeadIds.includes(l.id)} onChange={() => toggle(setAssignLeadIds, assignLeadIds, l.id)} onClick={(e) => e.stopPropagation()} /></td>}
-          <td><div><button type="button" className="lead-name-button" onClick={() => setSelectedLeadId(l.id)}>{l.customerName}</button><p className="ad-vendor-meta">{l.id} · +91 {l.phone}</p></div></td>
+          <td><div><button type="button" className="lead-name-button" onClick={() => setSelectedLeadId(l.id)}>{l.customerName}</button><p className="ad-vendor-meta">{l.id} · {formatAdminPhone(l.phone)}</p></div></td>
           <td>{l.eventType}</td><td>{l.city}</td><td>{l.eventDate}</td>
           <td><span className={`ad-badge ${badge(l.status)}`}>{l.status}</span></td>
           <td><span className={`ad-badge ${l.priority === "High" ? "is-rejected" : l.priority === "Medium" ? "is-pending" : "is-approved"}`}>{l.priority}</span></td>
@@ -154,7 +156,7 @@ export default function LeadManagement({ activeSub: tab, leads, setLeads, vendor
     <button className="vm-modal-backdrop" aria-label="Close lead details" onClick={() => setSelectedLeadId(null)} />
     <section className="vm-modal ad-workspace-form lead-detail-modal"><div className="ad-panel-head"><div><h2 className="ad-panel-title">{selectedLead.customerName}</h2><p className="ad-panel-sub">Complete enquiry information, assignments and vendor responses.</p></div><span className={`ad-badge ${badge(selectedLead.status)}`}>{selectedLead.status}</span><button className="ad-icon-action" aria-label="Close" onClick={() => setSelectedLeadId(null)}><X size={16} /></button></div>
       <div style={{ padding: 22, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-        {[ ["Lead ID", selectedLead.id], ["Customer Name", selectedLead.customerName], ["Phone", `+91 ${selectedLead.phone}`], ["Email", selectedLead.email], ["Event Type", selectedLead.eventType], ["Event Date", selectedLead.eventDate], ["Selected Category", selectedLead.selectedCategory], ["Selected City", selectedLead.selectedCity], ["Guests", selectedLead.guests], ["Budget", selectedLead.budget], ["Preferred Vendor", selectedLead.preferredVendor || "—"], ["Received At", selectedLead.receivedAt], ["Priority", selectedLead.priority] ].map(([k, v]) => (<div key={k}><p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#828d85", textTransform: "uppercase", letterSpacing: ".08em" }}>{k}</p><p style={{ margin: "6px 0 0", fontSize: 14, color: "#2c0b1e", fontWeight: 500 }}>{v}</p></div>))}
+        {[ ["Lead ID", selectedLead.id], ["Customer Name", selectedLead.customerName], ["Phone", formatAdminPhone(selectedLead.phone)], ["Email", selectedLead.email], ["Event Type", selectedLead.eventType], ["Event Date", selectedLead.eventDate], ["Selected Category", selectedLead.selectedCategory], ["Selected City", selectedLead.selectedCity], ["Guests", selectedLead.guests], ["Budget", selectedLead.budget], ["Preferred Vendor", selectedLead.preferredVendor || "—"], ["Received At", selectedLead.receivedAt], ["Priority", selectedLead.priority] ].map(([k, v]) => (<div key={k}><p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#828d85", textTransform: "uppercase", letterSpacing: ".08em" }}>{k}</p><p style={{ margin: "6px 0 0", fontSize: 14, color: "#2c0b1e", fontWeight: 500 }}>{v}</p></div>))}
         <div style={{ gridColumn: "1 / -1" }}><p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#828d85", textTransform: "uppercase", letterSpacing: ".08em" }}>Customer Message</p><p style={{ margin: "6px 0 0", fontSize: 14, color: "#3f3a39", lineHeight: 1.7 }}>{selectedLead.message}</p></div>
         <div><p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#828d85", textTransform: "uppercase", letterSpacing: ".08em" }}>Assigned Vendors</p><div style={{ marginTop: 8, display: "grid", gap: 6 }}>{(selectedLead.assignedVendors || []).length ? selectedLead.assignedVendors.map((v) => <span key={v} className="ad-badge is-approved" style={{ width: "fit-content" }}>{v}</span>) : <span style={{ fontSize: 13, color: "#7a7875" }}>No vendors assigned.</span>}</div></div>
         <div><p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "#828d85", textTransform: "uppercase", letterSpacing: ".08em" }}>Vendor Responses</p><div style={{ marginTop: 8, display: "grid", gap: 8 }}>{(selectedLead.vendorResponses || []).length ? selectedLead.vendorResponses.map((r, i) => <div key={i} style={{ fontSize: 13, color: "#3f3a39" }}><strong style={{ color: "#2c0b1e" }}>{r.vendor}:</strong> {r.response} <span style={{ color: "#828d85" }}>({r.at})</span></div>) : <span style={{ fontSize: 13, color: "#7a7875" }}>No responses yet.</span>}</div></div>
@@ -238,7 +240,7 @@ export default function LeadManagement({ activeSub: tab, leads, setLeads, vendor
     return (<div style={{ display: "grid", gap: 20 }}>
       <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">All Leads</h2><p className="ad-panel-sub">Select a lead to view full details.</p></div></div><div className="ad-toolbar"><div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search leads..." aria-label="Search leads" /></div>
         <select className="ad-filter" aria-label="Lead status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>{["All", ...STATUS_OPTIONS].map((s) => <option key={s} value={s}>{s === "All" ? "All statuses" : s}</option>)}</select>
-        <select className="ad-filter" aria-label="Lead city" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>{cities.map((s) => <option key={s} value={s}>{s === "All" ? "All cities" : s}</option>)}</select>
+        <AdminCityFilter cities={cities} value={cityFilter} onChange={setCityFilter} />
         <span className="ad-vendor-meta">{filtered.length} leads</span></div>{renderLeadTable(filtered)}</section>
 
     </div>);
@@ -301,7 +303,7 @@ export default function LeadManagement({ activeSub: tab, leads, setLeads, vendor
   // default lead list
   return (<div style={{ display: "grid", gap: 20 }}>
     <section className="ad-panel"><div className="ad-panel-head"><div><h2 className="ad-panel-title">{activeSub}</h2><p className="ad-panel-sub">Manage and track customer enquiries.</p></div><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><div className="ad-search"><Search size={15} color="#828D85" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search leads..." aria-label="Search leads" /></div></div></div>
-      <div className="ad-panel-head" style={{ paddingTop: 14, paddingBottom: 14 }}><div className="ad-filters">{["All", ...STATUS_OPTIONS].slice(0,8).map((s) => <button key={s} type="button" className={`ad-filter ${statusFilter === s ? "is-active" : ""}`} onClick={() => setStatusFilter(s)}>{s}</button>)}<select value={cityFilter} onChange={(e)=>setCityFilter(e.target.value)} className="ad-filter" style={{ padding: "8px 12px" }}>{cities.map((c)=><option key={c} value={c}>{c==="All"?"All cities":c}</option>)}</select></div></div>
+      <div className="ad-panel-head" style={{ paddingTop: 14, paddingBottom: 14 }}><div className="ad-filters">{["All", ...STATUS_OPTIONS].slice(0,8).map((s) => <button key={s} type="button" className={`ad-filter ${statusFilter === s ? "is-active" : ""}`} onClick={() => setStatusFilter(s)}>{s}</button>)}<AdminCityFilter cities={cities} value={cityFilter} onChange={setCityFilter} /></div></div>
       {renderLeadTable(filtered)}
     </section>
   </div>);

@@ -1,3 +1,5 @@
+import { formatAdminPhone } from "./adminPhone";
+import AdminCityFilter, { matchesCity as matchesCityFilter } from "./AdminCityFilter";
 import AdminDateFilter, { useAdminDateRange } from "./AdminDateFilter";
 import AdminPagination from "./AdminPagination";
 import { getCatalog, loadSubscriptions, subscriptionStatus } from "../../services/subscriptionWorkspace";
@@ -104,10 +106,7 @@ function isLive(vendor) {
 function canReview(stage) {
   return ["pending", "under_review", "resubmitted"].includes(stage);
 }
-function formatPhone(value) {
-  if (!value) return "—";
-  return String(value).trim();
-}
+const formatPhone = formatAdminPhone;
 
 function getCompletion(vendor) {
   const checks = [
@@ -265,7 +264,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     return vendors.filter((vendor) => {
       const matchesText = !text || [reference(vendor), vendor.businessName, vendor.owner, vendor.category, vendor.city, vendor.phone, vendor.email].join(" ").toLowerCase().includes(text);
       const matchesStatus = statusFilter === "All" || vendor.status === statusFilter || (statusFilter === "Pending" && ["pending", "resubmitted"].includes(vendor.workflowStage));
-      const matchesCity = cityFilter === "All" || vendor.city === cityFilter;
+      const matchesCity = matchesCityFilter(vendor.city, cityFilter);
       const matchesCategory = categoryFilter === "All" || vendor.category === categoryFilter;
       const matchesKyc = kycFilter === "All" ||
         (kycFilter === "Verified" ? identityVerified(vendor) :
@@ -320,12 +319,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       return;
     }
     setPreviewDoc({
-      title: DOC_LABELS[key],
+      title: key === "pan" ? "PAN or ID proof" : DOC_LABELS[key],
       file: doc.file,
       status: doc.status,
       uploadedAt: doc.uploadedAt,
       vendor: vendor.businessName,
-      url: makeDocumentPreview(doc.file, `${vendor.businessName} — ${DOC_LABELS[key]}`),
+      url: makeDocumentPreview(doc.file, `${vendor.businessName} — ${key === "pan" ? "PAN or ID proof" : DOC_LABELS[key]}`),
     });
   }
 
@@ -475,7 +474,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
 
   function exportVendors() {
     const header = ["Vendor ID", "Public Vendor ID", "Business Name", "Owner", "Category", "City", "Phone", "Email", "Approval", "Account Status", "KYC"];
-    const rows = filteredVendors.map((vendor) => [reference(vendor), vendor.publicVendorId || "Not assigned", vendor.businessName, vendor.owner, vendor.category, vendor.city, vendor.phone, vendor.email, STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage, vendor.status, normalizeKycStatus(vendor.kycStatus)]);
+    const rows = filteredVendors.map((vendor) => [reference(vendor), vendor.publicVendorId || "Not assigned", vendor.businessName, vendor.owner, vendor.category, vendor.city, formatPhone(vendor.phone), vendor.email, STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage, vendor.status, normalizeKycStatus(vendor.kycStatus)]);
     const csv = [header, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const anchor = document.createElement("a");
@@ -555,7 +554,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
         <div className="ad-panel-head vm-filter-bar">
           <div className="ad-filters">
             <select className="ad-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter by status"><option value="All">All statuses</option><option value="Pending">Pending</option><option value="Active">Active</option><option value="Changes Requested">Changes requested</option><option value="Rejected">Rejected</option><option value="Suspended">Suspended</option><option value="Inactive">Inactive</option></select>
-            <select className="ad-filter" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)} aria-label="Filter by city">{cities.map((city) => <option key={city} value={city}>{city === "All" ? "All cities" : city}</option>)}</select>
+            <AdminCityFilter cities={cities} value={cityFilter} onChange={setCityFilter} />
             <select className="ad-filter" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category">{categories.map((category) => <option key={category} value={category}>{category === "All" ? "All categories" : category}</option>)}</select>
             <select className="ad-filter" value={kycFilter} onChange={(event) => setKycFilter(event.target.value)} aria-label="Filter by KYC"><option value="All">All KYC</option><option value="Verified">Verified</option><option value="Pending">Pending</option><option value="Rejected">Rejected</option><option value="Missing">Missing</option></select>
           </div>
@@ -659,7 +658,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     const identityKey = identitySelection?.vendorId === vendor.vendorId && available.includes(identitySelection.key)
       ? identitySelection.key : preferred;
     const cards = [
-      { key: identityKey, label: "PAN / ID proof", identity: true },
+      { key: identityKey, label: "PAN or ID proof", identity: true },
       { key: "gst", label: DOC_LABELS.gst },
       { key: "businessLicense", label: DOC_LABELS.businessLicense },
     ];
@@ -674,9 +673,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
               <div className="vm-doc-card" key={key}>
                 <div className="vm-doc-head"><FileText size={18} /><strong>{label} {identity && <span aria-label="One identity proof required">*</span>}</strong></div>
                 {identity && available.length > 1 && <select className="ad-filter" aria-label="Select identity document" value={key} onChange={(event) => setIdentitySelection({ vendorId: vendor.vendorId, key: event.target.value })}>
-                  {available.map((item) => <option key={item} value={item}>{DOC_LABELS[item]}</option>)}
+                  {available.map((item) => <option key={item} value={item}>{item === "pan" ? "PAN or ID proof" : DOC_LABELS[item]}</option>)}
                 </select>}
-                {identity && available.length === 1 && <small>{DOC_LABELS[key]}</small>}
                 <span className={`ad-badge ${docTone(doc.status)}`}>{docLabel(doc.status)}</span>
                 <p className="vm-doc-file">{doc.file || "No file uploaded"}</p>
                 <div className="ad-actions vm-doc-actions">

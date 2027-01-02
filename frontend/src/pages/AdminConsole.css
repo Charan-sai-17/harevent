@@ -710,3 +710,50 @@
 @media (max-width: 850px) {
   .lead-analytics-feature { grid-template-columns: 1fr; }
 }
+
+.ad-city-filter { min-width: 165px; max-width: 240px; }
+.ad-city-filter input { min-width: 0; width: 100%; }
+.ad-city-clear { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #621421; cursor: pointer; padding: 2px; }
+.customer-profile-drawer .vm-drawer-head .ad-actions { flex-wrap: nowrap; align-items: center; }
+.customer-list-filters .ad-city-filter,
+.customer-list-filters > select.ad-filter {
+  box-sizing: border-box;
+  width: 180px;
+  min-width: 0;
+  height: 40px;
+  flex: 0 1 180px;
+  margin: 0;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.category-drag-handle { display: inline-flex; align-items: center; color: #808f85; cursor: grab; }
+
+.ad-shell .category-with-image {
+  padding: 12px;
+  gap: 0;
+  min-width: 0;
+}
+.category-with-image .category-card-image {
+  height: 112px;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9ede7;
+  color: #77877d;
+  border-radius: 9px;
+}
+.category-card-image img { width: 100%; height: 100%; object-fit: cover; }
+.category-with-image .ad-category-card-top {
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px 10px;
+}
+.category-with-image .ad-category-card-top h3 { margin: 0; overflow-wrap: anywhere; }
+.category-with-image .ad-category-card-foot { padding: 10px 2px 0; }
+.category-manage-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.category-manage-controls label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #595959; }
+.category-upload-button { position: relative; width: fit-content; overflow: hidden; cursor: pointer; }
+.category-upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.category-upload-button:focus-within { outline: 2px solid #6b0f1a; outline-offset: 2px; }

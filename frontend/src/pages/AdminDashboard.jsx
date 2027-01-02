@@ -66,7 +66,8 @@ export default function AdminDashboard() {
     writeDemoSetting("admin_vendors", vendors);
     writeDemoSetting("admin_profile_changes", profileChanges);
   }, [vendors, profileChanges]);
-  const [customers, setCustomers] = useState(INITIAL_ADMIN_CUSTOMERS);
+  const [customers, setCustomers] = useState(() => readDemoSetting("admin_customers", INITIAL_ADMIN_CUSTOMERS));
+  useEffect(() => { writeDemoSetting("admin_customers", customers); }, [customers]);
   const [eventCategories, setEventCategories] = useState(() => readDemoSetting("admin_event_categories", INITIAL_EVENT_CATEGORIES));
   const [vendorCategories, setVendorCategories] = useState(() => readDemoSetting("admin_vendor_categories", INITIAL_VENDOR_CATEGORIES));
   const [subcategories, setSubcategories] = useState(() => readDemoSetting("admin_subcategories", INITIAL_SUBCATEGORIES));
