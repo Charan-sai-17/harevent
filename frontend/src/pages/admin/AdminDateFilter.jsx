@@ -13,6 +13,7 @@ export function useAdminDateRange() {
   const today = localKey(now);
   const range = useMemo(() => {
     const current = new Date(`${today}T12:00:00`);
+    if (period === "today") return [today, today];
     if (period === "week") {
       current.setDate(current.getDate() - (current.getDay() + 6) % 7);
       return [localKey(current), today];
@@ -36,7 +37,7 @@ export default function AdminDateFilter({ range, label = "Date range", compact =
   return <div className="ad-date-filter">
     <label className={`ad-date-filter-label ${iconOnly ? "is-icon-only" : ""} ${range.period !== "all" ? "has-date-selection" : ""}`} title={iconOnly ? label : undefined}><CalendarDays size={16} /> {!compact && !iconOnly && label}
       <select className="ad-filter" aria-label={label} value={range.period} onChange={(e) => range.setPeriod(e.target.value)}>
-        {[["all", compact ? "Date range" : "All time"], ["week", "This week"], ["month", "This month"], ["year", "This year"], ["custom", "Custom range"]].map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+        {[["all", compact ? "Date range" : "All time"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"], ["custom", "Custom range"]].map(([value, title]) => <option key={value} value={value}>{title}</option>)}
       </select>
     </label>
     {range.period === "custom" && <>

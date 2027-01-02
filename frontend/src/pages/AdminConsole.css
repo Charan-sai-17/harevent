@@ -95,6 +95,19 @@
 }
 .ad-result-count { margin-left: auto; color: #595959; font-size: 12px; }
 .ad-search, .ad-filter { border-color: var(--ad-line); background: #fff; }
+.ad-shell .ad-search:focus-within {
+  border-color: #6b0f1a;
+  box-shadow: 0 0 0 1px #6b0f1a;
+}
+.ad-shell .ad-search input:focus,
+.ad-shell .ad-search input:focus-visible { outline: none; box-shadow: none; border: 0; }
+.ad-shell .vm-kv span { color: #4f5953; }
+.ad-shell .vm-section-head p { color: #525852; }
+.ad-shell .vm-doc-grid { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.ad-shell .vm-doc-actions { flex-wrap: nowrap; gap: 5px; }
+.ad-shell .vm-doc-actions .ad-btn { padding: 6px 8px; white-space: nowrap; }
+.ad-shell .vm-doc-actions .ad-btn:disabled,
+.ad-shell .vm-drawer-foot .ad-btn:disabled { opacity: .5; cursor: not-allowed; }
 .ad-search { color: #595959; }
 .ad-filter.is-active, .ad-btn-primary { background: var(--ad-maroon); border-color: var(--ad-maroon); color: white; }
 .ad-btn-primary:hover { background: #510b15; }

@@ -18,13 +18,15 @@ const STAGE_LABELS = {
 };
 
 const DOC_LABELS = {
-  pan: "PAN / ID proof",
+  pan: "PAN",
+  aadhaar: "Aadhaar",
   gst: "GST certificate",
   businessLicense: "Trade licence / MSME",
 };
 
 const DOC_COLORS = {
   pan: ["#621421", "#f8f2f2"],
+  aadhaar: ["#621421", "#f8f2f2"],
   gst: ["#2c0b1e", "#f4f0f3"],
   businessLicense: ["#5f7268", "#f1f5f2"],
 };
@@ -37,6 +39,7 @@ const fmtDate = (value) => {
 };
 const stamp = () => new Date().toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const reference = (vendor) => vendor?.publicVendorId || vendor?.applicationId || vendor?.vendorId || "—";
+const submissionDate = (vendor) => (vendor.workflowStage === "resubmitted" && vendor.resubmittedAt) || vendor.submittedAt || vendor.registrationDate;
 
 function makeDocumentPreview(name, title) {
   const safeTitle = String(title || "Document").replace(/[<&>]/g, "");
@@ -68,7 +71,7 @@ function normalizeKycStatus(status) {
   if (s === "uploaded" || s === "pending" || s === "under_review" || s === "submitted" || s === "needs review") return "Pending";
   if (s === "rejected") return "Rejected";
   // Keep labels uniform across admin (Verified/Pending/Rejected/Missing)
-  if (s === "not_applicable" || s === "na" || s === "n/a") return "Missing";
+  if (s === "not_applicable" || s === "na" || s === "n/a") return "N/A";
   return "Missing";
 }
 
@@ -83,6 +86,29 @@ function docLabel(status) {
   return normalizeKycStatus(status);
 }
 
+function identityVerified(vendor) {
+  return ["pan", "aadhaar"].some((key) => vendor.documents?.[key]?.status === "verified");
+}
+function identityUploaded(vendor) {
+  return ["pan", "aadhaar"].some((key) => vendor.documents?.[key]?.file || ["uploaded", "verified"].includes(vendor.documents?.[key]?.status));
+}
+function identityStatus(vendor) {
+  if (identityVerified(vendor)) return "Verified";
+  const states = ["pan", "aadhaar"].map((key) => normalizeKycStatus(vendor.documents?.[key]?.status));
+  return states.includes("Pending") ? "Pending" : states.includes("Rejected") ? "Rejected" : "Missing";
+}
+function isLive(vendor) {
+  return vendor.workflowStage === "approved" && vendor.approval === "Approved" &&
+    vendor.status === "Active" && vendor.listingPublished === true && identityVerified(vendor);
+}
+function canReview(stage) {
+  return ["pending", "under_review", "resubmitted"].includes(stage);
+}
+function formatPhone(value) {
+  if (!value) return "—";
+  return String(value).trim();
+}
+
 function getCompletion(vendor) {
   const checks = [
     ["Profile photo", Boolean(vendor.profilePhoto)],
@@ -92,7 +118,7 @@ function getCompletion(vendor) {
     ["At least 2 services", (vendor.services || []).filter(Boolean).length >= 2],
     ["At least 4 photos", Number(vendor.mediaCount || 0) >= 4],
     ["At least 1 brochure", Number(vendor.brochureCount || 0) >= 1],
-    ["PAN uploaded", vendor.documents?.pan?.status && vendor.documents.pan.status !== "not_submitted"],
+    ["PAN or Aadhaar uploaded", identityUploaded(vendor)],
   ];
   const done = checks.filter(([, ok]) => ok).length;
   return { percent: Math.round((done / checks.length) * 100), done, total: checks.length, missing: checks.filter(([, ok]) => !ok).map(([label]) => label) };
@@ -104,7 +130,7 @@ function getBlockers(vendor) {
   if (!vendor.businessName) blockers.push("Business name is missing.");
   if (!vendor.category) blockers.push("Primary category is missing.");
   if (!vendor.city || !vendor.state) blockers.push("City and state are required.");
-  if (vendor.documents?.pan?.status !== "verified") blockers.push("PAN / ID proof must be verified by admin.");
+  if (!identityVerified(vendor)) blockers.push("Verify either PAN or Aadhaar before approval.");
   return blockers;
 }
 
@@ -146,13 +172,14 @@ function getCurrentValue(vendor, field) {
 
 export default function VendorManagement({ activeSub, onNavigate, vendors: allVendors, setVendors, profileChanges: allChanges, setProfileChanges }) {
   const dateRange = useAdminDateRange();
-  const vendors = allVendors.filter((v) => dateRange.includes(activeSub === "Approval Center" ? v.submittedAt || v.registrationDate : v.registrationDate));
+  const vendors = allVendors.filter((v) => dateRange.includes(activeSub === "Approval Center" ? submissionDate(v) : v.registrationDate));
   const profileChanges = allChanges.filter((c) => dateRange.includes(c.submittedAt));
   const [query, setQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState("All");
   const [queueStatus, setQueueStatus] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [cityFilter, setCityFilter] = useState("All");
+  const [locationQuery, setLocationQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [kycFilter, setKycFilter] = useState("All");
   const [selectedVendorId, setSelectedVendorId] = useState(null);
@@ -163,6 +190,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
   const [requestedFields, setRequestedFields] = useState("");
   const [toast, setToast] = useState("");
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [identitySelection, setIdentitySelection] = useState(null);
 
   const selectedVendor = allVendors.find((vendor) => vendor.vendorId === selectedVendorId) || null;
   const selectedChange = allChanges.find((change) => change.id === selectedChangeId) || null;
@@ -180,7 +208,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     approved: vendors.filter((vendor) => vendor.workflowStage === "approved").length,
     rejected: vendors.filter((vendor) => vendor.workflowStage === "rejected").length,
     suspended: vendors.filter((vendor) => vendor.status === "Suspended").length,
-    active: vendors.filter((vendor) => vendor.status === "Active").length,
+    active: vendors.filter(isLive).length,
   }), [vendors, profileChanges]);
 
   const queue = useMemo(() => {
@@ -195,7 +223,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
         owner: vendor.owner,
         city: vendor.city,
         category: vendor.category,
-        submittedAt: vendor.submittedAt || vendor.registrationDate,
+        submittedAt: submissionDate(vendor),
         stage: STAGE_LABELS[vendor.workflowStage] || vendor.workflowStage,
         kyc: vendor.documents?.pan?.status || "not_submitted",
         open: () => openVendor(vendor.vendorId),
@@ -239,7 +267,10 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       const matchesStatus = statusFilter === "All" || vendor.status === statusFilter || (statusFilter === "Pending" && ["pending", "resubmitted"].includes(vendor.workflowStage));
       const matchesCity = cityFilter === "All" || vendor.city === cityFilter;
       const matchesCategory = categoryFilter === "All" || vendor.category === categoryFilter;
-      const matchesKyc = kycFilter === "All" || vendor.documents?.pan?.status === kycFilter;
+      const matchesKyc = kycFilter === "All" ||
+        (kycFilter === "Verified" ? identityVerified(vendor) :
+          kycFilter === "Missing" ? !identityUploaded(vendor) :
+            !identityVerified(vendor) && ["pan", "aadhaar"].some((key) => normalizeKycStatus(vendor.documents?.[key]?.status) === kycFilter));
       return matchesText && matchesStatus && matchesCity && matchesCategory && matchesKyc;
     });
   }, [vendors, query, statusFilter, cityFilter, categoryFilter, kycFilter]);
@@ -300,6 +331,11 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
 
   function applyVendorDecision(type) {
     if (!selectedVendor) return;
+    if (!canReview(selectedVendor.workflowStage)) {
+      setAction(null);
+      setToast("This application has already been reviewed.");
+      return;
+    }
     if (type !== "approve" && !note.trim()) {
       setToast("Please enter a reason before continuing.");
       return;
@@ -313,14 +349,14 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     if (type === "approve") {
       timeline.push({ label: "Vendor approved by Admin", at: now, tone: "sage" });
       patchVendor(selectedVendor.vendorId, {
-        workflowStage: "approved", status: "Active", approval: "Approved", kycStatus: "Verified",
+        workflowStage: "approved", status: "Inactive", approval: "Approved", kycStatus: "Verified", listingPublished: false,
         isNew: false, rejectionReason: "", requestNotes: "", requestedFields: [], updatedAt: now, timeline,
       });
-      setToast("Vendor approved successfully.");
+      setToast("Vendor approved. Publish the listing when it is ready.");
     } else if (type === "reject") {
       timeline.push({ label: `Application rejected — ${note.trim()}`, at: now, tone: "maroon" });
       patchVendor(selectedVendor.vendorId, {
-        workflowStage: "rejected", status: "Rejected", approval: "Rejected",
+        workflowStage: "rejected", status: "Rejected", approval: "Rejected", listingPublished: false,
         rejectionReason: note.trim(), isNew: false, updatedAt: now, timeline,
       });
       setToast("Vendor rejected.");
@@ -341,6 +377,11 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
 
   function applyChangeDecision(type) {
     if (!selectedChange) return;
+    if (!canReview(selectedChange.status)) {
+      setAction(null);
+      setToast("This profile change has already been reviewed.");
+      return;
+    }
     if (type !== "approve" && !note.trim()) {
       setToast("Please enter a reason before continuing.");
       return;
@@ -390,18 +431,20 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
 
   function reviewDocument(key, status) {
     if (!selectedVendor) return;
+    if (!selectedVendor.documents?.[key]?.file) {
+      setToast("Upload a document before reviewing it.");
+      return;
+    }
     const now = stamp();
     const documents = {
       ...(selectedVendor.documents || {}),
       [key]: { ...(selectedVendor.documents?.[key] || {}), status, reviewedAt: now },
     };
-    const kycReady = ["pan", "gst", "businessLicense"].every((docKey) => {
-      const s = normalizeKycStatus(documents[docKey]?.status);
-      return s === "Verified" || s === "N/A";
-    });
+    const kycReady = ["pan", "aadhaar"].some((docKey) => documents[docKey]?.status === "verified");
     patchVendor(selectedVendor.vendorId, {
       documents,
       kycStatus: kycReady ? "Verified" : "Pending",
+      ...(!kycReady && selectedVendor.workflowStage === "approved" && selectedVendor.listingPublished ? { listingPublished: false, status: selectedVendor.status === "Suspended" ? "Suspended" : "Inactive" } : {}),
       updatedAt: now,
       timeline: [...(selectedVendor.timeline || []), { label: `${DOC_LABELS[key]} marked ${docLabel(status)}`, at: now, tone: normalizeKycStatus(status) === "Verified" ? "sage" : "maroon" }],
     });
@@ -412,12 +455,22 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     const now = stamp();
     const suspending = vendor.status !== "Suspended";
     patchVendor(vendor.vendorId, {
-      status: suspending ? "Suspended" : "Active",
+      status: suspending ? "Suspended" : vendor.listingPublished ? "Active" : "Inactive",
       updatedAt: now,
       suspensionReason: suspending ? "Suspended by Admin" : "",
       timeline: [...(vendor.timeline || []), { label: suspending ? "Account suspended by Admin" : "Account reactivated by Admin", at: now, tone: suspending ? "maroon" : "sage" }],
     });
     setToast(suspending ? "Vendor suspended." : "Vendor reactivated.");
+  }
+
+  function togglePublication(vendor) {
+    if (vendor.workflowStage !== "approved" || vendor.approval !== "Approved" || !identityVerified(vendor) || vendor.status === "Suspended") return;
+    const listingPublished = !vendor.listingPublished;
+    patchVendor(vendor.vendorId, {
+      listingPublished, status: listingPublished ? "Active" : "Inactive", updatedAt: stamp(),
+      timeline: [...(vendor.timeline || []), { label: listingPublished ? "Listing published" : "Listing unpublished", at: stamp(), tone: listingPublished ? "sage" : "maroon" }],
+    });
+    setToast(listingPublished ? "Listing published in the admin workspace." : "Listing unpublished.");
   }
 
   function exportVendors() {
@@ -437,8 +490,8 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       ["New applications", counts.newApplications, Store, "is-maroon", "Awaiting first review"],
       ["Vendor updates", counts.profileChanges + counts.changesRequested, Clipboard, "is-plum", "Profile edits and requested corrections"],
       ["Resubmitted", counts.resubmitted, RotateCcw, "is-sage", "Ready for re-review"],
-      ["Approved", counts.approved, BadgeCheck, "is-sage", "Live vendor records"],
-      ["Suspended", counts.suspended, Pause, "is-stone", "Account access blocked"],
+      ["Approved", counts.approved, BadgeCheck, "is-sage", "Approved applications"],
+      ["Rejected", counts.rejected, X, "is-stone", "Applications rejected during review"],
     ];
     return (
       <section className="ad-kpi-grid vm-kpi-row">
@@ -469,7 +522,9 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
           <table className="ad-table ad-mobile-cards">
             <thead><tr><th>Vendor</th><th>Submission type</th><th>Category</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              {pageItems.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">Nothing waiting for review.</div></td></tr> : pageItems.map((item) => (
+              {pageItems.length === 0 ? <tr><td colSpan={6}><div className="ad-empty">
+                {dateRange.period !== "all" ? <>No review submissions match this date range. <button type="button" className="ad-text-btn" onClick={() => dateRange.setPeriod("all")}>Show all dates</button></> : "No review submissions match the current filters."}
+              </div></td></tr> : pageItems.map((item) => (
                 <tr key={item.key}>
                   <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{item.businessName}</p><p className="ad-vendor-meta">{item.vendor ? reference(item.vendor) : item.reference} · {item.owner}</p></div></div></td>
                   <td data-label="Submission type"><span className={`ad-badge ${item.type === "Profile change" ? "is-pending" : "is-neutral"}`}>{item.type}</span></td>
@@ -516,7 +571,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
                   <td data-label="Vendor"><div className="ad-person-cell"><div><p className="ad-vendor-name">{vendor.businessName}</p><p className="ad-vendor-meta">{reference(vendor)} · {vendor.owner}</p></div></div></td>
                   <td data-label="Category">{vendor.category}</td>
                   <td data-label="Location">{vendor.city}</td>
-                  <td data-label="Verification"><span className={`ad-badge ${docTone(vendor.documents?.pan?.status)}`}>{docLabel(vendor.documents?.pan?.status)}</span></td>
+                  <td data-label="Verification"><span className={`ad-badge ${docTone(identityStatus(vendor))}`}>{identityStatus(vendor)}</span></td>
                   <td data-label="Account"><span className={`ad-badge ${vendor.status === "Active" ? "is-approved" : vendor.status === "Suspended" || vendor.status === "Rejected" ? "is-rejected" : "is-pending"}`}>{vendor.status}</span></td>
                   <td data-label="Action"><button type="button" className="ad-btn ad-btn-ghost" onClick={() => openVendor(vendor.vendorId)}><Eye size={14} /> View</button></td>
                 </tr>
@@ -570,7 +625,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       <>
         {renderKeyValue("Registration & identity", [
           ["Vendor ID", reference(vendor)],
-          ["Owner", vendor.owner], ["Phone", `+91 ${vendor.phone}`], ["Email", vendor.email],
+          ["Owner", vendor.owner], ["Phone", formatPhone(vendor.phone)], ["Email", vendor.email],
           ["Mobile verified", vendor.mobileVerified ? "Yes" : "No"], ["Submitted", fmtDate(vendor.submittedAt)],
           ["Last updated", fmtDate(vendor.updatedAt)],
         ])}
@@ -584,7 +639,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
           <p className="vm-copy">{vendor.about || "Not provided."}</p>
         </div>
         {renderKeyValue("Contact & address", [
-          ["Business phone", `+91 ${vendor.phone}`], ["WhatsApp", vendor.whatsapp ? `+91 ${vendor.whatsapp}` : ""],
+          ["Business phone", formatPhone(vendor.phone)], ["WhatsApp", formatPhone(vendor.whatsapp)],
           ["Website", vendor.website], ["Instagram", vendor.instagram], ["Facebook", vendor.facebook],
           ["Address", vendor.addressLine], ["City", vendor.city], ["District", vendor.district],
           ["State", vendor.state], ["PIN code", vendor.pincode], ["Full address", vendor.fullAddress],
@@ -598,25 +653,36 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
   }
 
   function renderDocumentsSection(vendor) {
+    const identityKeys = ["pan", "aadhaar"];
+    const available = identityKeys.filter((key) => vendor.documents?.[key]?.file);
+    const preferred = available.find((key) => vendor.documents[key].status === "verified") || available[0] || "pan";
+    const identityKey = identitySelection?.vendorId === vendor.vendorId && available.includes(identitySelection.key)
+      ? identitySelection.key : preferred;
+    const cards = [
+      { key: identityKey, label: "PAN / ID proof", identity: true },
+      { key: "gst", label: DOC_LABELS.gst },
+      { key: "businessLicense", label: DOC_LABELS.businessLicense },
+    ];
     return (
       <div className="vm-section">
-        <div className="vm-section-head"><div><h3>KYC & documents</h3><p>Review each document separately. Uploaded does not mean verified.</p></div><span className={`ad-badge ${normalizeKycStatus(vendor.kycStatus) === "Verified" ? "is-approved" : normalizeKycStatus(vendor.kycStatus) === "Missing" || normalizeKycStatus(vendor.kycStatus) === "Rejected" ? "is-rejected" : "is-pending"}`}>{normalizeKycStatus(vendor.kycStatus)}</span></div>
+        <div className="vm-section-head"><div><h3>KYC & documents</h3><p>Verify either PAN or Aadhaar to complete identity verification.</p></div><span className={`ad-badge ${identityVerified(vendor) ? "is-approved" : "is-pending"}`}>{identityVerified(vendor) ? "Verified" : "Pending"}</span></div>
         <div className="vm-doc-grid">
-          {Object.keys(DOC_LABELS).map((key) => {
+          {cards.map(({ key, label, identity }) => {
             const doc = vendor.documents?.[key] || {};
             const [ink, bg] = DOC_COLORS[key] || ["#621421", "#f8f2f2"];
             return (
               <div className="vm-doc-card" key={key}>
-                <div className="vm-doc-head"><FileText size={18} /><strong>{DOC_LABELS[key]}</strong></div>
-                <p className="ad-vendor-meta">{key === "pan" ? "Mandatory" : "Optional"}</p>
+                <div className="vm-doc-head"><FileText size={18} /><strong>{label} {identity && <span aria-label="One identity proof required">*</span>}</strong></div>
+                {identity && available.length > 1 && <select className="ad-filter" aria-label="Select identity document" value={key} onChange={(event) => setIdentitySelection({ vendorId: vendor.vendorId, key: event.target.value })}>
+                  {available.map((item) => <option key={item} value={item}>{DOC_LABELS[item]}</option>)}
+                </select>}
+                {identity && available.length === 1 && <small>{DOC_LABELS[key]}</small>}
                 <span className={`ad-badge ${docTone(doc.status)}`}>{docLabel(doc.status)}</span>
                 <p className="vm-doc-file">{doc.file || "No file uploaded"}</p>
-                {doc.uploadedAt && <p className="ad-vendor-meta">Uploaded {fmtDate(doc.uploadedAt)}</p>}
                 <div className="ad-actions vm-doc-actions">
-                  <button type="button" className="ad-btn ad-btn-ghost" onClick={() => viewDocument(vendor, key)} disabled={!doc.file || doc.status === "not_submitted"} style={doc.file && doc.status !== "not_submitted" ? { background: bg, color: ink, borderColor: "transparent" } : undefined}><Eye size={13} /> View</button>
-                  <button type="button" className="ad-btn ad-btn-approve" onClick={() => reviewDocument(key, "verified")}><Check size={13} /> Verify</button>
-                  <button type="button" className="ad-btn ad-btn-reject" onClick={() => reviewDocument(key, "rejected")}><X size={13} /> Reject</button>
-                  <button type="button" className="ad-btn ad-btn-ghost" onClick={() => reviewDocument(key, "not_applicable")}>N/A</button>
+                  <button type="button" className="ad-btn ad-btn-ghost" aria-label={"View " + DOC_LABELS[key]} title="View document" onClick={() => viewDocument(vendor, key)} disabled={!doc.file || doc.status === "not_submitted"} style={doc.file && doc.status !== "not_submitted" ? { background: bg, color: ink, borderColor: "transparent" } : undefined}><Eye size={15} /></button>
+                  <button type="button" className="ad-btn ad-btn-approve" disabled={!doc.file || doc.status === "verified" || doc.status === "not_submitted"} onClick={() => reviewDocument(key, "verified")}><Check size={13} /> Verify</button>
+                  <button type="button" className="ad-btn ad-btn-reject" disabled={!doc.file || doc.status === "rejected" || doc.status === "not_submitted"} onClick={() => reviewDocument(key, "rejected")}><X size={13} /> Reject</button>
                 </div>
               </div>
             );
@@ -705,11 +771,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       return {
         city,
         total: list.length,
-        active: list.filter((vendor) => vendor.status === "Active").length,
+        active: list.filter(isLive).length,
         pending: list.filter((vendor) => ["pending", "resubmitted", "under_review"].includes(vendor.workflowStage)).length,
         suspended: list.filter((vendor) => vendor.status === "Suspended").length,
       };
     }).sort((a, b) => b.total - a.total);
+    const matchingRows = rows.filter((row) => row.city.toLowerCase().includes(locationQuery.trim().toLowerCase()));
 
     return (
       <>
@@ -723,12 +790,15 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
           ))}
         </section>
         <section className="ad-panel">
-          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Location Wise Data</h2><p className="ad-panel-sub">Vendor counts and account status by city.</p></div></div>
-          <AdminPagination items={rows}>{(pageItems) => (
+          <div className="ad-panel-head"><div><h2 className="ad-panel-title">Location Wise Data</h2><p className="ad-panel-sub">Vendor counts and account status by city.</p></div>
+            <div className="ad-search"><Search size={15} /><input aria-label="Search cities" placeholder="Search city..." value={locationQuery} onChange={(e) => setLocationQuery(e.target.value)} /></div>
+          </div>
+          <AdminPagination items={matchingRows} resetKey={locationQuery}>{(pageItems) => (
           <div className="ad-table-wrap">
             <table className="ad-table">
               <thead><tr><th>City</th><th>Total Vendors</th><th>Active</th><th>Pending</th><th>Suspended</th></tr></thead>
               <tbody>
+                {!pageItems.length && <tr><td colSpan={5}><div className="ad-empty">No cities match your search.</div></td></tr>}
                 {pageItems.map((row) => (
                   <tr key={row.city}>
                     <td><span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 600, color: "#2c0b1e" }}><MapPin size={14} color="#828D85" />{row.city}</span></td>
@@ -765,9 +835,11 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
           {change.rejectionReason && <div className="vm-request-note"><AlertTriangle size={16} /><div><strong>Last decision note</strong><p>{change.rejectionReason}</p></div></div>}
         </div>
         <div className="vm-drawer-foot">
+          {canReview(change.status) && <>
           <button type="button" className="ad-btn ad-btn-approve" onClick={() => setAction("approve")}><Check size={14} /> Approve changes</button>
           <button type="button" className="ad-btn ad-btn-reject" onClick={() => setAction("reject")}><X size={14} /> Reject</button>
           <button type="button" className="ad-btn ad-btn-warning" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
+          </>}
         </div>
       </>
     );
@@ -791,11 +863,11 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
                 <div><span>Approval</span><span className={`ad-badge ${stageTone(selectedVendor.workflowStage)}`}>{STAGE_LABELS[selectedVendor.workflowStage] || selectedVendor.workflowStage}</span></div>
                 <div><span>Account</span><span className={`ad-badge ${selectedVendor.status === "Active" ? "is-approved" : selectedVendor.status === "Suspended" ? "is-rejected" : "is-pending"}`}>{selectedVendor.status}</span></div>
                 <div><span>Plan</span><strong>{selectedVendor.plan || "—"}</strong></div>
-                <div><span>KYC</span><span className={`ad-badge ${docTone(selectedVendor.documents?.pan?.status)}`}>{docLabel(selectedVendor.documents?.pan?.status)}</span></div>
+                <div><span>KYC</span><span className={`ad-badge ${identityVerified(selectedVendor) ? "is-approved" : "is-pending"}`}>{identityVerified(selectedVendor) ? "Verified" : "Pending"}</span></div>
               </div>
               {toast && <div className="vm-toast"><Check size={14} /> {toast}<button type="button" onClick={() => setToast("")} aria-label="Dismiss message"><X size={13} /></button></div>}
               <div className="vm-tabs">
-                {[["decision", "Decision", ClipboardCheck], ["profile", "Profile", UserRound], ["documents", "Documents", Files], ["media", "Services & Media", Images], ["audit", "Audit", History]].map(([id, label, Icon]) => <button key={id} type="button" aria-current={drawerSection === id ? "page" : undefined} className={drawerSection === id ? "is-active" : ""} onClick={() => setDrawerSection(id)}><Icon size={15} />{label}{id === "documents" && <span>{Object.keys(DOC_LABELS).filter((key) => selectedVendor.documents?.[key]?.status === "verified").length}/3</span>}</button>)}
+                {[["decision", "Decision", ClipboardCheck], ["profile", "Profile", UserRound], ["documents", "Documents", Files], ["media", "Services & Media", Images], ["audit", "Audit", History]].map(([id, label, Icon]) => <button key={id} type="button" aria-current={drawerSection === id ? "page" : undefined} className={drawerSection === id ? "is-active" : ""} onClick={() => setDrawerSection(id)}><Icon size={15} />{label}{id === "documents" && <span>{identityVerified(selectedVendor) ? "ID verified" : "ID pending"}</span>}</button>)}
               </div>
               <div className="vm-drawer-body">
                 {drawerSection === "decision" && renderDecisionSection(selectedVendor)}
@@ -805,9 +877,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
                 {drawerSection === "audit" && renderAuditSection(selectedVendor)}
               </div>
               <div className="vm-drawer-foot">
+                {canReview(selectedVendor.workflowStage) && <>
                 <button type="button" className="ad-btn ad-btn-approve" onClick={() => setAction("approve")} disabled={Boolean(getBlockers(selectedVendor).length)} title={getBlockers(selectedVendor).length ? "Clear hard checks first" : "Approve vendor"}><Check size={14} /> Approve</button>
                 <button type="button" className="ad-btn ad-btn-reject" onClick={() => setAction("reject")}><X size={14} /> Reject</button>
                 <button type="button" className="ad-btn ad-btn-warning" onClick={() => setAction("request_changes")}><MessageSquare size={14} /> Request Changes</button>
+                </>}
+                {selectedVendor.workflowStage === "approved" && selectedVendor.status !== "Suspended" && <button type="button" className="ad-btn ad-btn-ghost" disabled={!selectedVendor.listingPublished && !identityVerified(selectedVendor)} onClick={() => togglePublication(selectedVendor)}>{selectedVendor.listingPublished ? "Unpublish listing" : "Publish listing"}</button>}
                 {selectedVendor.workflowStage === "approved" && <button type="button" className={`ad-btn ${selectedVendor.status === "Suspended" ? "ad-btn-approve" : "ad-btn-reject"}`} onClick={() => toggleAccountStatus(selectedVendor)}>{selectedVendor.status === "Suspended" ? <Play size={14} /> : <Pause size={14} />}{selectedVendor.status === "Suspended" ? "Activate" : "Suspend"}</button>}
               </div>
             </>
@@ -822,7 +897,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
     const isApprove = action === "approve";
     const title = isApprove ? "Approve vendor?" : action === "reject" ? "Reject vendor?" : "Request changes?";
     const subtitle = isApprove
-      ? "The vendor will be marked approved and active."
+      ? "The application will be approved. Publish the listing separately when it is ready."
       : action === "reject"
         ? "This decision needs a clear reason."
         : "Tell the vendor exactly what to fix and resubmit.";
@@ -854,7 +929,7 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
           <div className="vm-modal-head">
             <div>
               <h3>{previewDoc.title}</h3>
-              <p>{previewDoc.vendor} · {previewDoc.file} · {docLabel(previewDoc.status)}{previewDoc.uploadedAt ? ` · Uploaded ${fmtDate(previewDoc.uploadedAt)}` : ""}</p>
+              <p>{previewDoc.vendor} · {previewDoc.file} · {docLabel(previewDoc.status)}</p>
             </div>
             <button type="button" className="ad-icon-btn" onClick={() => setPreviewDoc(null)} aria-label="Close preview"><X size={18} /></button>
           </div>
@@ -872,21 +947,32 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
 
   function renderOverview() {
     const catalog = getCatalog();
-    const currentPlans = new Map();
-    loadSubscriptions(vendors).forEach((record) => {
-      if (subscriptionStatus(record) === "Active" && vendors.some((v) => v.vendorId === record.vendorId)) {
-        const plan = catalog.find((p) => p.id === record.planId);
-        if (plan) currentPlans.set(record.vendorId, plan);
-      }
-    });
-    const freeCount = [...currentPlans.values()].filter((plan) => plan.badge === "FREE" || Number(plan.price) === 0).length;
-    const paidCount = currentPlans.size - freeCount;
-    const kycPending = vendors.filter((v) => v.documents?.pan?.status === "uploaded").length;
+    const today = new Date().toISOString().slice(0, 10);
+    const subscriptions = loadSubscriptions(vendors);
+    const planFor = (record) => catalog.find((p) => p.id === record.planId);
+    const isFree = (record) => {
+      const plan = planFor(record);
+      return Boolean(plan && (plan.badge === "FREE" || Number(plan.price) === 0));
+    };
+    const valid = (record) => subscriptionStatus(record) === "Active" &&
+      (!record.startDate || record.startDate <= today) &&
+      (!record.expiryDate || record.expiryDate >= today);
+    const registeredIds = new Set(vendors.filter((v) => v.vendorId).map((v) => v.vendorId));
+    const paid = (record) => Boolean(planFor(record) && !isFree(record) && record.paymentStatus === "Paid");
+    const validPaidIds = new Set(subscriptions.filter((r) => registeredIds.has(r.vendorId) && valid(r) && paid(r)).map((r) => r.vendorId));
+    const freeIds = new Set(subscriptions.filter((r) => registeredIds.has(r.vendorId) && valid(r) && isFree(r)).map((r) => r.vendorId));
+    const expiredIds = new Set(subscriptions.filter((r) => registeredIds.has(r.vendorId) && paid(r) &&
+      subscriptionStatus(r) === "Expired" && !validPaidIds.has(r.vendorId)).map((r) => r.vendorId));
+    const newApplications = vendors.filter((v) => ["pending", "under_review"].includes(v.workflowStage));
+    const kycPending = vendors.filter((v) => !identityVerified(v) && identityUploaded(v) &&
+      ["pan", "aadhaar"].some((key) => ["uploaded", "submitted", "pending", "under_review"].includes(v.documents?.[key]?.status))).length;
+    const kycMissing = vendors.filter((v) => !identityUploaded(v)).length;
     const reviewVendorIds = new Set([
-      ...vendors.filter((v) => ["pending", "under_review", "resubmitted"].includes(v.workflowStage) || v.documents?.pan?.status === "uploaded").map((v) => v.vendorId),
-      ...profileChanges.filter((c) => ["pending", "under_review", "resubmitted"].includes(c.status)).map((c) => c.vendorId),
+      ...vendors.filter((v) => canReview(v.workflowStage)).map((v) => v.vendorId),
+      ...vendors.filter((v) => !identityVerified(v) && identityUploaded(v) &&
+        ["pan", "aadhaar"].some((key) => ["uploaded", "submitted", "pending", "under_review"].includes(v.documents?.[key]?.status))).map((v) => v.vendorId),
+      ...profileChanges.filter((c) => canReview(c.status)).map((c) => c.vendorId),
     ]);
-    const kycMissing = vendors.filter((v) => !v.documents?.pan?.status || v.documents?.pan?.status === "not_submitted").length;
     const needsAction = vendors
       .filter((v) => ["pending", "resubmitted", "request_changes", "under_review"].includes(v.workflowStage))
       .map((v) => ({ vendor: v, missing: getCompletion(v).missing.slice(0, 2), reason: v.requestNotes || (v.documents?.pan?.status === "uploaded" ? "PAN uploaded, needs verification" : "Application waiting for review") }))
@@ -895,14 +981,14 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       const key = v.category || "Other";
       acc[key] = acc[key] || { category: key, total: 0, active: 0, pending: 0 };
       acc[key].total += 1;
-      if (v.status === "Active") acc[key].active += 1;
+      if (isLive(v)) acc[key].active += 1;
       if (["pending", "resubmitted", "under_review"].includes(v.workflowStage)) acc[key].pending += 1;
       return acc;
     }, {})).sort((a, b) => b.total - a.total).slice(0, 6);
     const kycRows = [
-      ["PAN verified", vendors.filter((v) => v.documents?.pan?.status === "verified").length, "is-approved"],
-      ["PAN to review", kycPending, "is-pending"],
-      ["PAN missing", kycMissing, "is-rejected"],
+      ["Identity verified", vendors.filter(identityVerified).length, "is-approved"],
+      ["Identity to review", kycPending, "is-pending"],
+      ["Identity missing", kycMissing, "is-rejected"],
       ["GST verified", vendors.filter((v) => v.documents?.gst?.status === "verified").length, "is-approved"],
       ["Business proof verified", vendors.filter((v) => v.documents?.businessLicense?.status === "verified").length, "is-approved"],
     ];
@@ -910,11 +996,12 @@ export default function VendorManagement({ activeSub, onNavigate, vendors: allVe
       <>
         <section className="ad-kpi-grid">
           {[
-            ["Total vendors", counts.total, Store, "is-plum", "All vendor records"],
-            ["Needs review", reviewVendorIds.size, Clipboard, "is-maroon", "Vendors with applications, profile edits or KYC to review"],
-            ["Active / live", counts.active, BadgeCheck, "is-sage", "Currently active accounts"],
-            ["Paid vendors", paidCount, ShieldCheck, "is-plum", "Active paid subscriptions"],
-            ["Free vendors", freeCount, Store, "is-stone", "Active free subscriptions"],
+            ["Total vendors", registeredIds.size, Store, "is-plum", "Registered vendor accounts"],
+            ["Needs review", reviewVendorIds.size, Clipboard, "is-maroon", newApplications.length + " applications · " + kycPending + " KYC pending"],
+            ["Active / live", vendors.filter(isLive).length, BadgeCheck, "is-sage", "Approved and published listings"],
+            ["Paid vendors", validPaidIds.size, ShieldCheck, "is-plum", "Valid paid subscriptions"],
+            ["Free vendors", vendors.filter((v) => isLive(v) && freeIds.has(v.vendorId)).length, Store, "is-stone", "Live vendors on free plans"],
+            ["Expired vendors", expiredIds.size, Pause, "is-maroon", "Paid subscriptions that expired"],
           ].map(([label, value, Icon, tone, note]) => (
             <article className="ad-kpi" key={label}>
               <div className="ad-kpi-top"><p className="ad-kpi-label">{label}</p><span className={`ad-kpi-icon ${tone}`}><Icon size={18} /></span></div>

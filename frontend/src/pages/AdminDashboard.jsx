@@ -57,8 +57,15 @@ export default function AdminDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const [vendors, setVendors] = useState(INITIAL_ADMIN_VENDORS);
-  const [profileChanges, setProfileChanges] = useState(INITIAL_PROFILE_CHANGES);
+  const [vendors, setVendors] = useState(() => {
+    const saved = readDemoSetting("admin_vendors", INITIAL_ADMIN_VENDORS);
+    return saved.map((v) => ({ ...v, listingPublished: v.listingPublished ?? (v.workflowStage === "approved" && v.status === "Active") }));
+  });
+  const [profileChanges, setProfileChanges] = useState(() => readDemoSetting("admin_profile_changes", INITIAL_PROFILE_CHANGES));
+  useEffect(() => {
+    writeDemoSetting("admin_vendors", vendors);
+    writeDemoSetting("admin_profile_changes", profileChanges);
+  }, [vendors, profileChanges]);
   const [customers, setCustomers] = useState(INITIAL_ADMIN_CUSTOMERS);
   const [eventCategories, setEventCategories] = useState(() => readDemoSetting("admin_event_categories", INITIAL_EVENT_CATEGORIES));
   const [vendorCategories, setVendorCategories] = useState(() => readDemoSetting("admin_vendor_categories", INITIAL_VENDOR_CATEGORIES));
